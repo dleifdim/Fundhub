@@ -589,15 +589,25 @@ def fetch_nav(api, cache, targets, years):
         since = (date.fromisoformat(old[-1][0]) + timedelta(days=1)).isoformat() if old else start_all
         if old and since > today.isoformat():
             return 0
-        params = {"proj_id": pid, "start_nav_date": since, "end_nav_date": today.isoformat()}
-        if cls:
-            params["fund_class_name"] = cls
         rows = {}
-        for r in api.pages("/v2/fund/daily-info/nav", params):
-            v = num(r.get("last_val"))
-            d = str(r.get("nav_date") or "")[:10]
-            if v and d:
-                rows[d] = v
+        # API อาจส่งกลับได้จำกัดจำนวนแถวต่อคำขอ: ดึงซ้ำจากวันถัดจากวันล่าสุดที่ได้ จนไม่มีวันใหม่
+        for _ in range(20):
+            params = {"proj_id": pid, "start_nav_date": since, "end_nav_date": today.isoformat()}
+            if cls:
+                params["fund_class_name"] = cls
+            got = 0
+            for r in api.pages("/v2/fund/daily-info/nav", params):
+                v = num(r.get("last_val"))
+                d = str(r.get("nav_date") or "")[:10]
+                if v and d and d not in rows:
+                    rows[d] = v
+                    got += 1
+            if not got:
+                break
+            nxt = (date.fromisoformat(max(rows)) + timedelta(days=1)).isoformat()
+            if nxt <= since or nxt > today.isoformat():
+                break
+            since = nxt
         merged = dict(old)
         merged.update(rows)
         data = sorted(([d, v] for d, v in merged.items() if d >= start_all), key=lambda x: x[0])
