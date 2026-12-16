@@ -831,6 +831,7 @@ def main():
     ap.add_argument("--cache", default=os.path.join(HERE, "cache"))
     ap.add_argument("--refresh", action="store_true", help="ไม่ใช้ข้อมูลที่ดึงไว้แล้ว ดึงใหม่ทั้งหมด")
     ap.add_argument("--nav-years", type=float, default=5, help="ดึง NAV ย้อนหลังกี่ปี (0 = ไม่ดึง)")
+    ap.add_argument("--nav-check", action="store_true", help="ทดสอบว่า ก.ล.ต. ส่ง NAV ล่าสุดถึงวันไหน")
     ap.add_argument("--check", action="store_true", help="ทดสอบเรียก API 1 ครั้งแล้วแสดงผลละเอียด")
     ap.add_argument("--build-only", action="store_true", help="สร้างไฟล์จาก cache เท่านั้น ไม่เรียก API")
     args = ap.parse_args()
@@ -845,6 +846,14 @@ def main():
         if not key:
             sys.exit("ไม่มี API key")
         api = Api(key)
+    if args.nav_check:
+        api = Api(key)
+        for params in [{"proj_id": "M0159_2555", "fund_class_name": "K-USA-A(A)", "start_nav_date": "2026-11-25", "end_nav_date": date.today().isoformat()},
+                       {"proj_id": "M0159_2555", "start_nav_date": "2026-11-25", "end_nav_date": date.today().isoformat()}]:
+            d = api.get("/v2/fund/daily-info/nav", dict(params, page_size=100))
+            ds = sorted(str(i.get("nav_date"))[:10] for i in (d.get("items") or []))
+            log(params, "ได้", len(ds), "แถว", ds[:1], "ถึง", ds[-1:])
+        return
     if args.check:
         import ssl
         log(f"Python {sys.version.split()[0]} · {ssl.OPENSSL_VERSION}")
