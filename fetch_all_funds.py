@@ -1,0 +1,873 @@
+# -*- coding: utf-8 -*-
+"""
+ดึงข้อมูล factsheet ของกองทุนรวมทุกกองที่ยังเปิดอยู่ในไทย จาก SEC Open API v2 (api.sec.or.th)
+แล้วสร้างไฟล์ข้อมูลให้หน้าเว็บ Factsheet Hub
+
+วิธีใช้ (ต้องมี Python 3.8+ ไม่ต้องติดตั้งอะไรเพิ่ม):
+    python fetch_all_funds.py
+
+สคริปต์จะหา API key ตามลำดับนี้:
+    1) ตัวเลือก --key-file <ไฟล์>
+    2) ตัวแปรแวดล้อม SEC_API_KEY
+    3) ไฟล์ sec_api_key.txt ที่อยู่โฟลเดอร์เดียวกับสคริปต์
+    4) ถามให้พิมพ์ (ตัวอักษรจะไม่แสดงบนจอ)
+
+ผลลัพธ์อยู่ในโฟลเดอร์ data/ ข้างสคริปต์:
+    data/fund_index.js         รายชื่อทุกกองพร้อมตัวเลขหลัก (ใช้แสดงตาราง)
+    data/detail/<บลจ.>.js      รายละเอียด factsheet แยกไฟล์ตาม บลจ. (โหลดเมื่อเปิดดูกองทุน)
+
+ข้อมูลที่ดึงแล้วจะเก็บไว้ใน cache/ ถ้ารันสะดุดกลางทาง รันใหม่จะทำต่อจากเดิม
+ใช้ --refresh เพื่อดึงใหม่ทั้งหมด
+"""
+import argparse
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date, timedelta
+import getpass
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from datetime import datetime, timezone
+
+BASE = "https://api.sec.or.th"
+HERE = os.path.dirname(os.path.abspath(__file__))
+MIN_GAP = 0.07          # SEC ขอให้เว้นอย่างน้อย 60 ms ต่อครั้ง
+STATUSES = ("Registered", "IPO")
+
+# endpoint ของ factsheet: ชื่อในไฟล์ -> (path, รองรับ latest, มีระดับชนิดหน่วย)
+FACT = {
+    "urls":        ("/v2/fund/factsheet/urls", False),
+    "risk":        ("/v2/fund/factsheet/risk-spectrum", True),
+    "statistics":  ("/v2/fund/factsheet/statistics", True),
+    "dividend":    ("/v2/fund/factsheet/dividend-policy", True),
+    "fees":        ("/v2/fund/factsheet/fees", True),
+    "performance": ("/v2/fund/factsheet/performance", True),
+    "allocation":  ("/v2/fund/factsheet/asset-allocation", True),
+    "top5":        ("/v2/fund/factsheet/top5-holdings", True),
+    "benchmarks":  ("/v2/fund/factsheet/benchmarks", True),
+    "minimums":    ("/v2/fund/factsheet/subscription-redemption-minimums", True),
+    "periods":     ("/v2/fund/factsheet/subscription-redemption-periods", True),
+}
+DROP = {"proj_id", "start_date", "end_date", "prospectus_type", "last_upd_date", "fund_class_name", "unique_id"}
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+# ---------------------------------------------------------------- HTTP
+def make_ssl():
+    """ใช้ระบบตรวจใบรับรองของ Windows/macOS (truststore) ถ้ามี เพราะ Python เดิมบางเครื่องหาใบรับรองตัวกลางไม่เจอ"""
+    import ssl
+    try:
+        import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT), "truststore (ใบรับรองของระบบ)"
+    except ImportError:
+        pass
+    ctx = ssl.create_default_context()
+    try:
+        import certifi
+        ctx.load_verify_locations(certifi.where())
+        return ctx, "certifi"
+    except ImportError:
+        return ctx, "ค่าเริ่มต้นของ Python"
+
+
+SSL_CTX, SSL_MODE = make_ssl()
+
+
+class Api:
+    def __init__(self, key):
+        self.key = key
+        self.next_slot = 0.0
+        self.calls = 0
+        self.lock = threading.Lock()
+
+    def get(self, path, params=None):
+        q = {k: v for k, v in (params or {}).items() if v not in (None, "")}
+        url = BASE + path + ("?" + urllib.parse.urlencode(q) if q else "")
+        for attempt in range(8):
+            with self.lock:
+                now = time.time()
+                slot = max(now, self.next_slot)
+                self.next_slot = slot + MIN_GAP
+                self.calls += 1
+            if slot > now:
+                time.sleep(slot - now)
+            req = urllib.request.Request(url, headers={"Ocp-Apim-Subscription-Key": self.key, "Accept": "application/json",
+                                                       "User-Agent": "fund-factsheet-hub/2"})
+            try:
+                with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as r:
+                    if r.status == 204:
+                        return {"items": [], "next_cursor": None}
+                    body = r.read()
+                    return json.loads(body.decode("utf-8")) if body else {"items": [], "next_cursor": None}
+            except urllib.error.HTTPError as e:
+                if e.code == 204:
+                    return {"items": [], "next_cursor": None}
+                if e.code in (401, 403):
+                    sys.exit(f"\nAPI key ใช้ไม่ได้ (HTTP {e.code}) ตรวจว่า key ถูกต้องและสมัครใช้ Fund API แล้ว")
+                if e.code == 400:
+                    raise ValueError(f"HTTP 400 {path} {q}")
+                if e.code in (421, 429):
+                    s = float(e.headers.get("Retry-After") or 30)
+                    log(f"  ถึงโควตาการเรียก รอ {s:.0f} วินาที…")
+                    time.sleep(s + 1)
+                    continue
+                if e.code == 404:
+                    return {"items": [], "next_cursor": None}
+                try:
+                    body = e.read()[:300].decode("utf-8", "replace").strip()
+                except Exception:
+                    body = ""
+                log(f"  เซิร์ฟเวอร์ตอบ HTTP {e.code} {body} · ลองใหม่ครั้งที่ {attempt + 1}/8…")
+                time.sleep(min(60, 2 ** attempt))
+            except Exception as e:
+                log(f"  เชื่อมต่อไม่ได้: {type(e).__name__}: {getattr(e, 'reason', e)} · ลองใหม่ครั้งที่ {attempt + 1}/8…")
+                time.sleep(min(60, 2 ** attempt))
+        raise RuntimeError(f"เรียก {url} ไม่สำเร็จหลายครั้ง")
+
+    def pages(self, path, params=None, label=""):
+        p = dict(params or {}, page_size=100)
+        cur, n, pg = "", 0, 0
+        while True:
+            p["next_cursor"] = cur
+            d = self.get(path, p)
+            items = d.get("items") or []
+            n += len(items)
+            pg += 1
+            yield from items
+            if label and pg % 25 == 0:
+                log(f"    {label}: {n:,} แถว…")
+            cur = d.get("next_cursor") or ""
+            if not cur or not items:
+                break
+
+
+# ---------------------------------------------------------------- cache
+class Cache:
+    def __init__(self, root, refresh):
+        self.root = root
+        self.refresh = refresh
+        os.makedirs(os.path.join(root, "proj"), exist_ok=True)
+
+    def path(self, name):
+        return os.path.join(self.root, name + ".json")
+
+    def load(self, name):
+        p = self.path(name)
+        if self.refresh or not os.path.exists(p):
+            return None
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+
+    def save(self, name, data):
+        p = self.path(name)
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(tmp, p)
+
+
+# ---------------------------------------------------------------- fetch
+def fetch_all(api, cache):
+    amcs = cache.load("amcs")
+    if amcs is None:
+        log("• ดึงรายชื่อ บลจ.")
+        amcs = list(api.pages("/v2/fund/general-info/amcs"))
+        cache.save("amcs", amcs)
+    log(f"  {len(amcs)} บลจ.")
+
+    profiles = cache.load("profiles")
+    if profiles is None:
+        profiles = []
+        for s in STATUSES:
+            log(f"• ดึงรายชื่อกองทุนสถานะ {s}")
+            profiles += list(api.pages("/v2/fund/general-info/profiles", {"fund_status": s}, label="profiles"))
+        cache.save("profiles", profiles)
+    projs = sorted({p["proj_id"] for p in profiles if p.get("proj_id")})
+    log(f"  {len(projs):,} โครงการ / {len(profiles):,} ชนิดหน่วย")
+    want = set(projs)
+
+    specs = cache.load("specifications")
+    if specs is None:
+        log("• ดึงลักษณะพิเศษของกองทุน (SSF / RMF / FIF ฯลฯ)")
+        try:
+            specs = [r for r in api.pages("/v2/fund/general-info/specifications", label="specifications") if r.get("proj_id") in want]
+        except ValueError:
+            specs = per_project(api, cache, "specifications", "/v2/fund/general-info/specifications", projs, False)
+        cache.save("specifications", specs)
+
+    fact = {}
+    for name, (path, has_latest) in FACT.items():
+        rows = cache.load(name)
+        if rows is None:
+            log(f"• ดึง {name}")
+            rows = None
+            try:
+                params = {"latest": "true"} if has_latest else {}
+                rows = [r for r in api.pages(path, params, label=name) if r.get("proj_id") in want]
+                cover = len({r["proj_id"] for r in rows}) / max(1, len(projs))
+                if cover < 0.3:
+                    log(f"  ดึงแบบรวมได้แค่ {cover:.0%} ของกองทุน เปลี่ยนเป็นดึงทีละกอง")
+                    rows = None
+            except ValueError:
+                log("  ดึงแบบรวมไม่ได้ เปลี่ยนเป็นดึงทีละกอง")
+            if rows is None:
+                rows = per_project(api, cache, name, path, projs, has_latest)
+            cache.save(name, rows)
+        fact[name] = latest_only(rows)
+        log(f"  {name}: {len(fact[name]):,} แถว ({len({r['proj_id'] for r in fact[name]}):,} กอง)")
+    return amcs, profiles, specs, fact
+
+
+def per_project(api, cache, name, path, projs, has_latest):
+    part = os.path.join(cache.root, "proj", name + ".jsonl")
+    done, rows = set(), []
+    if os.path.exists(part) and not cache.refresh:
+        with open(part, encoding="utf-8") as f:
+            for line in f:
+                d = json.loads(line)
+                done.add(d["p"])
+                rows += d["rows"]
+    todo = [p for p in projs if p not in done]
+    t0 = time.time()
+    with open(part, "a", encoding="utf-8") as f:
+        for i, pid in enumerate(todo, 1):
+            params = {"proj_id": pid}
+            if has_latest:
+                params["latest"] = "true"
+            got = list(api.pages(path, params))
+            rows += got
+            f.write(json.dumps({"p": pid, "rows": got}, ensure_ascii=False) + "\n")
+            if i % 100 == 0 or i == len(todo):
+                eta = (time.time() - t0) / i * (len(todo) - i)
+                log(f"    {name}: {i:,}/{len(todo):,} กอง · เหลืออีกราว {eta / 60:.0f} นาที")
+    return rows
+
+
+def latest_only(rows):
+    """เก็บเฉพาะ factsheet ฉบับล่าสุดของแต่ละกอง (เผื่อ API ส่งฉบับเก่ามาด้วย)"""
+    best = {}
+    for r in rows:
+        k = r.get("proj_id")
+        s = r.get("start_date") or ""
+        if r.get("end_date") is None and s >= best.get(k, ""):
+            best[k] = s
+    if not best:
+        for r in rows:
+            k, s = r.get("proj_id"), r.get("start_date") or ""
+            if s >= best.get(k, ""):
+                best[k] = s
+    return [r for r in rows if (r.get("start_date") or "") == best.get(r.get("proj_id"), "")]
+
+
+# ---------------------------------------------------------------- classify
+TYPES = [
+    ("mm", "กองทุนตลาดเงิน"),
+    ("bond_th", "ตราสารหนี้ในประเทศ"),
+    ("bond_fif", "ตราสารหนี้ต่างประเทศ"),
+    ("eq_th", "หุ้นไทย"),
+    ("eq_fif", "หุ้นต่างประเทศ"),
+    ("mixed", "ผสม / จัดสรรสินทรัพย์"),
+    ("prop", "อสังหาฯ และโครงสร้างพื้นฐาน"),
+    ("cmdty", "ทองคำและสินค้าโภคภัณฑ์"),
+    ("other", "ทางเลือก / อื่นๆ"),
+]
+FOREIGN_WORDS = r"(ต่างประเทศ|\bFIF\b|FEEDER|ฟีดเดอร์|GLOBAL|โกลบอล|WORLD|เวิลด์|INTERNATIONAL|ASIA|เอเชีย|EUROPE|ยุโรป|JAPAN|ญี่ปุ่น|CHINA|จีน|INDIA|อินเดีย|VIETNAM|เวียดนาม|KOREA|เกาหลี|TAIWAN|ไต้หวัน|U\.?S\.?A?\b|AMERICA|อเมริกา|สหรัฐ|NASDAQ|S&P ?500|EMERGING|เกิดใหม่|LATAM|BRAZIL|INDONESIA|ASEAN|อาเซียน|GERMAN|เยอรมัน|NIKKEI)"
+
+
+def classify(prof, spec_txt, alloc_txt, top_txt):
+    pol = (prof.get("policy_desc") or "")
+    names = " ".join(str(prof.get(k) or "") for k in ("proj_name_th", "proj_name_en", "proj_abbr_name"))
+    allt = (pol + " " + spec_txt + " " + names).upper()
+    flag = str(prof.get("invest_country_flag") or "")
+    if flag == "1":          # ก.ล.ต.: ลงทุนต่างประเทศเป็นหลัก
+        foreign = True
+    elif flag == "3":        # ลงทุนในประเทศ
+        foreign = False
+    else:                    # 4 = ทั้งในและต่างประเทศ / ไม่ระบุ: ดูจากลักษณะพิเศษและชื่อ
+        foreign = bool(prof.get("feederfund_master_fund")) or bool(re.search(r"ต่างประเทศ|\bFIF\b|FEEDER|ฟีดเดอร์", spec_txt.upper())) or bool(re.search(FOREIGN_WORDS, names.upper()))
+    if re.search(r"ตลาดเงิน|MONEY ?MARKET", allt):
+        return "mm"
+    if re.search(r"ทองคำ|GOLD|น้ำมัน|OIL|COMMODIT|สินค้าโภคภัณฑ์|SILVER|เงิน \(SILVER\)", allt) and not re.search(r"ผสม|MIXED|ตราสารทุน|EQUITY", pol.upper()):
+        return "cmdty"
+    if re.search(r"อสังหา|REIT|PROPERTY|โครงสร้างพื้นฐาน|INFRA", allt) and not re.search(r"ตราสารแห่งหนี้|ตราสารหนี้", pol):
+        return "prop"
+    if re.search(r"ตราสารแห่งหนี้|ตราสารหนี้|FIXED ?INCOME|BOND|DEBT", pol.upper()):
+        return "bond_fif" if foreign else "bond_th"
+    if re.search(r"ตราสารทุน|EQUITY", pol.upper()):
+        return "eq_fif" if foreign else "eq_th"
+    if re.search(r"ผสม|MIXED|ALLOCATION|BALANCED", pol.upper()):
+        return "mixed"
+    if re.search(r"ทรัพย์สินทางเลือก|ALTERNATIVE|HEDGE|STRUCTURED|AUTOCALL|DERIVATIVE", allt):
+        return "other"
+    # ไม่มี policy: เดาจากสัดส่วนสินทรัพย์
+    a = (alloc_txt + " " + top_txt).upper()
+    if re.search(r"เงินฝาก|DEPOSIT", a) and not re.search(r"หุ้น|EQUITY", a):
+        return "mm"
+    if re.search(r"พันธบัตร|หุ้นกู้|BOND", a):
+        return "bond_fif" if foreign else "bond_th"
+    if re.search(r"หุ้น|EQUITY|ตราสารทุน", a):
+        return "eq_fif" if foreign else "eq_th"
+    return "other"
+
+
+def tax_tag(code, spec_txt, names, incentive=""):
+    t = (incentive + " " + spec_txt).upper()
+    c = code.upper()
+    if re.search(r"ไทยเพื่อความยั่งยืนแบบพิเศษ|THAIESGX|THAI ESGX", t) or re.search(r"THAIESGX|TESGX", c):
+        return "ThaiESGX"
+    if re.search(r"THAI ?ESG|THAILAND ESG|\bTESG\b|ไทยเพื่อความยั่งยืน", t) or re.search(r"THAIESG|TESG", c):
+        return "ThaiESG"
+    if re.search(r"SUPER SAVINGS|\bSSF\b|เพื่อการออม", t) or re.search(r"SSF", c):
+        return "SSF"
+    if re.search(r"RETIREMENT MUTUAL FUND|\bRMF\b|เพื่อการเลี้ยงชีพ", t) or re.search(r"RMF", c):
+        return "RMF"
+    if re.search(r"\bLTF\b|LONG TERM EQUITY|หุ้นระยะยาว", t) or re.search(r"LTF", c):
+        return "LTF"
+    return ""
+
+
+def master_key(name):
+    """ทำชื่อกองทุนหลักให้เทียบกันได้ (ตัดคำว่า กองทุน, ชนิดหน่วย, วงเล็บ)"""
+    n = str(name or "").upper()
+    n = re.sub(r"\([^)]*\)", " ", n)
+    n = re.sub(r"^กองทุน\s*", "", n.strip())
+    n = re.sub(r"\b(CLASS|SHARE CLASS|SHARES?|ACC|DIST|USD|UCITS|INC|ACCUMULATION|DISTRIBUTION)\b.*$", " ", n)
+    n = re.sub(r"[^A-Z0-9ก-๙&]+", " ", n).strip()
+    return n
+
+
+STYLE = {"AM": "เชิงรุก", "AN": "เชิงรุก", "PM": "อิงดัชนี", "PN": "อิงดัชนี", "IM": "อิงดัชนี", "IN": "อิงดัชนี",
+         "LM": "Leveraged ETF", "LN": "Leveraged ETF", "BH": "ซื้อและถือ (Buy & Hold)", "SM": "เชิงกลยุทธ์ (Smart Beta)", "OT": "อื่นๆ"}
+
+
+# ---------------------------------------------------------------- build
+def num(v):
+    try:
+        return float(str(v).replace(",", ""))
+    except (TypeError, ValueError):
+        return None
+
+
+def period_key(p):
+    s = re.sub(r"\s+", "", str(p or "")).upper()
+    if re.search(r"YTD|YEARTODATE", s):
+        return "YTD"
+    if re.search(r"SINCE|INCEPTION", s):
+        return "SI"
+    m = re.match(r"^(\d+)(MONTH|M|YEAR|Y)", s)
+    if m:
+        return m.group(1) + ("M" if m.group(2).startswith("M") else "Y")
+    return s
+
+
+def is_fund_return(desc):
+    d = str(desc or "")
+    return not re.search(r"ผันผวน|volatil|ตัวชี้วัด|benchmark|เฉลี่ย|average|peer|percentile|เปอร์เซ็นไทล์", d, re.I)
+
+
+GENERIC_CLASS = {"", "MAIN", "MAIN CLASS", "-", "N/A", "NA", "NONE", "NULL", "ไม่มี"}
+
+
+def is_generic(c):
+    return str(c or "").strip().upper() in GENERIC_CLASS
+
+
+def clean(r):
+    return {k: v for k, v in r.items() if k not in DROP and v not in (None, "")}
+
+
+def for_class(rows, cls, n_classes):
+    """แถวของชนิดหน่วยนี้: ถ้า API ระบุชนิดหน่วยให้กรอง ไม่งั้นใช้ของทั้งโครงการ"""
+    if not rows:
+        return []
+    tagged = [r for r in rows if r.get("fund_class_name")]
+    if not tagged:
+        return rows
+    if cls:
+        mine = [r for r in tagged if str(r["fund_class_name"]).strip().upper() == cls.strip().upper()]
+        if mine:
+            return mine + [r for r in rows if not r.get("fund_class_name")]
+    if n_classes <= 1:
+        return rows
+    return [r for r in rows if not r.get("fund_class_name")]
+
+
+def build(amcs, profiles, specs, fact, out):
+    amc_name = {a["unique_id"]: a.get("comp_name_th") or a.get("comp_name_en") or a["unique_id"] for a in amcs}
+    amc_short = {a["unique_id"]: short_amc(a) for a in amcs}
+    by = {k: defaultdict(list) for k in fact}
+    for k, rows in fact.items():
+        for r in rows:
+            by[k][r["proj_id"]].append(r)
+    spec_by = defaultdict(list)
+    for s in specs:
+        spec_by[s["proj_id"]].append(s)
+    classes_per_proj = defaultdict(set)
+    for p in profiles:
+        classes_per_proj[p["proj_id"]].add("" if is_generic(p.get("fund_class_name")) else p["fund_class_name"])
+
+    seen, index, details, targets = set(), [], defaultdict(dict), []
+    mi_path = os.path.join(BUILT.get("cache_root", ""), "master_isin.json")
+    master_isin = json.load(open(mi_path, encoding="utf-8")) if os.path.exists(mi_path) else {}
+    master_isin = fill_master_isin(master_isin, profiles)
+    perf_types = []
+    pt_idx = {}
+    # ถ้าโครงการเดียวกันมีทั้ง IPO และ Registered ให้ใช้แถวแรก
+    for prof in sorted(profiles, key=lambda p: (p.get("proj_id") or "", p.get("fund_class_name") or "")):
+        pid = prof["proj_id"]
+        cls = (prof.get("fund_class_name") or "").strip()
+        abbr = (prof.get("proj_abbr_name") or "").strip()
+        # กองที่ไม่มีชนิดหน่วย ก.ล.ต. ใส่ชื่อชนิดหน่วยเป็น "main" ให้ใช้ชื่อย่อกองทุนแทน
+        code = abbr if is_generic(cls) else cls
+        code = code or abbr or pid
+        key = (pid, code)
+        if key in seen:
+            continue
+        seen.add(key)
+        if any(r[0] == code for r in index):
+            code = f"{code} ({pid})"
+        n_cls = len(classes_per_proj[pid])
+        sp = for_class(spec_by[pid], cls, n_cls)
+        spec_txt = " ".join(str(s.get("spec_desc") or "") for s in sp)
+        fs = {k: [clean(r) for r in for_class(by[k][pid], cls, n_cls)] for k in fact}
+        alloc_txt = " ".join(str(r.get("asset_name") or "") for r in fs["allocation"])
+        top_txt = " ".join(str(r.get("asset_name") or "") for r in fs["top5"])
+        names = " ".join(str(prof.get(k) or "") for k in ("proj_name_th", "proj_name_en", "proj_abbr_name"))
+        typ = classify(prof, spec_txt, alloc_txt, top_txt)
+        tax = tax_tag(code, spec_txt, names, prof.get("fund_class_tax_incentive_type") or "")
+        risk = None
+        if fs["risk"]:
+            m = re.search(r"\d+", str(fs["risk"][0].get("risk_spectrum") or ""))
+            risk = int(m.group()) if m else None
+            if risk == 81:
+                risk = 8
+        rets = {}
+        for r in fs["performance"]:
+            if is_fund_return(r.get("performance_type_desc")):
+                v = num(r.get("performance_value"))
+                if v is not None:
+                    rets[period_key(r.get("reference_period"))] = v
+        ter = None
+        for r in fs["fees"]:
+            if re.search(r"รวมทั้งหมด|total", str(r.get("fee_type_desc") or ""), re.I):
+                ter = num(r.get("actual_value")) if num(r.get("actual_value")) is not None else num(r.get("rate"))
+        if ter is not None and ter <= 0:   # 0% = กองใหม่/ยังไม่ได้รายงาน ไม่ใช่ค่าใช้จ่ายจริง
+            ter = None
+        div = str((fs["dividend"][0].get("dividend_policy") if fs["dividend"] else "") or "").strip()
+        div = {"N": "ไม่จ่าย", "Y": "จ่าย"}.get(div.upper(), div)
+        pdf = (fs["urls"][0].get("pdf_factsheet") if fs["urls"] else "") or ""
+        rt = str(prof.get("proj_retail_type") or "")
+        inst = 1 if (rt and rt != "R") else 0
+        term = 1 if str(prof.get("proj_term_flag") or "").upper() == "Y" else 0
+        nofs = 0 if any(fs[k] for k in ("urls", "performance", "fees", "dividend")) else 1
+        master = (prof.get("feederfund_master_fund") or "").strip()
+        amc = prof.get("unique_id") or "?"
+        hp = str(prof.get("exchange_rate_protection_policy") or "")
+        hedge = "full" if re.search(r"ทั้งหมด|fully", hp, re.I) else "dyn" if re.search(r"ดุลยพินิจ|dynamic", hp, re.I) else \
+            "none" if re.search(r"ไม่ป้องกัน|unhedged", hp, re.I) else "class" if "ชนิดหน่วย" in hp else ""
+        if hedge == "class":
+            hedge = "none" if re.search(r"UH|UNHEDGE", code, re.I) else "class"
+        ms = prof.get("management_style") or ""
+        style = "idx" if ms in ("PM", "PN", "IM", "IN") else "act" if ms in ("AM", "AN") else "oth" if ms else ""
+        notes = []
+        for r in fs["fees"]:
+            n = r.pop("fee_other_desc", None)
+            if n and n not in notes:
+                notes.append(n)
+        index.append([code, pid, prof.get("proj_name_th") or "", prof.get("proj_name_en") or "", amc, typ, tax, risk,
+                      rets.get("1Y"), rets.get("YTD"), rets.get("3Y"), ter, div, pdf,
+                      1 if prof.get("fund_status") == "IPO" else 0, inst, term, nofs, master, master_key(master), hedge, style, 0, prof.get("fund_class_isin_code") or "", (master_isin.get(pid) or {}).get("isin", "")])
+        targets.append((code, pid, cls, not (inst or nofs)))
+        perf = []
+        for r in fs.pop("performance"):
+            t = r.get("performance_type_desc") or ""
+            if t not in pt_idx:
+                pt_idx[t] = len(perf_types)
+                perf_types.append(t)
+            perf.append([pt_idx[t], r.get("reference_period") or "", r.get("performance_value")])
+        details[bucket(pid)][code] = {
+            "p": pid, "c": "" if is_generic(cls) else cls, "en": prof.get("proj_name_en") or "", "abbr": prof.get("proj_abbr_name") or "",
+            "policy": prof.get("policy_desc") or "", "style": prof.get("management_style") or "",
+            "init": prof.get("init_date") or "", "status": prof.get("fund_status") or "",
+            "master": master, "hedge": prof.get("exchange_rate_protection_policy") or "", "fee_notes": notes, "isin": prof.get("fund_class_isin_code") or "", "m_isin": master_isin.get(pid) or None,
+            "style_th": STYLE.get(prof.get("management_style") or "", ""), "regis": prof.get("regis_date") or "",
+            "term_len": " ".join(f"{v} {u}" for v, u in ((prof.get("proj_term_year"), "ปี"), (prof.get("proj_term_month"), "เดือน"), (prof.get("proj_term_day"), "วัน")) if v) if term else "",
+            "retail": rt, "country": str(prof.get("invest_country_flag") or ""),
+            "specs": sorted({s.get("spec_desc") for s in sp if s.get("spec_desc")}),
+            "perf": perf, **{k: v for k, v in fs.items() if v},
+        }
+
+    os.makedirs(os.path.join(out, "detail"), exist_ok=True)
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    meta = {"generated_at": now, "source": "SEC Open API v2 (api.sec.or.th)", "count": len(index),
+            "amcs": {k: [amc_short.get(k, k), amc_name.get(k, k)] for k in sorted({r[4] for r in index})},
+            "types": TYPES, "perf_types": perf_types, "buckets": BUCKETS,
+            "cols": ["code", "proj_id", "name_th", "name_en", "amc", "type", "tax", "risk", "ret1y", "ytd", "ret3y", "ter", "div", "pdf", "ipo", "inst", "term", "nofs", "master", "mkey", "hedge", "style", "nav", "isin", "misin"]}
+    BUILT.update(meta=meta, index=index, targets=targets, out=out)
+    write_js(os.path.join(out, "fund_index.js"), "window.FUND_INDEX = ", {"meta": meta, "rows": index})
+    for f in os.listdir(os.path.join(out, "detail")):
+        if f.endswith(".js"):
+            os.remove(os.path.join(out, "detail", f))
+    for b, d in details.items():
+        write_js(os.path.join(out, "detail", b + ".js"), f"window.FUND_DETAIL && window.FUND_DETAIL({json.dumps(b)}, ", d, ");")
+    size = sum(os.path.getsize(os.path.join(out, "detail", f)) for f in os.listdir(os.path.join(out, "detail")))
+    log(f"\n✓ เขียน {len(index):,} กองทุน จาก {len(meta['amcs'])} บลจ.  (รายละเอียดรวม {size / 1e6:.1f} MB)")
+    log(f"  ไฟล์อยู่ที่ {out}")
+    cnt = defaultdict(int)
+    for r in index:
+        cnt[r[5]] += 1
+    for k, lab in TYPES:
+        log(f"  {lab:<32} {cnt[k]:>5}")
+
+
+BUCKETS = 64
+
+
+def bucket(pid):
+    """แบ่งไฟล์รายละเอียดเป็น 64 ไฟล์ตามรหัสโครงการ (หน้าเว็บคำนวณแบบเดียวกัน)"""
+    h = 0
+    for ch in pid:
+        h = (h * 31 + ord(ch)) & 0xFFFFFFFF
+    return "b%02d" % (h % BUCKETS)
+
+
+BUILT = {}
+
+
+def fill_master_isin(mi, profiles):
+    """กอง feeder ที่พอร์ตไม่มี ISIN: ยืม ISIN จากกองอื่นที่ลงทุนในกองหลักชื่อเดียวกัน (ถ้าทุกกองตรงกันเป็นตัวเดียว)"""
+    ok = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
+    key_of = {p["proj_id"]: master_key(p.get("feederfund_master_fund")) for p in profiles if p.get("feederfund_master_fund")}
+    seen = defaultdict(set)
+    manual = {}
+    mf = os.path.join(HERE, "master_isin_manual.csv")   # ใส่เองได้: master_fund,isin (หนึ่งบรรทัดต่อกองหลัก)
+    if os.path.exists(mf):
+        import csv
+        with open(mf, encoding="utf-8-sig") as fh:
+            for row in csv.reader(fh):
+                if len(row) >= 2 and ok.match(row[1].strip().upper()):
+                    manual[master_key(row[0])] = row[1].strip().upper()
+    for pid, v in mi.items():
+        if v and ok.match(str(v.get("isin") or "")) and key_of.get(pid):
+            seen[key_of[pid]].add(v["isin"])
+    out = dict(mi)
+    for pid, k in key_of.items():
+        v = out.get(pid)
+        if (not v or not ok.match(str(v.get("isin") or ""))) and manual.get(k):
+            out[pid] = {"isin": manual[k], "name": "", "pct": None, "asof": "", "manual": True}
+        elif (not v or not ok.match(str(v.get("isin") or ""))) and len(seen.get(k, ())) == 1:
+            out[pid] = {"isin": next(iter(seen[k])), "name": "", "pct": None, "asof": "", "borrowed": True}
+    return out
+
+
+# ---------------------------------------------------------------- NAV / dividends
+def fetch_nav(api, cache, targets, years):
+    """NAV รายวันของชนิดหน่วยที่เปิดขายทั่วไป เก็บใน cache/nav/ และดึงเพิ่มเฉพาะวันที่ยังไม่มีในรอบถัดไป"""
+    root = os.path.join(cache.root, "nav")
+    os.makedirs(root, exist_ok=True)
+    today = date.today()
+    start_all = (today - timedelta(days=int(365.25 * years) + 7)).isoformat()
+    jobs = [(code, pid, cls) for code, pid, cls, vis in targets if vis]
+    log(f"• ดึง NAV ย้อนหลัง {years} ปี ของ {len(jobs):,} ชนิดหน่วย (ครั้งแรกนาน ครั้งต่อไปดึงเฉพาะวันใหม่)")
+
+    def one(job):
+        code, pid, cls = job
+        f = os.path.join(root, safe(pid) + "__" + safe(cls or "main") + ".json")
+        old = []
+        if os.path.exists(f):
+            with open(f, encoding="utf-8") as fh:
+                old = json.load(fh)
+        since = (date.fromisoformat(old[-1][0]) + timedelta(days=1)).isoformat() if old else start_all
+        if old and since > today.isoformat():
+            return 0
+        params = {"proj_id": pid, "start_nav_date": since, "end_nav_date": today.isoformat()}
+        if cls:
+            params["fund_class_name"] = cls
+        rows = {}
+        for r in api.pages("/v2/fund/daily-info/nav", params):
+            v = num(r.get("last_val"))
+            d = str(r.get("nav_date") or "")[:10]
+            if v and d:
+                rows[d] = v
+        merged = dict(old)
+        merged.update(rows)
+        data = sorted(([d, v] for d, v in merged.items() if d >= start_all), key=lambda x: x[0])
+        tmp = f + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+        os.replace(tmp, f)
+        return len(rows)
+
+    t0, done = time.time(), 0
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        futs = [ex.submit(one, j) for j in jobs]
+        for fu in as_completed(futs):
+            fu.result()
+            done += 1
+            if done % 200 == 0 or done == len(jobs):
+                eta = (time.time() - t0) / done * (len(jobs) - done)
+                log(f"    NAV: {done:,}/{len(jobs):,} · เหลืออีกราว {eta / 60:.0f} นาที")
+
+
+def fetch_master_isin(api, cache, profiles):
+    """ISIN ของกองทุนหลัก: ดูจากพอร์ตรายไตรมาสล่าสุดของกอง feeder (หลักทรัพย์ต่างประเทศที่ถือมากที่สุด)"""
+    got = cache.load("master_isin") or {}
+    feeders = sorted({p["proj_id"] for p in profiles if p.get("feederfund_master_fund")} - set(got))
+    if not feeders:
+        return got
+    log(f"• ดึง ISIN ของกองทุนหลัก ({len(feeders):,} กอง feeder)")
+    since = (date.today() - timedelta(days=270)).strftime("%Y%m")
+    lock = threading.Lock()
+
+    def one(pid):
+        try:
+            rows = list(api.pages("/v2/fund/outstanding/portfolio", {"proj_id": pid, "start_period": since}))
+        except ValueError:
+            rows = list(api.pages("/v2/fund/outstanding/portfolio", {"proj_id": pid}))
+        if not rows:
+            return pid, None
+        last = max(int(r.get("period") or 0) for r in rows)
+        cand = [r for r in rows if int(r.get("period") or 0) == last and r.get("isin_code")
+                and re.match(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$", str(r["isin_code"]).strip().upper())
+                and not str(r["isin_code"]).upper().startswith("TH")]
+        if not cand:
+            return pid, None
+        top = max(cand, key=lambda r: num(r.get("percent_nav")) or 0)
+        return pid, {"isin": str(top["isin_code"]).strip(), "name": top.get("issuer") or top.get("issue_code") or "",
+                     "pct": num(top.get("percent_nav")), "asof": top.get("as_of_date") or str(last)}
+
+    done = 0
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for fu in as_completed([ex.submit(one, p) for p in feeders]):
+            try:
+                pid, v = fu.result()
+            except Exception as e:
+                log(f"  ข้ามบางกอง ({e})")
+                continue
+            with lock:
+                got[pid] = v
+                done += 1
+                if done % 200 == 0:
+                    cache.save("master_isin", got)
+                    log(f"    ISIN กองทุนหลัก: {done:,}/{len(feeders):,}")
+    cache.save("master_isin", got)
+    log(f"  ได้ ISIN กองทุนหลัก {sum(1 for v in got.values() if v):,} กอง")
+    return got
+
+
+def fetch_dividends(api, cache, projs):
+    rows = cache.load("dividend_history")
+    if rows is None:
+        log("• ดึงประวัติการจ่ายปันผล")
+        start = (date.today() - timedelta(days=3660)).isoformat()
+        try:   # API ไม่รับตัวกรองวันที่ ดึงทั้งหมดแล้วกรองเอง
+            rows = [r for r in api.pages("/v2/fund/daily-info/dividend-history", {}, label="dividends")
+                    if r.get("proj_id") in projs and str(r.get("dividend_date") or r.get("book_close_date") or "")[:10] >= start]
+        except Exception as e:
+            log(f"  ดึงประวัติปันผลไม่สำเร็จ ({e}) ข้ามไปก่อน")
+            return []
+        cache.save("dividend_history", rows)
+    return rows
+
+
+def thin(series, daily_days=400):
+    """เก็บรายวันช่วง ~13 เดือนล่าสุด ก่อนหน้านั้นเก็บสัปดาห์ละจุด เพื่อให้ไฟล์เล็ก"""
+    if not series:
+        return series
+    cut = (date.fromisoformat(series[-1][0]) - timedelta(days=daily_days)).isoformat()
+    out, last_week = [], None
+    old = [x for x in series if x[0] < cut]
+    for i, (d, v) in enumerate(old):
+        wk = date.fromisoformat(d).isocalendar()[:2]
+        nxt = date.fromisoformat(old[i + 1][0]).isocalendar()[:2] if i + 1 < len(old) else None
+        if wk != nxt:
+            out.append([d, v])
+    return out + [x for x in series if x[0] >= cut]
+
+
+def write_history(cache, divs):
+    """ไฟล์ history/bXX.js: NAV (ย่อแล้ว) + ประวัติปันผล ต่อชนิดหน่วย"""
+    out, index, targets = BUILT["out"], BUILT["index"], BUILT["targets"]
+    root = os.path.join(cache.root, "nav")
+    by_proj = defaultdict(list)
+    for r in divs:
+        by_proj[r["proj_id"]].append(r)
+    hist = defaultdict(dict)
+    proj_match = {}
+    codes_by_pid = defaultdict(set)
+    for c_, p_, _, _ in targets:
+        codes_by_pid[p_].add(c_.upper())
+    for r in divs:
+        if str(r.get("class_abbr_name") or "").strip().upper() in codes_by_pid.get(r["proj_id"], set()):
+            proj_match[r["proj_id"]] = True
+    n_cls = defaultdict(int)
+    for _, pid_, _, _ in targets:
+        n_cls[pid_] += 1
+    pos = {row[0]: i for i, row in enumerate(index)}
+    nav_col = BUILT["meta"]["cols"].index("nav")
+    for code, pid, cls, vis in targets:
+        rec = {}
+        f = os.path.join(root, safe(pid) + "__" + safe(cls or "main") + ".json")
+        if vis and os.path.exists(f):
+            with open(f, encoding="utf-8") as fh:
+                ser = thin(json.load(fh))
+            if len(ser) >= 2:
+                d0 = date.fromisoformat(ser[0][0]).toordinal()
+                prev, deltas = d0, []
+                for d, _ in ser:
+                    o = date.fromisoformat(d).toordinal()
+                    deltas.append(o - prev)
+                    prev = o
+                rec["n"] = [date.fromisoformat(ser[0][0]).isoformat(), deltas, [round(v, 4) for _, v in ser]]
+                index[pos[code]][nav_col] = 1
+        dv = by_proj.get(pid, [])
+        if dv:
+            mine = [r for r in dv if str(r.get("class_abbr_name") or "").strip().upper() in (code.upper(), (cls or "").upper())]
+            if not mine and n_cls.get(pid, 0) <= 1:   # กองชนิดหน่วยเดียว ชื่อในข้อมูลปันผลอาจไม่ตรงรหัส
+                mine = dv
+            elif not mine and not proj_match.get(pid) and re.search(r"(-|\(|^)L?D\)?$|DIV|-D[A-Z]*$", code.upper()):
+                mine = dv   # ชื่อชนิดหน่วยในข้อมูลปันผลเป็นชื่อเก่า: ให้ชนิดหน่วยแบบจ่ายปันผล
+            pts = sorted({(str(r.get("dividend_date") or r.get("book_close_date") or "")[:10], num(r.get("dividend_value"))) for r in mine
+                          if num(r.get("dividend_value"))}, reverse=True)
+            if pts:
+                rec["dv"] = [[d, v] for d, v in pts if d]
+        if rec:
+            hist[bucket(pid)][code] = rec
+    hdir = os.path.join(out, "history")
+    os.makedirs(hdir, exist_ok=True)
+    for f in os.listdir(hdir):
+        if f.endswith(".js"):
+            os.remove(os.path.join(hdir, f))
+    for b, d in hist.items():
+        write_js(os.path.join(hdir, b + ".js"), f"window.FUND_HISTORY && window.FUND_HISTORY({json.dumps(b)}, ", d, ");")
+    write_js(os.path.join(out, "fund_index.js"), "window.FUND_INDEX = ", {"meta": BUILT["meta"], "rows": index})
+    size = sum(os.path.getsize(os.path.join(hdir, f)) for f in os.listdir(hdir))
+    log(f"✓ NAV {sum(1 for r in index if r[nav_col]):,} ชนิดหน่วย · ปันผล {sum(1 for b in hist.values() for r in b.values() if 'dv' in r):,} ชนิดหน่วย ({size / 1e6:.1f} MB)")
+
+
+def short_amc(a):
+    en = (a.get("comp_name_en") or "").upper()
+    th = a.get("comp_name_th") or ""
+    # ใช้ชื่อสั้นที่คนคุ้น ถ้าเดาไม่ได้ให้ใช้ชื่อไทยโดยตัดคำนำหน้า
+    known = [("KASIKORN", "KAsset"), ("SCB", "SCBAM"), ("KRUNG THAI", "KTAM"), ("KRUNGSRI", "Krungsri"), ("AYUDHYA", "Krungsri"),
+             ("BBL", "BBLAM"), ("BANGKOK BANK", "BBLAM"), ("TMB", "ttb"), ("EASTSPRING", "Eastspring"), ("UOB", "UOBAM"),
+             ("PRINCIPAL", "Principal"), ("MFC", "MFC"), ("KIATNAKIN", "KKPAM"), ("KKP", "KKPAM"), ("TISCO", "TISCO"),
+             ("ASSET PLUS", "Asset Plus"), ("LAND AND HOUSES", "LHFund"), ("LH FUND", "LHFund"), ("ONE ASSET", "ONEAM"),
+             ("DAOL", "DAOL"), ("TALIS", "Talis"), ("KRUNGTHAI", "KTAM"), ("MERCHANT PARTNERS", "MPAM"), ("YUANTA", "Yuanta"),
+             ("XSPRING", "Xspring"), ("INNOTECH", "InnoTech"), ("KIATNAKIN PHATRA", "KKPAM"), ("WEALTH", "Wealth"),
+             ("ABERDEEN", "abrdn"), ("ABRDN", "abrdn"), ("ROJANA", "Rojana"), ("BCAP", "BCAP"), ("TRUE", "True"),
+             ("GULF", "Gulf"), ("SIAM", "Siam"), ("PHILLIP", "Phillip"), ("BLUEBELL", "Bluebell"), ("WE ", "WE"), ("FINNOMENA", "Finnomena"), ("AIA", "AIA"), ("SAWAKAMI", "Sawakami"), ("FIRST PLUS", "First Plus"),
+             ("ABERDEEN", "abrdn"), ("LAND & HOUSES", "LHFund"), ("XSPRING", "Xspring"), ("PHILLIP", "Phillip")]
+    for k, v in known:
+        if k in en:
+            return v
+    return re.sub(r"^บริษัท(หลักทรัพย์จัดการกองทุน|หลักทรัพย์)?\s*|\s*จำกัด.*$", "", th).strip() or a.get("unique_id")
+
+
+def safe(s):
+    return re.sub(r"[^A-Za-z0-9_-]", "_", s)
+
+
+def write_js(path, head, data, tail=";"):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(head)
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        f.write(tail + "\n")
+    os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------- main
+def read_key(args):
+    if args.key_file:
+        return open(args.key_file, encoding="utf-8").read().strip()
+    if os.environ.get("SEC_API_KEY"):
+        return os.environ["SEC_API_KEY"].strip()
+    # ไฟล์ .env ข้างสคริปต์ (หรือโฟลเดอร์แม่) เช่น SEC_API_KEY=xxxx
+    for d in (HERE, os.path.dirname(HERE)):
+        envf = os.path.join(d, ".env")
+        if os.path.exists(envf):
+            with open(envf, encoding="utf-8-sig") as fh:
+                for line in fh:
+                    m = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$", line)
+                    if m and "KEY" in m.group(1).upper() and ("SEC" in m.group(1).upper() or m.group(1).upper() in ("API_KEY", "SUBSCRIPTION_KEY")):
+                        v = m.group(2).strip().strip('"').strip("'")
+                        if v:
+                            log(f"ใช้ key จาก {envf} ({m.group(1)})")
+                            return v
+    f = os.path.join(HERE, "sec_api_key.txt")
+    if os.path.exists(f):
+        return open(f, encoding="utf-8").read().strip()
+    k = getpass.getpass("วาง SEC API key (ตัวอักษรจะไม่แสดง) แล้วกด Enter: ").strip()
+    if k and input("บันทึก key ไว้ใน sec_api_key.txt สำหรับครั้งต่อไปไหม? [y/N] ").strip().lower() == "y":
+        with open(f, "w", encoding="utf-8") as fh:
+            fh.write(k)
+    return k
+
+
+def main():
+    ap = argparse.ArgumentParser(description="ดึง factsheet กองทุนรวมทุกกองในไทยจาก SEC Open API")
+    ap.add_argument("--key-file")
+    ap.add_argument("--out", default=os.path.join(HERE, "data"))
+    ap.add_argument("--cache", default=os.path.join(HERE, "cache"))
+    ap.add_argument("--refresh", action="store_true", help="ไม่ใช้ข้อมูลที่ดึงไว้แล้ว ดึงใหม่ทั้งหมด")
+    ap.add_argument("--nav-years", type=float, default=5, help="ดึง NAV ย้อนหลังกี่ปี (0 = ไม่ดึง)")
+    ap.add_argument("--check", action="store_true", help="ทดสอบเรียก API 1 ครั้งแล้วแสดงผลละเอียด")
+    ap.add_argument("--build-only", action="store_true", help="สร้างไฟล์จาก cache เท่านั้น ไม่เรียก API")
+    args = ap.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    cache = Cache(args.cache, args.refresh)
+    BUILT["cache_root"] = args.cache
+    if args.build_only:
+        api = None
+    else:
+        key = read_key(args)
+        if not key:
+            sys.exit("ไม่มี API key")
+        api = Api(key)
+    if args.check:
+        import ssl
+        log(f"Python {sys.version.split()[0]} · {ssl.OPENSSL_VERSION}")
+        log("proxy:", urllib.request.getproxies() or "ไม่มี")
+        log("ตรวจใบรับรองด้วย:", SSL_MODE)
+        req = urllib.request.Request(BASE + "/v2/fund/general-info/amcs?page_size=5",
+                                     headers={"Ocp-Apim-Subscription-Key": key, "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as r:
+                log("สำเร็จ HTTP", r.status, r.read()[:300].decode("utf-8", "replace"))
+        except urllib.error.HTTPError as e:
+            log("HTTP", e.code, e.read()[:500].decode("utf-8", "replace"))
+        except Exception as e:
+            log("ผิดพลาด:", type(e).__name__, getattr(e, "reason", e))
+        return
+    t0 = time.time()
+    amcs, profiles, specs, fact = fetch_all(api, cache)
+    if api:
+        try:
+            fetch_master_isin(api, cache, profiles)
+        except Exception as e:
+            log(f"  ดึง ISIN กองทุนหลักไม่สำเร็จ ({e}) ข้ามไปก่อน")
+    build(amcs, profiles, specs, fact, args.out)
+    if args.nav_years > 0:
+        if api:
+            fetch_nav(api, cache, BUILT["targets"], args.nav_years)
+        divs = cache.load("dividend_history")
+        if divs is None and api:
+            divs = fetch_dividends(api, cache, {p["proj_id"] for p in profiles})
+        write_history(cache, divs or [])
+    if api:
+        log(f"  เรียก API {api.calls:,} ครั้ง ใช้เวลา {(time.time() - t0) / 60:.1f} นาที")
+
+
+if __name__ == "__main__":
+    main()

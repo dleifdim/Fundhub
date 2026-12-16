@@ -1,0 +1,74 @@
+name: อัปเดตข้อมูลกองทุนและเผยแพร่เว็บ
+
+on:
+  schedule:
+    # ทุกวัน 08:17 และ 18:47 เวลาไทย (01:17 / 11:47 UTC) · ข้อมูล factsheet ดึงใหม่ทุกวันจันทร์
+    - cron: "17 1 * * *"
+    - cron: "47 11 * * *"
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: "ดึง factsheet ใหม่ทั้งหมด (NAV ยังดึงเฉพาะวันใหม่)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["site/**"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: เรียกข้อมูลที่ดึงไว้รอบก่อน
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: sec-cache-${{ github.run_id }}
+          restore-keys: sec-cache-
+
+      - name: ดึงข้อมูลจาก ก.ล.ต.
+        env:
+          SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
+        run: |
+          if [ -z "$SEC_API_KEY" ]; then echo "::error::ยังไม่ได้ตั้ง secret SEC_API_KEY ใน Settings → Secrets and variables → Actions"; exit 1; fi
+          ARGS=""
+          if [ "${{ inputs.refresh }}" = "true" ] || [ "$(TZ=Asia/Bangkok date +%u)" = "1" -a "$(TZ=Asia/Bangkok date +%H)" -lt 12 ]; then ARGS="--refresh"; fi
+          python fetch_all_funds.py $ARGS --out site/data
+
+      - name: เก็บข้อมูลไว้ใช้รอบถัดไป
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: sec-cache-${{ github.run_id }}
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
