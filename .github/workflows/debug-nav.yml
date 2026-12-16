@@ -17,9 +17,7 @@ jobs:
           for p in ["M0257_2564"]:
               pass
           import json as j
-          prof = [r for r in api.pages("/v2/fund/general-info/profiles", {"proj_abbr_name": "K-USA"})][:3]
-          print("profile", [(r.get("proj_id"), r.get("fund_class_name")) for r in prof])
-          kpid = prof[0]["proj_id"] if prof else pid
+          kpid = "M0159_2555"
           for params in [
               {"proj_id": kpid, "fund_class_name": "K-USA-A(A)", "start_nav_date": "2026-11-25", "end_nav_date": "2026-12-16"},
               {"proj_id": kpid, "fund_class_name": "K-USA-A(A)", "start_nav_date": "2026-11-25"},
