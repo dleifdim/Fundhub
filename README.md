@@ -9,6 +9,8 @@
 ## การอัปเดตข้อมูล
 
 GitHub Actions (`.github/workflows/update.yml`) รันวันละ 2 รอบ ดึง NAV วันใหม่จาก ก.ล.ต. แล้วเผยแพร่ขึ้น GitHub Pages
+
+ขั้นดึงข้อมูลรันบนคอม Windows ของเจ้าของ repo (self-hosted runner) เพราะ ก.ล.ต. ส่ง NAV ล่าสุดให้เครื่องในไทยเท่านั้น ถ้าคอมปิดอยู่ งานจะรอในคิวจนคอมเปิด
 ข้อมูล factsheet ดึงใหม่ทุกวันจันทร์ · กดรันเองได้ที่แท็บ **Actions → อัปเดตข้อมูลกองทุนและเผยแพร่เว็บ → Run workflow**
 
 ต้องตั้ง secret ชื่อ `SEC_API_KEY` (Settings → Secrets and variables → Actions)

@@ -1,8 +1,11 @@
 name: อัปเดตข้อมูลกองทุนและเผยแพร่เว็บ
 
+# ดึงข้อมูลบนคอมของเจ้าของ repo (self-hosted runner) เพราะ ก.ล.ต. ส่ง NAV ล่าสุดให้เครื่องในไทยเท่านั้น
+# เครื่อง GitHub ในต่างประเทศได้ข้อมูลค้างที่ 25 พ.ย. 2569 · ถ้าคอมปิดอยู่ งานจะรอในคิวจนคอมเปิด (ไม่เกิน 24 ชม.)
+
 on:
   schedule:
-    # ทุกวัน 08:17 และ 18:47 เวลาไทย (01:17 / 11:47 UTC) · ข้อมูล factsheet ดึงใหม่ทุกวันจันทร์
+    # ทุกวัน 08:17 และ 18:47 เวลาไทย (01:17 / 11:47 UTC) · factsheet ดึงใหม่ทุกวันจันทร์รอบเช้า
     - cron: "17 1 * * *"
     - cron: "47 11 * * *"
   workflow_dispatch:
@@ -13,7 +16,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["site/**"]
+    paths: ["site/**", "master_isin_manual.csv", "fetch_all_funds.py"]
 
 permissions:
   contents: read
@@ -25,8 +28,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  fetch:
+    runs-on: [self-hosted, Windows]
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
@@ -35,36 +38,45 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: เรียกข้อมูลที่ดึงไว้รอบก่อน
-        uses: actions/cache/restore@v4
-        with:
-          path: cache
-          key: sec-cache-${{ github.run_id }}
-          restore-keys: sec-cache-
+      - name: ติดตั้ง truststore (ใช้ใบรับรองของ Windows)
+        shell: pwsh
+        run: python -m pip install --quiet --disable-pip-version-check truststore
 
       - name: ดึงข้อมูลจาก ก.ล.ต.
+        shell: pwsh
         env:
           SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
+          PYTHONIOENCODING: utf-8
         run: |
-          if [ -z "$SEC_API_KEY" ]; then echo "::error::ยังไม่ได้ตั้ง secret SEC_API_KEY ใน Settings → Secrets and variables → Actions"; exit 1; fi
-          ARGS=""
-          if [ "${{ inputs.refresh }}" = "true" ] || [ "$(TZ=Asia/Bangkok date +%u)" = "1" -a "$(TZ=Asia/Bangkok date +%H)" -lt 12 ]; then ARGS="--refresh"; fi
-          python fetch_all_funds.py $ARGS --out site/data
+          if (-not $env:SEC_API_KEY) { Write-Output "::error::ยังไม่ได้ตั้ง secret SEC_API_KEY"; exit 1 }
+          $cache = Join-Path $env:USERPROFILE "fundhub-cache"
+          $pyArgs = @("fetch_all_funds.py", "--out", "site/data", "--cache", $cache)
+          $now = Get-Date
+          if ("${{ inputs.refresh }}" -eq "true" -or ($now.DayOfWeek -eq "Monday" -and $now.Hour -lt 12 -and "${{ github.event_name }}" -eq "schedule")) { $pyArgs += "--refresh" }
+          python @args
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: เก็บข้อมูลไว้ใช้รอบถัดไป
-        if: always()
-        uses: actions/cache/save@v4
+      - uses: actions/upload-artifact@v4
         with:
-          path: cache
-          key: sec-cache-${{ github.run_id }}
+          name: site
+          path: site
+          retention-days: 3
 
+  publish:
+    needs: fetch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy:
-    needs: build
+    needs: publish
     runs-on: ubuntu-latest
     environment:
       name: github-pages
