@@ -75,6 +75,19 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .mlinks{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:8px}
 .mlink{font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;white-space:nowrap;min-height:32px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 .mlink:hover{border-color:var(--acc)}.mlink:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.stale{background:light-dark(#FEF3C7,#3A2A0C);color:light-dark(#78350F,#FDE68A);font-size:15px;padding:10px 0;border-bottom:1px solid light-dark(#FDE68A,#5A4310)}
+.fc-row{display:flex;flex-wrap:wrap;gap:10px 16px}
+.fc-in{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.fc-box{display:inline-flex;align-items:center;gap:6px}
+.fc-box input{font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums}
+.fc-box em{font-style:normal;font-weight:400;color:var(--mute);font-size:14px}
+.fc-list{display:flex;flex-direction:column;gap:12px}
+.fc-item{display:flex;flex-direction:column;gap:4px}
+.fc-item.me{padding:10px 12px;margin:0 -12px;border-radius:10px;background:var(--accSoft)}
+.fc-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;font-size:15px}
+.fc-top b{font-size:20px;font-variant-numeric:tabular-nums}
+.fc-bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.fc-bar i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.fc-sub{font-size:13px;color:var(--mute)}
 .sb{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--accSoft)}
 .sb-c{position:relative}
 .sb-more{display:inline-block}
@@ -205,6 +218,7 @@ body.has-tray{padding-bottom:96px}
     <ul id="jumpList" role="listbox" hidden></ul></div>
   <span id="status">ยังไม่มีข้อมูลกองทุน</span>
 </div></header>
+<div id="stale" class="stale" role="status" hidden></div>
 
 <main class="wrap" id="listView">
   <div>
@@ -756,6 +770,63 @@ function masterLinks(name, isin) {
   const gg = `https://www.google.com/search?q=${encodeURIComponent(nm + ' factsheet')}`;
   return `${esc(name)}<span class="mlinks"><a class="mlink" title="ดูข้อมูลกองทุนหลักบน Morningstar" href="${ms}" target="_blank" rel="noopener">Morningstar ↗</a><a class="mlink" href="${gg}" target="_blank" rel="noopener">ค้นหา Factsheet ↗</a></span>`;
 }
+/* ---------- ค่าธรรมเนียมกินผลตอบแทนเท่าไหร่ ---------- */
+let FC = { amt: 100000, mon: 0, yrs: 10, r: 7 };
+try { FC = { ...FC, ...JSON.parse(localStorage.getItem('fundhub-fee') || '{}') }; } catch {}
+function fvOf(ter) {
+  const g = (FC.r - (ter || 0)) / 100, n = FC.yrs, m = Math.pow(1 + g, 1 / 12) - 1;
+  return FC.amt * Math.pow(1 + g, n) + (FC.mon ? FC.mon * (m ? (Math.pow(1 + m, 12 * n) - 1) / m : 12 * n) : 0);
+}
+function feeGroupOf(f) {
+  let g = f.mkey ? (MASTER.get(f.mkey) || []).filter((x) => !x.nofs && !x.inst) : [];
+  if (g.length > 1) { const hg = hedgeGroup(f); g = g.filter((x) => hedgeGroup(x) === hg); }
+  if (g.length <= 1) g = [f, ...peerGroup(f)[0]];
+  return g.filter((x) => x.ter != null && x.access !== 'unsure' && !x.inst);
+}
+function feeBlock(rows, note) {
+  // rows: [label html, ter, isMe]
+  const fin = rows.map(([l, t, me]) => [l, t, me, fvOf(t)]);
+  const best = Math.max(...fin.map((r) => r[3])), worst = Math.min(...fin.map((r) => r[3])), gross = fvOf(0);
+  const bw = (v) => (best - worst < 1 ? 100 : 35 + 65 * (v - worst) / (best - worst));
+  const inv = FC.amt + FC.mon * 12 * FC.yrs;
+  const inp = (k, lab, unit, w) => `<label class="fc-in"><span>${lab}</span><span class="fc-box"><input type="text" inputmode="decimal" data-fc="${k}" value="${(+FC[k]).toLocaleString('th-TH')}" style="width:${w}"><em>${unit}</em></span></label>`;
+  return `<div class="fc-row">${inp('amt', 'ลงทุนก้อนแรก', 'บาท', '120px')}${inp('mon', 'ลงทุนเพิ่มทุกเดือน', 'บาท', '100px')}${inp('yrs', 'ถือนาน', 'ปี', '56px')}${inp('r', 'สมมติผลตอบแทนก่อนหักค่าใช้จ่าย', '% ต่อปี', '56px')}</div>
+    <div class="fc-list">${fin.map(([l, t, me, v]) => `<div class="fc-item${me ? ' me' : ''}"><div class="fc-top"><span>${l} <span class="na">ค่าใช้จ่าย ${t.toFixed(2)}%/ปี</span></span><b>${Math.round(v).toLocaleString('th-TH')} บาท</b></div>
+      <div class="fc-bar"><i style="width:${bw(v)}%"></i></div>
+      <div class="fc-sub">จ่ายค่าใช้จ่ายไปราว ${Math.round(gross - v).toLocaleString('th-TH')} บาท${v < best - 1 ? ` · <b class="down">น้อยกว่าตัวที่ดีที่สุด ${Math.round(best - v).toLocaleString('th-TH')} บาท</b>` : ' · <b class="up">ได้มากที่สุด</b>'}</div></div>`).join('')}</div>
+    <p class="note">เงินที่ลงไปทั้งหมด ${Math.round(inv).toLocaleString('th-TH')} บาท · คิดแบบทบต้นโดยหักค่าใช้จ่ายรวมต่อปีออกจากผลตอบแทนที่สมมติ เพื่อให้เห็นผลของค่าใช้จ่ายอย่างเดียว ผลตอบแทนจริงขึ้นลงต่างจากนี้ ไม่ใช่การคาดการณ์${note ? ' · ' + note : ''}</p>`;
+}
+function feePanel(f) {
+  if (f.ter == null) return '';
+  const g = feeGroupOf(f);
+  const rows = [[`<b>${esc(f.code)}</b> (กองนี้)`, f.ter, true]];
+  if (g.length >= 2) {
+    const lo = g.reduce((a, b) => (b.ter < a.ter ? b : a));
+    const ts = g.map((x) => x.ter).sort((a, b) => a - b), med = ts.length % 2 ? ts[ts.length >> 1] : (ts[ts.length / 2 - 1] + ts[ts.length / 2]) / 2;
+    if (lo !== f && lo.ter < f.ter) rows.push([`<a href="#f=${encodeURIComponent(lo.code)}"><b>${esc(lo.code)}</b></a>${accTag(lo)} (ค่าใช้จ่ายต่ำสุดในกลุ่ม)`, lo.ter, false]);
+    if (Math.abs(med - f.ter) > 0.01) rows.push(['ค่ากลางของกลุ่ม', med, false]);
+  }
+  return `<section class="card panel" id="feePanel"><h2>ค่าใช้จ่ายกินผลตอบแทนเท่าไหร่</h2>${feeBlock(rows, rows.length > 1 ? 'เทียบกับกองในกลุ่มเดียวกันที่คนทั่วไปซื้อได้' : '')}</section>`;
+}
+function cmpFeePanel(fs) {
+  const L = fs.filter((x) => x.ter != null); if (L.length < 2) return '';
+  return `<section class="card panel" id="feePanel"><h2>ค่าใช้จ่ายกินผลตอบแทนเท่าไหร่</h2>${feeBlock(L.map((x) => [`<b style="color:${COLORS[fs.indexOf(x)]}">${esc(x.code)}</b>`, x.ter, false]))}</section>`;
+}
+document.addEventListener('change', (e) => {
+  const i = e.target.closest('[data-fc]'); if (!i || !i.isConnected) return;
+  const k = i.dataset.fc, v = parseFloat(i.value.replace(/[^\d.-]/g, ''));
+  const lim = { amt: [0, 1e9], mon: [0, 1e8], yrs: [1, 50], r: [-20, 40] }[k];
+  FC[k] = Number.isFinite(v) ? Math.min(lim[1], Math.max(lim[0], v)) : FC[k];
+  try { localStorage.setItem('fundhub-fee', JSON.stringify(FC)); } catch {}
+  cancelAnimationFrame(window.__fcRaf); window.__fcRaf = requestAnimationFrame(() => rerenderFee(k));
+});
+function rerenderFee(k) {
+  const p = $('feePanel'); if (!p || !p.isConnected) return;
+  const m = location.hash.match(/^#f=(.+)$/);
+  if (m) { const f = byCode.get(decodeURIComponent(m[1])); if (f) p.outerHTML = feePanel(f); }
+  else if (location.hash === '#compare') p.outerHTML = cmpFeePanel(CMP.map((c) => byCode.get(c)).filter(Boolean));
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-fc]')) e.target.blur(); });
 function aboutPanel(f) {
   const d = detOf(f); if (!d) return '';
   const isin = f.isin || d.isin;
@@ -809,6 +880,7 @@ function renderDetail(f) {
         <section class="card panel"><h2>ผลตอบแทนย้อนหลัง (%)</h2>${perfTable(f)}</section>
         ${yearBars(f)}
         <section class="card panel"><h2>ค่าธรรมเนียม (% ต่อปี)</h2>${feesTable(f)}</section>
+        ${feePanel(f)}
         ${siblingsPanel(f)}
       </div>
       <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${divPanel(f)}${riskPanel(f)}${tradePanel(f)}${aboutPanel(f)}</div>
@@ -930,7 +1002,7 @@ function renderCompare() {
       <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:8px 4px;font-size:15px;color:var(--mute)">${summary.length ? `<b style="color:var(--ink);font-size:16px">สรุปสั้นๆ</b>${summary.map((x) => `<span>${x}</span>`).join('')}` : ''}</div>
       ${cards}
     </div></div>
-    ${calls}${cmpNavSection(fs)}${tbl}${years}
+    ${calls}${cmpNavSection(fs)}${cmpFeePanel(fs)}${tbl}${years}
     <p class="note">ข้อมูลจาก SEC Open API (api.sec.or.th) เพื่อประกอบการพิจารณา ไม่ใช่คำแนะนำการลงทุน · ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต</p>`;
   $('cmpCopy').onclick = async () => {
     const lines = [['หัวข้อ', ...fs.map((f) => f.code)].join('\t'), ...sections.flatMap(([t, , rows]) => [t, ...rows.map(([lab, get, , fmt]) => [lab, ...fs.map((f) => { const v = get(f); return v == null ? '' : typeof v === 'number' && fmt ? fmt(v) : v; })].join('\t'))])];
@@ -1468,6 +1540,10 @@ function setData(d) {
   byCode = new Map(funds.map((f) => [f.code, f]));
   CMP = CMP.filter((c) => byCode.has(c)); saveCmp(); saveStars();
   const when = META.generated_at ? new Date(META.generated_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  if (META.generated_at) {
+    const age = (Date.now() - new Date(META.generated_at).getTime()) / 864e5;
+    if (age > 2) { $('stale').hidden = false; $('stale').innerHTML = `<div class="wrap">⚠️ ข้อมูลอัปเดตล่าสุดเมื่อ <b>${when}</b> (${Math.floor(age)} วันก่อน) ตัวเลข NAV และผลตอบแทนอาจยังไม่ใช่ล่าสุด</div>`; }
+  }
   $('status').textContent = `${funds.length.toLocaleString('th-TH')} กองทุน · ข้อมูลจาก ก.ล.ต.${when ? ' อัปเดต ' + when : ''}`;
   $('loadBox').hidden = true; $('ui').hidden = false;
   const opts = (list, all) => `<option value="">${all}</option>` + list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
