@@ -603,11 +603,12 @@ function hedgeGroup(x) {
   return '';
 }
 const HG_LABEL = { full: 'ป้องกันค่าเงิน', none: 'ไม่ป้องกันค่าเงิน', dyn: 'ป้องกันค่าเงินบางส่วน (ตามดุลยพินิจ)', '': 'ไม่ระบุการป้องกันค่าเงิน' };
-function sibSummary(all, f) {
+function sibSummary(all, f, opt = {}) {
+  const split = opt.split !== false, oddOn = opt.odd !== false;
   const med = (a) => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
-  const g = new Map(); all.forEach((x) => { const k = hedgeGroup(x); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
+  const g = new Map(); all.forEach((x) => { const k = split ? hedgeGroup(x) : '*'; if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
   const name = (x) => `<a href="#f=${encodeURIComponent(x.code)}"${x === f ? ' aria-current="page"' : ''}><b>${esc(x.code)}</b></a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}`;
-  const cards = ['full', 'none', 'dyn', ''].filter((k) => g.has(k) && g.get(k).length >= 2).map((k) => {
+  const cards = (split ? ['full', 'none', 'dyn', ''] : ['*']).filter((k) => g.has(k) && g.get(k).length >= 2).map((k) => {
     const L = g.get(k), out = [];
     const ters = L.filter((x) => x.ter != null);
     let tBest = null, rBest = null;
@@ -622,7 +623,7 @@ function sibSummary(all, f) {
     if (rp) {
       const [R0, key, lab] = rp, m0 = med(R0.map((x) => x[key]));
       // กองหลักเดียวกันและป้องกันค่าเงินแบบเดียวกัน ผลตอบแทนควรใกล้กัน: ตัวเลขที่ห่างค่ากลางเกิน 5% น่าจะเป็นข้อมูลผิดพลาด
-      const odd = R0.length >= 3 ? R0.filter((x) => Math.abs(x[key] - m0) > 5) : [];
+      const odd = oddOn && R0.length >= 3 ? R0.filter((x) => Math.abs(x[key] - m0) > 5) : [];
       const R = R0.filter((x) => !odd.includes(x));
       const hi = Math.max(...R.map((x) => x[key])), m = med(R.map((x) => x[key]));
       const win = R.filter((x) => x[key] === hi); rBest = win;
@@ -633,21 +634,41 @@ function sibSummary(all, f) {
     if (!out.length) return '';
     const pct = (v, sg) => (v == null ? '<span class="na">–</span>' : sg ? `<span class="${v >= 0 ? 'up' : 'down'}">${signed(v)}</span>` : v.toFixed(2) + '%');
     const lst = [...L].sort((a, b) => (a.ter ?? 99) - (b.ter ?? 99) || a.code.localeCompare(b.code));
-    const pop = `<details class="sb-more"><summary>· ${L.length} กอง <span aria-hidden="true">▾</span></summary><div class="sb-pop" role="dialog" aria-label="รายชื่อกองในกลุ่ม${esc(HG_LABEL[k])}">
-      <div class="sb-pop-h"><b>${esc(HG_LABEL[k])} · ${L.length} กอง</b><button type="button" class="sb-x" aria-label="ปิด">✕</button></div>
+    const pop = `<details class="sb-more"><summary>· ${L.length} กอง <span aria-hidden="true">▾</span></summary><div class="sb-pop" role="dialog" aria-label="รายชื่อกองในกลุ่ม${esc(k === '*' ? opt.label : HG_LABEL[k])}">
+      <div class="sb-pop-h"><b>${esc(k === '*' ? opt.label : HG_LABEL[k])} · ${L.length} กอง</b><button type="button" class="sb-x" aria-label="ปิด">✕</button></div>
       <table><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">ค่าใช้จ่าย</th><th scope="col" class="r">ผลตอบแทน 1 ปี</th></tr></thead><tbody>
       ${lst.map((x) => `<tr${x === f ? ' class="me"' : ''}><th scope="row"><a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}</th><td class="r">${pct(x.ter)}</td><td class="r">${pct(x.ret, 1)}</td></tr>`).join('')}
       </tbody></table><p class="note">เรียงตามค่าใช้จ่ายน้อย → มาก</p></div></details>`;
-    return `<div class="sb-c"><div class="sb-h">${esc(HG_LABEL[k])} ${pop}</div>${both.length ? `<div class="sb-star">★ ${both.map((x) => esc(x.code)).join(', ')} เด่นทั้งค่าใช้จ่ายต่ำสุดและผลตอบแทนสูงสุดในกลุ่มนี้</div>` : ''}${out.join('')}</div>`;
+    return `<div class="sb-c"><div class="sb-h">${esc(k === '*' ? opt.label : HG_LABEL[k])} ${pop}</div>${both.length ? `<div class="sb-star">★ ${both.map((x) => esc(x.code)).join(', ')} เด่นทั้งค่าใช้จ่ายต่ำสุดและผลตอบแทนสูงสุดในกลุ่มนี้</div>` : ''}${out.join('')}</div>`;
   }).filter(Boolean);
   if (!cards.length) return '';
   const mixedHedge = [...g.keys()].filter((k) => g.get(k).length).length > 1;
   return `<div class="sb"><div class="sb-t">สรุปสั้น ๆ: กองไหนเด่นในกลุ่มนี้</div><div class="sb-g">${cards.join('')}</div>
-    <p class="note">กองที่ลงทุนในกองหลักเดียวกันได้ผลตอบแทนต่างกันจากค่าใช้จ่ายและการป้องกันค่าเงินเป็นหลัก ${mixedHedge ? 'จึงแยกเทียบตามการป้องกันค่าเงิน (ช่วงที่เงินบาทแข็งค่า กองที่ป้องกันค่าเงินจะได้เปรียบ และกลับกันเมื่อบาทอ่อนค่า) ' : ''}· ในระยะยาว กองที่ค่าใช้จ่ายต่ำกว่ามักได้เปรียบ เพราะผลตอบแทนในอดีตเปลี่ยนไปตามช่วงเวลา · บางชนิดหน่วยขายเฉพาะบางช่องทางหรือบางกลุ่มผู้ลงทุน และ SSF/RMF มีเงื่อนไขการถือ ควรตรวจใน Factsheet ก่อนซื้อ</p></div>`;
+    <p class="note">${opt.peer ? `กองในกลุ่มนี้มีนโยบายใกล้เคียงกันแต่ไม่ได้ลงทุนในกองหลักเดียวกัน ผลตอบแทนจึงต่างกันจากการเลือกหุ้นหรือตราสารของผู้จัดการกองทุนด้วย ไม่ใช่แค่ค่าใช้จ่าย ควรดูนโยบายและความเสี่ยงประกอบ ` : ''}${opt.peer ? '' : 'กองที่ลงทุนในกองหลักเดียวกันได้ผลตอบแทนต่างกันจากค่าใช้จ่ายและการป้องกันค่าเงินเป็นหลัก '}${mixedHedge ? 'จึงแยกเทียบตามการป้องกันค่าเงิน (ช่วงที่เงินบาทแข็งค่า กองที่ป้องกันค่าเงินจะได้เปรียบ และกลับกันเมื่อบาทอ่อนค่า) ' : ''}· ในระยะยาว กองที่ค่าใช้จ่ายต่ำกว่ามักได้เปรียบ เพราะผลตอบแทนในอดีตเปลี่ยนไปตามช่วงเวลา · บางชนิดหน่วยขายเฉพาะบางช่องทางหรือบางกลุ่มผู้ลงทุน และ SSF/RMF มีเงื่อนไขการถือ ควรตรวจใน Factsheet ก่อนซื้อ</p></div>`;
+}
+function peerGroup(f) {
+  const pool = funds.filter((x) => x !== f && !x.nofs && !x.inst && x.term === f.term && x.type === f.type);
+  const tl = TYPE_LABEL[f.type] || 'ประเภทเดียวกัน';
+  for (const t of f.themes) {
+    const p = pool.filter((x) => x.themes.includes(t));
+    if (p.length >= 2) return [p, `${tl} · ${THEME_LABEL[t]}`];
+  }
+  if (f.region && !['th', 'global'].includes(f.region)) {
+    const p = pool.filter((x) => x.region === f.region);
+    if (p.length >= 2) return [p, `${tl} · ลงทุนใน${REGION_LABEL[f.region]}`];
+  }
+  if (f.style) {
+    const p = pool.filter((x) => x.style === f.style && x.region === f.region);
+    if (p.length >= 2) return [p, `${tl}${f.style === 'idx' ? ' · อิงดัชนี' : ' · บริหารเชิงรุก'}${f.region === 'global' ? ' · ทั่วโลก' : ''}`];
+  }
+  return [pool, tl];
 }
 function siblingsPanel(f) {
-  const sib = (MASTER.get(f.mkey) || []).filter((x) => x !== f && !x.nofs && !x.inst);
-  if (!f.mkey || !sib.length) return '';
+  let sib = f.mkey ? (MASTER.get(f.mkey) || []).filter((x) => x !== f && !x.nofs && !x.inst) : [];
+  const peer = !sib.length;
+  let plabel = '';
+  if (peer) { [sib, plabel] = peerGroup(f); }
+  if (!sib.length) return '';
   const get = SIB_COLS.find(([k]) => k === SIB.key)[3], k = SIB.dir === 'asc' ? 1 : -1;
   const all = [f, ...sib].sort((a, b) => {
     const x = get(a), y = get(b);
@@ -660,9 +681,9 @@ function siblingsPanel(f) {
   const th = ([key, label, cls]) => { const on = SIB.key === key, arrow = on ? (SIB.dir === 'asc' ? '▲' : '▼') : '↕';
     return `<th scope="col" class="${cls}" aria-sort="${on ? (SIB.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sorth${on ? ' on' : ''}" data-sibsort="${key}">${label}<span aria-hidden="true">${arrow}</span></button></th>`; };
   const lab = SIB_COLS.find(([k2]) => k2 === SIB.key)[1];
-  return `<section class="card panel" id="sibPanel"><h2>กองทุนอื่นที่ลงทุนในกองทุนหลักเดียวกัน <span style="font-weight:400;font-size:15px;color:var(--faint)">· ${sib.length.toLocaleString('th-TH')} กองทุน</span></h2>
-    <p class="note" style="margin-top:-6px">กองทุนหลัก: ${esc(f.master)}${f.misin ? ` (ISIN ${esc(f.misin)})` : ''} · เรียงตาม${lab} ${SIB.dir === 'asc' ? 'น้อย → มาก' : 'มาก → น้อย'} · กดหัวตารางเพื่อเรียงใหม่ · ติ๊ก ✓ เพื่อเอาไปเปรียบเทียบ · กองที่ป้องกันค่าเงินกับไม่ป้องกัน ผลตอบแทนต่างกันได้มากตามค่าเงินบาท</p>
-    ${sibSummary([f, ...sib], f)}
+  return `<section class="card panel" id="sibPanel"><h2>${peer ? 'กองทุนอื่นประเภทเดียวกัน' : 'กองทุนอื่นที่ลงทุนในกองทุนหลักเดียวกัน'} <span style="font-weight:400;font-size:15px;color:var(--faint)">· ${sib.length.toLocaleString('th-TH')} กองทุน</span></h2>
+    <p class="note" style="margin-top:-6px">${peer ? `กลุ่ม: ${esc(plabel)} (กองนี้ไม่ได้ลงทุนผ่านกองทุนหลัก จึงเทียบกับกองที่มีนโยบายใกล้เคียงแทน)` : `กองทุนหลัก: ${esc(f.master)}${f.misin ? ` (ISIN ${esc(f.misin)})` : ''}`} · เรียงตาม${lab} ${SIB.dir === 'asc' ? 'น้อย → มาก' : 'มาก → น้อย'} · กดหัวตารางเพื่อเรียงใหม่ · ติ๊ก ✓ เพื่อเอาไปเปรียบเทียบ${!peer || /_fif$/.test(f.type) ? ' · กองที่ป้องกันค่าเงินกับไม่ป้องกัน ผลตอบแทนต่างกันได้มากตามค่าเงินบาท' : ''}</p>
+    ${peer ? sibSummary([f, ...sib], f, { split: /_fif$/.test(f.type), odd: false, peer: true, label: plabel }) : sibSummary([f, ...sib], f)}
     <div style="overflow-x:auto"><table class="dt" style="min-width:880px"><thead><tr><th scope="col" style="width:52px">เลือก</th>${SIB_COLS.map(th).join('')}</tr></thead><tbody>
     ${shown.map((x) => { const on = CMP.includes(x.code); return `<tr${x === f ? ' style="background:var(--accSoft)"' : ''}><td><button type="button" class="ck" data-sibcmp="${esc(x.code)}" aria-pressed="${on}" aria-label="เลือก ${esc(x.code)} เพื่อเปรียบเทียบ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></td>
       <th scope="row" style="font-weight:600;white-space:nowrap">${x === f ? esc(x.code) + ' <span class="na">(กองนี้)</span>' : `<a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>`}${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}</th><td>${esc(amcShort(x.amc))}</td>
