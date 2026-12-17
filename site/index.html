@@ -814,7 +814,7 @@ document.addEventListener('click', (e) => {
 });
 function navPanel(f) {
   const s = navSeries(f);
-  if (!s) return window.__HIST[bucketOf(f)] ? '' : `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">กำลังโหลดกราฟ…</p></section>`;
+  if (!s) return window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">${f.ipo ? 'กองนี้อยู่ระหว่างเสนอขายครั้งแรก (IPO) จึงยังไม่มี NAV' : 'ก.ล.ต. ยังไม่มีข้อมูล NAV ของชนิดหน่วยนี้ เช่น เพิ่งเปิดขาย หรือเป็นชนิดหน่วยที่ยังไม่มีผู้ถือ'}</p></section>` : `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">กำลังโหลดกราฟ…</p></section>`;
   const lastT = s.t[s.t.length - 1], lastV = s.v[s.v.length - 1], prevV = s.v[s.v.length - 2];
   const chg = prevV ? (lastV / prevV - 1) * 100 : null;
   return `<section class="card panel"><div style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end"><h2>NAV ย้อนหลัง <span style="font-weight:400;font-size:15px;color:var(--faint)">· บาท/หน่วย</span></h2>
