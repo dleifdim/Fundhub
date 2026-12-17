@@ -113,6 +113,9 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .pr-c .pr-v{font-size:28px}
 .fc .tag,.tag{display:inline-block;font-size:12px;font-weight:600;color:light-dark(#5B21B6,#DDD6FE);padding:0 8px;line-height:20px;border-radius:999px;background:light-dark(#EDE9FE,#2E1F5E);color:light-dark(#5B21B6,#DDD6FE);margin-left:6px;vertical-align:1px}
 .fc .tag.th,.tag.th{background:var(--soft);color:var(--ink2);font-weight:500}
+.fc .tag.acc-online,.tag.acc-online{background:light-dark(#DCFCE7,#14361F);color:light-dark(#166534,#86EFAC)}
+.fc .tag.acc-unsure,.tag.acc-unsure{background:light-dark(#FEF3C7,#4A3410);color:light-dark(#92400E,#FDE68A)}
+.fc .tag.acc-restricted,.tag.acc-restricted{background:light-dark(#FEE2E2,#4A1515);color:light-dark(#991B1B,#FCA5A5)}
 .fc .tag.ipo,.tag.ipo{background:light-dark(#FEF3C7,#4A3410);color:light-dark(#92400E,#FDE68A)}
 .risk{display:inline-block;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap}
 .rl{background:light-dark(#DBEAFE,#1E3A5F);color:light-dark(#1E40AF,#BFDBFE)}
@@ -256,7 +259,7 @@ body.has-tray{padding-bottom:96px}
   <div style="display:flex;flex-wrap:wrap;gap:0 28px">
     <label class="tick"><input type="checkbox" id="starOnly"> เฉพาะกองที่ติดดาว ★</label>
     <label class="tick" id="nofsWrap"><input type="checkbox" id="nofs" checked> ซ่อนชนิดหน่วยที่ไม่มี factsheet (ไม่ได้เสนอขายทั่วไป) <span id="nofsN" style="color:var(--faint)"></span></label>
-    <label class="tick" id="instWrap"><input type="checkbox" id="inst" checked> ซ่อนกองทุนสำหรับผู้ลงทุนสถาบัน / รายใหญ่ <span id="instN" style="color:var(--faint)"></span></label>
+    <label class="tick" id="instWrap"><input type="checkbox" id="inst" checked> ซ่อนกองทุนและชนิดหน่วยที่คนทั่วไปซื้อไม่ได้ (สถาบัน / รายใหญ่ / กองทุนส่วนบุคคล -I, -P) <span id="instN" style="color:var(--faint)"></span></label>
   </div>
 
   <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between">
@@ -446,6 +449,35 @@ function tagThemes(f) {
     || (/_fif$/.test(f.type) || f.type === 'cmdty' || f.master && ['mixed', 'prop', 'other'].includes(f.type) ? 'global' : !f.master && ['mm', 'mixed', 'prop'].includes(f.type) ? 'th' : '');
 }
 
+/* ---------- ชนิดหน่วย: ใครซื้อได้ (เดาจากตัวอักษรท้ายชื่อ เพราะ ก.ล.ต. ไม่มีข้อมูลนี้ให้) ---------- */
+const ACC_RESTRICT = new Set(['I', 'IA', 'IN', 'ID', 'IR', 'P', 'PVD', 'PV']);
+const ACC_ONLINE = new Set(['E', 'SSFE', 'ES', 'RMFE']);
+const ACC_UNSURE = new Set(['F', 'M', 'C', 'X', 'L', 'T', 'Z', 'G', 'O']);
+function classSuffix(f, sameProj) {
+  const c = f.code.toUpperCase();
+  let rest = '';
+  const base = sameProj.map((x) => x.code.toUpperCase()).filter((x) => x !== c && c.startsWith(x)).sort((a, b) => b.length - a.length)[0];
+  if (base) rest = c.slice(base.length);
+  else { const m = c.match(/[-(]([A-Z]+)\)?(\([A-Z]\))?$/); rest = m ? m[1] : ''; }
+  const toks = rest.replace(/\([A-Z]\)$/, '').split(/[-()\s]+/).filter(Boolean);
+  return toks.length ? toks[toks.length - 1] : '';
+}
+function tagAccess(list) {
+  const byProj = new Map(); list.forEach((f) => { if (!byProj.has(f.proj)) byProj.set(f.proj, []); byProj.get(f.proj).push(f); });
+  list.forEach((f) => {
+    const sfx = classSuffix(f, byProj.get(f.proj) || []);
+    f.sfx = sfx;
+    f.access = ACC_RESTRICT.has(sfx) ? 'restricted' : ACC_ONLINE.has(sfx) ? 'online' : ACC_UNSURE.has(sfx) ? 'unsure' : '';
+    if (f.access === 'restricted') f.inst = true;   // ซ่อนรวมกับกองสำหรับผู้ลงทุนสถาบัน
+  });
+}
+const ACC_TAG = {
+  online: ['ซื้อผ่านออนไลน์', 'ชนิดหน่วยสำหรับซื้อผ่านช่องทางอิเล็กทรอนิกส์ของ บลจ. คนทั่วไปซื้อได้ ค่าธรรมเนียมมักต่ำกว่า'],
+  unsure: ['ชนิดหน่วยเฉพาะ', 'อาจขายเฉพาะบางช่องทางหรือบางกลุ่มผู้ลงทุน ตรวจในหนังสือชี้ชวนว่าซื้อได้หรือไม่'],
+  restricted: ['สถาบัน/กองทุนส่วนบุคคล', 'ชนิดหน่วยสำหรับผู้ลงทุนสถาบัน กองทุนส่วนบุคคล หรือกองทุนสำรองเลี้ยงชีพ คนทั่วไปมักซื้อไม่ได้'],
+};
+const accTag = (f) => (ACC_TAG[f.access] ? `<span class="tag acc-${f.access}" title="${ACC_TAG[f.access][1]}">${ACC_TAG[f.access][0]}</span>` : '');
+
 /* ---------- list ---------- */
 function base() {
   const q = st.q.trim().toUpperCase();
@@ -467,7 +499,7 @@ function filtered() {
   });
 }
 function rowHtml(f) {
-  const tags = (f.tax ? `<span class="tag">${esc(f.tax)}</span>` : '') + f.themes.filter((k) => k !== st.theme).slice(0, 2).map((k) => `<span class="tag th">${esc(THEME_LABEL[k])}</span>`).join('') + (f.ipo ? '<span class="tag ipo">IPO</span>' : '') + (f.term ? '<span class="tag ipo">มีกำหนดอายุ</span>' : '');
+  const tags = (f.tax ? `<span class="tag">${esc(f.tax)}</span>` : '') + accTag(f) + f.themes.filter((k) => k !== st.theme).slice(0, 2).map((k) => `<span class="tag th">${esc(THEME_LABEL[k])}</span>`).join('') + (f.ipo ? '<span class="tag ipo">IPO</span>' : '') + (f.term ? '<span class="tag ipo">มีกำหนดอายุ</span>' : '');
   const sub = st.type ? '' : st.by === 'amc' ? TYPE_LABEL[f.type] : st.by === 'type' ? amcShort(f.amc) + (f.region && f.region !== 'th' ? ' · ' + REGION_LABEL[f.region] : '') : amcShort(f.amc) + ' · ' + TYPE_LABEL[f.type];
   const head = `<th scope="row" class="fc"><b>${starBtn(f.code)} <a class="fl" href="#f=${encodeURIComponent(f.code)}">${esc(f.code)}</a>${tags}</b>${f.name ? `<span>${esc(f.name)}</span>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</th>`;
   const na = (s = '–') => `<span class="na">${s}</span>`;
@@ -616,7 +648,9 @@ function sibSummary(all, f, opt = {}) {
   const name = (x) => `<a href="#f=${encodeURIComponent(x.code)}"${x === f ? ' aria-current="page"' : ''}><b>${esc(x.code)}</b></a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}`;
   const cards = (split ? ['full', 'none', 'dyn', ''] : ['*']).filter((k) => g.has(k) && g.get(k).length >= 2).map((k) => {
     const L = g.get(k), out = [];
-    const ters = L.filter((x) => x.ter != null);
+    const unsure = L.filter((x) => x.access === 'unsure');
+    const pickable = L.filter((x) => x.access !== 'unsure');
+    const ters = pickable.filter((x) => x.ter != null);
     let tBest = null, rBest = null;
     if (ters.length >= 2 && new Set(ters.map((x) => x.ter)).size > 1) {
       const lo = Math.min(...ters.map((x) => x.ter)), m = med(ters.map((x) => x.ter));
@@ -624,7 +658,7 @@ function sibSummary(all, f, opt = {}) {
       const gap = m - lo;
       out.push(`<div class="sb-i"><span class="sb-k">ค่าใช้จ่ายต่ำสุด</span><span>${win.slice(0, 3).map(name).join(', ')}${win.length > 3 ? ` และอีก ${win.length - 3} กอง` : ''} <b class="up">${lo.toFixed(2)}%</b>/ปี</span><span class="sb-w">${gap > 0.005 ? `ต่ำกว่าค่ากลางของกลุ่ม (${m.toFixed(2)}%) ราว ${gap.toFixed(2)}% ต่อปี · ลงทุน 100,000 บาท ประหยัดราว ${Math.round(gap * 1000).toLocaleString('th-TH')} บาท/ปี` : 'ใกล้เคียงกองอื่นในกลุ่ม'}</span></div>`);
     }
-    const pick = (key, lab) => { const R = L.filter((x) => x[key] != null); return R.length >= 2 ? [R, key, lab] : null; };
+    const pick = (key, lab) => { const R = pickable.filter((x) => x[key] != null); return R.length >= 2 ? [R, key, lab] : null; };
     const rp = pick('ret', 'ผลตอบแทน 1 ปี') || pick('ytd', 'ผลตอบแทนตั้งแต่ต้นปี (YTD)');
     if (rp) {
       const [R0, key, lab] = rp, m0 = med(R0.map((x) => x[key]));
@@ -637,13 +671,14 @@ function sibSummary(all, f, opt = {}) {
       out.push(`<div class="sb-i"><span class="sb-k">${lab}สูงสุด</span><span>${win.slice(0, 3).map(name).join(', ')} <b class="${hi >= 0 ? 'up' : 'down'}">${signed(hi)}</b></span><span class="sb-w">${hi - m > 0.005 ? `สูงกว่าค่ากลางของกลุ่ม (${signed(m)}) ราว ${(hi - m).toFixed(2)}%` : 'ใกล้เคียงกองอื่นในกลุ่ม'}${R.length < L.length ? ` · มีข้อมูล ${R.length} จาก ${L.length} กอง` : ''}</span></div>`);
     }
     const both = tBest && rBest ? tBest.filter((x) => rBest.includes(x)) : [];
+    if (unsure.length) out.push(`<div class="sb-w">ไม่นับชนิดหน่วยเฉพาะ ${unsure.slice(0, 4).map((x) => esc(x.code)).join(', ')}${unsure.length > 4 ? ` และอีก ${unsure.length - 4}` : ''} เพราะอาจซื้อได้เฉพาะบางช่องทาง</div>`);
     if (!out.length) return '';
     const pct = (v, sg) => (v == null ? '<span class="na">–</span>' : sg ? `<span class="${v >= 0 ? 'up' : 'down'}">${signed(v)}</span>` : v.toFixed(2) + '%');
     const lst = [...L].sort((a, b) => (a.ter ?? 99) - (b.ter ?? 99) || a.code.localeCompare(b.code));
     const pop = `<details class="sb-more"><summary>· ${L.length} กอง <span aria-hidden="true">▾</span></summary><div class="sb-pop" role="dialog" aria-label="รายชื่อกองในกลุ่ม${esc(k === '*' ? opt.label : HG_LABEL[k])}">
       <div class="sb-pop-h"><b>${esc(k === '*' ? opt.label : HG_LABEL[k])} · ${L.length} กอง</b><button type="button" class="sb-x" aria-label="ปิด">✕</button></div>
       <table><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">ค่าใช้จ่าย</th><th scope="col" class="r">ผลตอบแทน 1 ปี</th></tr></thead><tbody>
-      ${lst.map((x) => `<tr${x === f ? ' class="me"' : ''}><th scope="row"><a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}</th><td class="r">${pct(x.ter)}</td><td class="r">${pct(x.ret, 1)}</td></tr>`).join('')}
+      ${lst.map((x) => `<tr${x === f ? ' class="me"' : ''}><th scope="row"><a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${accTag(x)}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}</th><td class="r">${pct(x.ter)}</td><td class="r">${pct(x.ret, 1)}</td></tr>`).join('')}
       </tbody></table><p class="note">เรียงตามค่าใช้จ่ายน้อย → มาก</p></div></details>`;
     return `<div class="sb-c"><div class="sb-h">${esc(k === '*' ? opt.label : HG_LABEL[k])} ${pop}</div>${both.length ? `<div class="sb-star">★ ${both.map((x) => esc(x.code)).join(', ')} เด่นทั้งค่าใช้จ่ายต่ำสุดและผลตอบแทนสูงสุดในกลุ่มนี้</div>` : ''}${out.join('')}</div>`;
   }).filter(Boolean);
@@ -692,7 +727,7 @@ function siblingsPanel(f) {
     ${peer ? sibSummary([f, ...sib], f, { split: /_fif$/.test(f.type), odd: false, peer: true, label: plabel }) : sibSummary([f, ...sib], f)}
     <div style="overflow-x:auto"><table class="dt" style="min-width:880px"><thead><tr><th scope="col" style="width:52px">เลือก</th>${SIB_COLS.map(th).join('')}</tr></thead><tbody>
     ${shown.map((x) => { const on = CMP.includes(x.code); return `<tr${x === f ? ' style="background:var(--accSoft)"' : ''}><td><button type="button" class="ck" data-sibcmp="${esc(x.code)}" aria-pressed="${on}" aria-label="เลือก ${esc(x.code)} เพื่อเปรียบเทียบ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></td>
-      <th scope="row" style="font-weight:600;white-space:nowrap">${x === f ? esc(x.code) + ' <span class="na">(กองนี้)</span>' : `<a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>`}${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}</th><td>${esc(amcShort(x.amc))}</td>
+      <th scope="row" style="font-weight:600;white-space:nowrap">${x === f ? esc(x.code) + ' <span class="na">(กองนี้)</span>' : `<a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>`}${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${accTag(x)}</th><td>${esc(amcShort(x.amc))}</td>
       <td class="r">${pct(x.ter)}</td><td class="r">${pct(x.ytd, 1)}</td><td class="r">${pct(x.ret, 1)}</td><td class="r">${pct(x.r3, 1)}</td><td style="white-space:nowrap">${HEDGE_LABEL[x.hedge] ? esc(HEDGE_LABEL[x.hedge]) : '<span class="na">–</span>'}</td><td>${x.risk == null ? '<span class="na">–</span>' : `<span class="risk ${riskCls(x.risk)}">ระดับ ${x.risk}</span>`}</td></tr>`; }).join('')}
     </tbody></table></div>
     ${all.length > 15 ? `<button type="button" class="bar" data-siball>${SIB.all ? 'ย่อกลับ ▲' : `ดูทั้งหมด ${all.length.toLocaleString('th-TH')} กองทุน ▼`}</button>` : ''}
@@ -1428,7 +1463,7 @@ function setData(d) {
   funds = d.rows.map((r) => ({ code: r[ci.code], proj: r[ci.proj_id], name: r[ci.name_th] || '', en: r[ci.name_en] || '', amc: r[ci.amc], type: r[ci.type], tax: r[ci.tax] || '',
     risk: r[ci.risk], ret: r[ci.ret1y], ytd: r[ci.ytd], r3: r[ci.ret3y], ter: r[ci.ter], div: r[ci.div] || '', pdf: safeUrl(r[ci.pdf]), ipo: !!r[ci.ipo], inst: !!r[ci.inst],
     term: !!r[ci.term], nofs: !!r[ci.nofs], master: r[ci.master] || '', mkey: r[ci.mkey] || '', hedge: r[ci.hedge] || '', style: r[ci.style] || '', nav: !!r[ci.nav], isin: (ci.isin != null && r[ci.isin]) || '', misin: (ci.misin != null && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(r[ci.misin] || '') && r[ci.misin]) || '' }));
-  funds.forEach(tagThemes);
+  tagAccess(funds); funds.forEach(tagThemes);
   MASTER = new Map(); funds.forEach((f) => { if (f.mkey) { if (!MASTER.has(f.mkey)) MASTER.set(f.mkey, []); MASTER.get(f.mkey).push(f); } });
   byCode = new Map(funds.map((f) => [f.code, f]));
   CMP = CMP.filter((c) => byCode.has(c)); saveCmp(); saveStars();
