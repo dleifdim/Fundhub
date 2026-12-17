@@ -71,7 +71,8 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .sorth span{font-size:11px;color:var(--faint)}.sorth.on{color:var(--acc)}.sorth.on span{color:var(--acc);font-size:12px}
 .sorth:hover{color:var(--acc)}.sorth:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fc b{display:block;font-size:17px}.fc span{display:block;font-size:15px;font-weight:400;color:var(--ink2)}.fc small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
-.fc .tag,.tag{display:inline-block;font-size:12px;font-weight:600;color:light-dark(#5B21B6,#DDD6FE);padding:0 8px;line-height:20px;border-radius:999px;background:light-dark(#EDE9FE,#2E1F5E);color:light-dark(#5B21B6,#DDD6FE);margin-left:6px;vertical-align:1px}
+.fc .tag,.tag.th{background:var(--soft);color:var(--ink2);font-weight:500}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:light-dark(#5B21B6,#DDD6FE);padding:0 8px;line-height:20px;border-radius:999px;background:light-dark(#EDE9FE,#2E1F5E);color:light-dark(#5B21B6,#DDD6FE);margin-left:6px;vertical-align:1px}
 .fc .tag.ipo,.tag.ipo{background:light-dark(#FEF3C7,#4A3410);color:light-dark(#92400E,#FDE68A)}
 .risk{display:inline-block;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap}
 .rl{background:light-dark(#DBEAFE,#1E3A5F);color:light-dark(#1E40AF,#BFDBFE)}
@@ -163,7 +164,7 @@ body.has-tray{padding-bottom:96px}
 <main class="wrap" id="listView">
   <div>
     <h1>ค้นหากองทุนรวมไทย</h1>
-    <p class="lead" id="lead">ทุกกองที่ยังเปิดอยู่ในระบบ ก.ล.ต. · แบ่งตามประเภทกองทุน (เลือกประเภทแล้วจะแบ่งตาม บลจ.) · กด <b style="color:var(--acc)">ดูสรุป</b> เพื่ออ่านข้อมูลย่อ หรือ <b style="color:var(--acc)">Factsheet</b> เพื่อเปิด PDF · ติ๊ก <b style="color:var(--acc)">เลือก</b> เพื่อเปรียบเทียบสูงสุด 4 กองทุน</p>
+    <p class="lead" id="lead">ทุกกองที่ยังเปิดอยู่ในระบบ ก.ล.ต. · แบ่งตามประเภทกองทุน (เลือกประเภทแล้วจะแบ่งตาม บลจ. · เลือกธีมแล้วจะแบ่งตามภูมิภาค) · กด <b style="color:var(--acc)">ดูสรุป</b> เพื่ออ่านข้อมูลย่อ หรือ <b style="color:var(--acc)">Factsheet</b> เพื่อเปิด PDF · ติ๊ก <b style="color:var(--acc)">เลือก</b> เพื่อเปรียบเทียบสูงสุด 4 กองทุน</p>
   </div>
 
   <div class="card" id="loadBox" hidden>
@@ -190,6 +191,8 @@ body.has-tray{padding-bottom:96px}
     <label>บลจ.<select id="amc"></select></label>
     <label>ประเภทกองทุน<select id="type"></select></label>
     <label>ลดหย่อนภาษี<select id="tax"></select></label>
+    <label>ธีม<select id="theme"><option value="">ทุกธีม</option></select></label>
+    <label>ภูมิภาคที่ลงทุน<select id="region"><option value="">ทุกภูมิภาค</option></select></label>
     <label>ความเสี่ยง<select id="risk"><option value="">ทุกระดับ (1–8)</option></select></label>
     <label>ค่าใช้จ่ายรวม/ปี<select id="terMax"><option value="">ทั้งหมด</option><option value="0.5">ไม่เกิน 0.5%</option><option value="1">ไม่เกิน 1%</option><option value="1.5">ไม่เกิน 1.5%</option><option value="2">ไม่เกิน 2%</option></select></label>
     <label>รูปแบบการบริหาร<select id="style"><option value="">ทั้งหมด</option><option value="idx">อิงดัชนี (Passive)</option><option value="act">เชิงรุก (Active)</option></select></label>
@@ -252,7 +255,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const $ = (id) => document.getElementById(id);
 let META = null, funds = [], byCode = new Map(), MASTER = new Map(), TYPE_LABEL = {}, TYPE_ORDER = [];
 const FILE_DETAIL = {}, FILE_HIST = {};   // ไฟล์รายละเอียดที่ผู้ใช้เลือกจากเครื่อง
-const st = { by: 'type', q: '', amc: '', type: '', tax: '', risk: '', terMax: '', style: '', hedge: '', starOnly: false, inst: true, nofs: true, sort: 'ret', dir: 'desc', open: {} };
+const st = { by: 'type', q: '', amc: '', type: '', theme: '', region: '', tax: '', risk: '', terMax: '', style: '', hedge: '', starOnly: false, inst: true, nofs: true, sort: 'ret', dir: 'desc', open: {} };
 let CMP = [];
 try { CMP = JSON.parse(localStorage.getItem('fundhub-compare') || '[]').filter((c) => typeof c === 'string').slice(0, 4); } catch { CMP = []; }
 const saveCmp = () => { try { localStorage.setItem('fundhub-compare', JSON.stringify(CMP)); } catch {} };
@@ -328,12 +331,64 @@ function perfVal(f, kind, period) {
 function terRow(f) { return fact(f, 'fees').find((x) => /รวมทั้งหมด|total/i.test(x.fee_type_desc || '')); }
 const amcUrlOf = (f) => safeUrl(fact(f, 'urls')[0]?.amc_url_factsheet || '');
 
+
+/* ---------- ธีมและภูมิภาค (เดาจากชื่อกองทุน ชื่อภาษาอังกฤษ และกองทุนหลัก) ---------- */
+const THEMES = [
+  ['sp500', 'ดัชนี S&P 500', /S&P ?500|SP ?500|US ?500|S&P500/],
+  ['ndq', 'ดัชนี Nasdaq 100', /NASDAQ[- ]?100|\bNDQ|US ?100\b|\bQQQ/],
+  ['set50', 'ดัชนี SET50 / SET100', /SET ?50|SET ?100|ดัชนี ?SET/],
+  ['ai', 'AI และหุ่นยนต์', /ARTIFICIAL INTELLIGENCE|\bA\.?I\.?\b|ROBOT|AUTOMATION|ปัญญาประดิษฐ์|หุ่นยนต์/],
+  ['semi', 'เซมิคอนดักเตอร์', /SEMICONDUCTOR|\bSEMI\b|SEMI-|SEMICON|(?<!BLUE[ -]?)\bCHIPS?\b|เซมิคอนดักเตอร์/],
+  ['tech', 'เทคโนโลยี / ดิจิทัล', /(?<!BIO)TECHNOLOG|\bTECH|DIGITAL(?! ?ASSET)|INNOVAT|INTERNET|CLOUD|CYBER|FINTECH|SOFTWARE|METAVERSE|เทคโนโลยี|ดิจิทัล|นวัตกรรม/],
+  ['health', 'สุขภาพ / การแพทย์', /HEALTH|BIOTECH|MEDICAL|PHARMA|LIFE ?SCIENCE|GENOM|สุขภาพ|การแพทย์|เฮลท์/],
+  ['clean', 'พลังงานสะอาด / ESG', /CLEAN|NEW ?ENERGY|RENEWABLE|CLIMATE|SOLAR|HYDROGEN|ENERGY TRANSITION|NET ?ZERO|SUSTAINAB|LOW ?CARBON|พลังงานสะอาด|พลังงานทดแทน|ยั่งยืน/],
+  ['consumer', 'ผู้บริโภค / แบรนด์หรู', /CONSUMER|LUXURY|\bBRANDS?\b|LIFESTYLE|ผู้บริโภค|แบรนด์/],
+  ['fin', 'การเงิน / ธนาคาร', /FINANCIAL|\bBANKS?\b|การเงินและธนาคาร|ธนาคาร/],
+  ['defense', 'ป้องกันประเทศ / อวกาศ', /DEFEN[CS]E|AEROSPACE|SPACE ECONOMY|อวกาศ/],
+  ['infra', 'โครงสร้างพื้นฐาน', /INFRASTRUCTURE|\bINFRA\b|โครงสร้างพื้นฐาน/],
+  ['reit', 'อสังหาฯ / REIT', /\bREITS?\b|PROPERTY|REAL ESTATE|อสังหา/],
+  ['gold', 'ทองคำ', /\bGOLD\b|ทองคำ/],
+  ['energy', 'น้ำมัน / พลังงาน', /\bOIL\b|น้ำมัน|(?<!CLEAN |NEW |RENEWABLE |ALTERNATIVE |SMART |GREEN )\bENERGY\b(?! ?TRANSITION)|(?<!สะอาด|ใหม่)พลังงาน(?!สะอาด|ทดแทน|ใหม่|หมุนเวียน)/],
+  ['crypto', 'คริปโต / สินทรัพย์ดิจิทัล', /BITCOIN|ETHEREUM|CRYPTO|DIGITAL ?ASSET|\bBTC|\bETH\b/],
+  ['div', 'เน้นปันผล', /DIVIDEND|ปันผล|HIDIV|\bHI ?DIV|\bDIV\b/],
+  ['smid', 'หุ้นขนาดกลาง-เล็ก', /SMALL|MID ?CAP|\bSMID|หุ้นขนาดกลาง|หุ้นขนาดเล็ก/],
+  ['private', 'ตลาดเอกชน / ทางเลือก', /PRIVATE (CREDIT|EQUITY|MARKET|DEBT)|HEDGE FUND|CAT(ASTROPHE)? ?BOND|LIFE ?(INSURANCE )?SETTLEMENT|ROYALT/],
+];
+const REGIONS = [
+  ['vn', 'เวียดนาม', /VIETNAM|เวียดนาม|\bVN\b|\bVIET/],
+  ['in', 'อินเดีย', /INDIA|อินเดีย|\bIND\b/],
+  ['cn', 'จีน / ฮ่องกง', /CHINA|จีน|CHINESE|HONG ?KONG|ฮ่องกง|A-SHARE|\bCN\b|\bHK\b/],
+  ['jp', 'ญี่ปุ่น', /JAPAN|ญี่ปุ่น|NIPPON|\bJP\b|NIKKEI|TOPIX/],
+  ['krtw', 'เกาหลี / ไต้หวัน', /KOREA|เกาหลี|TAIWAN|ไต้หวัน/],
+  ['eu', 'ยุโรป', /EUROPE|ยุโรป|\bEURO|GERMAN|EUROZONE|\bUK\b|อังกฤษ/],
+  ['us', 'สหรัฐฯ', /\bUSA?\b|U\.S\.|AMERICA|อเมริกา|สหรัฐ|S&P|NASDAQ|US ?500|US ?100|\bNDQ|DOW JONES/],
+  ['asean', 'อาเซียน', /ASEAN|อาเซียน|INDONESIA|PHILIPPIN|อินโดนีเซีย/],
+  ['asia', 'เอเชีย', /ASIA|เอเชีย|PACIFIC|แปซิฟิก/],
+  ['em', 'ตลาดเกิดใหม่', /EMERGING|ตลาดเกิดใหม่|\bEM\b/],
+  ['global', 'ทั่วโลก', /GLOBAL|WORLD|โลก|INTERNATIONAL|ต่างประเทศ/],
+];
+const THEME_LABEL = Object.fromEntries(THEMES.map(([k, l]) => [k, l])), REGION_LABEL = { ...Object.fromEntries(REGIONS.map(([k, l]) => [k, l])), th: 'ไทย' };
+function tagThemes(f) {
+  const txt = `${f.code} ${f.en} ${f.master} ${f.name}`.toUpperCase();
+  const words = `${f.en} ${f.master} ${f.name}`.toUpperCase();
+  const esgTax = /ThaiESG/.test(f.tax);
+  // กอง ThaiESG มีคำว่า "ยั่งยืน/ESG" ในชื่อทุกกอง: ไม่นับเป็นธีมพลังงานสะอาด เว้นแต่ระบุพลังงานสะอาดชัดเจน
+  const cleanTxt = esgTax ? txt.replace(/เพื่อความยั่งยืน|ความยั่งยืน|SUSTAINAB\w*|THAI ?ESGX?|THAILAND ESG/g, '') : txt;
+  f.themes = THEMES.filter(([k, , re]) => re.test(k === 'gold' || k === 'energy' ? words : k === 'clean' ? cleanTxt : txt)).map(([k]) => k);
+  if (f.type === 'cmdty' && !f.themes.some((k) => k === 'gold' || k === 'energy')) f.themes.push(/GOLD|ทอง/.test(txt) ? 'gold' : 'energy');
+  if (f.type === 'prop' && !f.themes.some((k) => k === 'reit' || k === 'infra')) f.themes.push('reit');
+  const r = REGIONS.find(([, , re]) => re.test(txt));
+  f.region = /_th$/.test(f.type) || f.themes.includes('set50') ? 'th' : r ? r[0]
+    : /_fif$/.test(f.type) ? 'global'
+    : !f.master && ['mm', 'mixed', 'prop'].includes(f.type) ? 'th' : '';
+}
+
 /* ---------- list ---------- */
 function base() {
   const q = st.q.trim().toUpperCase();
   const tm = st.terMax ? +st.terMax : null;
   return funds.filter((f) => (!st.inst || !f.inst) && (!st.nofs || !f.nofs) && (!st.starOnly || STARS.has(f.code))
-    && (tm == null || (f.ter != null && f.ter <= tm)) && (!st.style || f.style === st.style) && (!st.hedge || f.hedge === st.hedge) && (!st.amc || f.amc === st.amc) && (!st.type || f.type === st.type)
+    && (tm == null || (f.ter != null && f.ter <= tm)) && (!st.style || f.style === st.style) && (!st.hedge || f.hedge === st.hedge) && (!st.amc || f.amc === st.amc) && (!st.type || f.type === st.type) && (!st.theme || f.themes.includes(st.theme)) && (!st.region || f.region === st.region)
     && (!st.tax || (st.tax === '-' ? !f.tax : f.tax === st.tax)) && (!st.risk || String(f.risk) === st.risk)
     && (!q || f.code.toUpperCase().includes(q) || f.name.toUpperCase().includes(q) || f.en.toUpperCase().includes(q) || f.master.toUpperCase().includes(q) || (q.length >= 4 && (f.isin.includes(q) || f.misin.includes(q)))));
 }
@@ -349,8 +404,8 @@ function filtered() {
   });
 }
 function rowHtml(f) {
-  const tags = (f.tax ? `<span class="tag">${esc(f.tax)}</span>` : '') + (f.ipo ? '<span class="tag ipo">IPO</span>' : '') + (f.term ? '<span class="tag ipo">มีกำหนดอายุ</span>' : '');
-  const sub = st.type ? '' : st.by === 'amc' ? TYPE_LABEL[f.type] : st.by === 'type' ? amcShort(f.amc) : amcShort(f.amc) + ' · ' + TYPE_LABEL[f.type];
+  const tags = (f.tax ? `<span class="tag">${esc(f.tax)}</span>` : '') + f.themes.filter((k) => k !== st.theme).slice(0, 2).map((k) => `<span class="tag th">${esc(THEME_LABEL[k])}</span>`).join('') + (f.ipo ? '<span class="tag ipo">IPO</span>' : '') + (f.term ? '<span class="tag ipo">มีกำหนดอายุ</span>' : '');
+  const sub = st.type ? '' : st.by === 'amc' ? TYPE_LABEL[f.type] : st.by === 'type' ? amcShort(f.amc) + (f.region && f.region !== 'th' ? ' · ' + REGION_LABEL[f.region] : '') : amcShort(f.amc) + ' · ' + TYPE_LABEL[f.type];
   const head = `<th scope="row" class="fc"><b>${starBtn(f.code)} ${esc(f.code)}${tags}</b>${f.name ? `<span>${esc(f.name)}</span>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</th>`;
   const na = (s = '–') => `<span class="na">${s}</span>`;
   const y = f.ret, t = f.ter;
@@ -373,6 +428,8 @@ function setSort(key, dir) { st.sort = key; st.dir = dir; const o = $('sort').qu
 const PREVIEW = 8;
 function groupsOf(list) {
   if (st.by === 'none') return [['all', 'กองทุนทั้งหมด', '', list]];
+  if (st.by === 'region') { const g = new Map(); list.forEach((f) => { const k = f.region || '-'; if (!g.has(k)) g.set(k, []); g.get(k).push(f); });
+    return [['th'], ...REGIONS, ['-']].map(([k]) => k).filter((k) => g.has(k)).map((k) => [k, k === '-' ? 'ไม่ระบุภูมิภาค' : k === 'global' ? 'ลงทุนทั่วโลก' : 'ลงทุนใน' + REGION_LABEL[k], '', g.get(k)]); }
   const m = new Map();
   list.forEach((f) => { const k = st.by === 'type' ? f.type : f.amc; if (!m.has(k)) m.set(k, []); m.get(k).push(f); });
   if (st.by === 'type') return TYPE_ORDER.filter((k) => m.has(k)).map((k) => [k, TYPE_LABEL[k], '', m.get(k)]);
@@ -381,17 +438,17 @@ function groupsOf(list) {
 }
 function breakdown(rows) {
   const c = {};
-  rows.forEach((f) => { const k = st.by === 'type' ? amcShort(f.amc) : TYPE_LABEL[f.type]; c[k] = (c[k] || 0) + 1; });
+  rows.forEach((f) => { const k = st.by === 'type' || st.by === 'region' ? amcShort(f.amc) : TYPE_LABEL[f.type]; c[k] = (c[k] || 0) + 1; });
   const e = Object.entries(c).sort((a, b) => b[1] - a[1]);
   const top = e.slice(0, 5).map(([a, k]) => esc(a) + ' ' + k).join(' · ');
   return e.length > 5 ? top + ` · อีก ${e.length - 5} ${st.by === 'type' ? 'บลจ.' : 'ประเภท'}` : top;
 }
 function renderList() {
   if (!META) return;
-  st.by = st.type ? 'amc' : 'type';   // เลือกประเภทแล้ว → แบ่งตาม บลจ. นอกนั้นแบ่งตามประเภท
+  st.by = st.type ? 'amc' : st.theme && !st.region ? 'region' : 'type';   // เลือกประเภทแล้ว → แบ่งตาม บลจ. นอกนั้นแบ่งตามประเภท
   const all = filtered();
   const groups = groupsOf(all);
-  $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : 'บลจ.'}` : ''}${all.length > PREVIEW ? ' · แต่ละกลุ่มแสดงส่วนแรกก่อน กด “ดูทั้งหมด” เพื่อดูครบ' : ''}`;
+  $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : st.by === 'region' ? 'ภูมิภาค' : 'บลจ.'}` : ''}${all.length > PREVIEW ? ' · แต่ละกลุ่มแสดงส่วนแรกก่อน กด “ดูทั้งหมด” เพื่อดูครบ' : ''}`;
   if (!all.length) { $('sections').innerHTML = '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
   const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 30)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 12, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:23%">เปิดดู</th></tr></thead>`;
   $('sections').innerHTML = groups.map(([key, title, full, rows]) => {
@@ -525,7 +582,7 @@ function aboutPanel(f) {
   const items = [['ISIN ของกองนี้', isin ? code(isin) : '', true],
     ['ISIN ของกองทุนหลัก', mi?.isin ? `${code(mi.isin)}<br><span style="font-weight:400;font-size:13px;color:var(--faint)">${mi.borrowed ? 'อ้างอิงจากกองอื่นที่ลงทุนในกองหลักเดียวกัน (พอร์ตของกองนี้ไม่ได้ระบุ ISIN)' : mi.manual ? 'จากไฟล์ master_isin_manual.csv ที่ใส่เอง' : ''}${mi.name ? 'ผู้ออก ' + esc(mi.name) : ''}${mi.pct != null ? ` · ${(+mi.pct).toFixed(2)}% ของ NAV` : ''}${mi.asof ? ` · พอร์ต ณ ${esc(String(mi.asof).slice(0, 10))}` : ''}</span>` : d.master ? `<span style="font-weight:400;color:var(--mute)">ไม่มีในข้อมูลที่ บลจ. ส่ง ก.ล.ต.</span> <a href="https://www.google.com/search?q=${encodeURIComponent(d.master.replace(/^กองทุน\s*/, '') + ' ISIN')}" target="_blank" rel="noopener" style="font-size:14px">ค้นหาบนเว็บ ↗</a>` : '', true], ['นโยบายการลงทุน', d.policy], ['รูปแบบการบริหาร', d.style_th], ['ลงทุนผ่านกองทุนหลัก', d.master], ['ป้องกันความเสี่ยงค่าเงิน', d.hedge],
     ['อายุโครงการ', d.term_len], ['ลักษณะพิเศษ', (d.specs || []).join(' · ')], ['รหัสโครงการ', d.p], ['ชื่อย่อโครงการ', d.abbr !== f.code ? d.abbr : ''],
-    ['วันจดทะเบียนกองทุน', d.init ? new Date(d.init + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''], ['บลจ.', amcFull(f.amc)]].filter(([, v]) => v);
+    ['วันจดทะเบียนกองทุน', d.init ? new Date(d.init + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''], ['บลจ.', amcFull(f.amc)], ['ธีม', f.themes.map((k) => THEME_LABEL[k]).join(' · ')], ['ภูมิภาคที่ลงทุน', REGION_LABEL[f.region] || '']].filter(([, v]) => v);
   return `<section class="card panel"><h2>เกี่ยวกับกองทุน</h2><div>${items.map(([k, v, raw]) => `<div class="kv"><span>${k}</span><span>${raw ? v : esc(v)}</span></div>`).join('')}</div></section>`;
 }
 document.addEventListener('click', async (e) => {
@@ -1171,6 +1228,7 @@ function setData(d) {
   funds = d.rows.map((r) => ({ code: r[ci.code], proj: r[ci.proj_id], name: r[ci.name_th] || '', en: r[ci.name_en] || '', amc: r[ci.amc], type: r[ci.type], tax: r[ci.tax] || '',
     risk: r[ci.risk], ret: r[ci.ret1y], ytd: r[ci.ytd], r3: r[ci.ret3y], ter: r[ci.ter], div: r[ci.div] || '', pdf: safeUrl(r[ci.pdf]), ipo: !!r[ci.ipo], inst: !!r[ci.inst],
     term: !!r[ci.term], nofs: !!r[ci.nofs], master: r[ci.master] || '', mkey: r[ci.mkey] || '', hedge: r[ci.hedge] || '', style: r[ci.style] || '', nav: !!r[ci.nav], isin: (ci.isin != null && r[ci.isin]) || '', misin: (ci.misin != null && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(r[ci.misin] || '') && r[ci.misin]) || '' }));
+  funds.forEach(tagThemes);
   MASTER = new Map(); funds.forEach((f) => { if (f.mkey) { if (!MASTER.has(f.mkey)) MASTER.set(f.mkey, []); MASTER.get(f.mkey).push(f); } });
   byCode = new Map(funds.map((f) => [f.code, f]));
   CMP = CMP.filter((c) => byCode.has(c)); saveCmp(); saveStars();
@@ -1181,6 +1239,9 @@ function setData(d) {
   const cnt = (key) => { const c = {}; funds.forEach((f) => (c[f[key]] = (c[f[key]] || 0) + 1)); return c; };
   const ac = cnt('amc'), tc = cnt('type'), xc = cnt('tax');
   $('amc').innerHTML = opts(Object.keys(ac).sort((a, b) => amcShort(a).localeCompare(amcShort(b))).map((a) => [a, `${amcShort(a)} (${ac[a]})`]), 'ทุก บลจ.');
+  const thc = {}, rgc = {}; funds.forEach((f) => { f.themes.forEach((k) => (thc[k] = (thc[k] || 0) + 1)); if (f.region) rgc[f.region] = (rgc[f.region] || 0) + 1; });
+  $('theme').innerHTML = opts(THEMES.filter(([k]) => thc[k]).map(([k, l]) => [k, `${l} (${thc[k]})`]), 'ทุกธีม');
+  $('region').innerHTML = opts([['th', 'ไทย'], ...REGIONS.map(([k, l]) => [k, l])].filter(([k]) => rgc[k]).map(([k, l]) => [k, `${l} (${rgc[k]})`]), 'ทุกภูมิภาค');
   $('type').innerHTML = opts(TYPE_ORDER.filter((k) => tc[k]).map((k) => [k, `${TYPE_LABEL[k]} (${tc[k]})`]), 'ทุกประเภท');
   $('tax').innerHTML = opts([...['SSF', 'RMF', 'ThaiESG', 'ThaiESGX', 'LTF'].filter((k) => xc[k]).map((k) => [k, `${k} (${xc[k]})`]), ['-', 'กองทั่วไป (ไม่ลดหย่อน)']], 'ทั้งหมด');
   const rs = [...new Set(funds.map((f) => f.risk).filter((x) => x != null))].sort((a, b) => a - b);
@@ -1222,12 +1283,12 @@ $('sections').addEventListener('click', (e) => {
   if (!st.open[g]) $('sections').children[idx]?.scrollIntoView({ block: 'nearest' });
 });
 $('sort').addEventListener('change', () => { const [k, d] = $('sort').value.split(':'); setSort(k, d); });
-[['q', 'input'], ['amc', 'change'], ['type', 'change'], ['tax', 'change'], ['risk', 'change'], ['terMax', 'change'], ['style', 'change'], ['hedge', 'change']].forEach(([id, ev]) => $(id).addEventListener(ev, () => { st[id] = $(id).value; renderList(); }));
+[['q', 'input'], ['amc', 'change'], ['type', 'change'], ['theme', 'change'], ['region', 'change'], ['tax', 'change'], ['risk', 'change'], ['terMax', 'change'], ['style', 'change'], ['hedge', 'change']].forEach(([id, ev]) => $(id).addEventListener(ev, () => { st[id] = $(id).value; renderList(); }));
 $('inst').addEventListener('change', () => { st.inst = $('inst').checked; renderList(); });
 $('nofs').addEventListener('change', () => { st.nofs = $('nofs').checked; renderList(); });
 $('starOnly').addEventListener('change', () => { st.starOnly = $('starOnly').checked; renderList(); });
 $('navStar').addEventListener('click', (e) => { e.preventDefault(); st.starOnly = true; $('starOnly').checked = true; if (location.hash) location.hash = ''; else route(); });
-$('clear').addEventListener('click', () => { ['q', 'amc', 'type', 'tax', 'risk', 'terMax', 'style', 'hedge'].forEach((id) => { $(id).value = ''; st[id] = ''; }); st.starOnly = false; $('starOnly').checked = false; st.inst = true; $('inst').checked = true; st.nofs = true; $('nofs').checked = true; st.sort = 'ret'; st.dir = 'desc'; $('sort').value = 'ret:desc'; renderList(); });
+$('clear').addEventListener('click', () => { ['q', 'amc', 'type', 'theme', 'region', 'tax', 'risk', 'terMax', 'style', 'hedge'].forEach((id) => { $(id).value = ''; st[id] = ''; }); st.starOnly = false; $('starOnly').checked = false; st.inst = true; $('inst').checked = true; st.nofs = true; $('nofs').checked = true; st.sort = 'ret'; st.dir = 'desc'; $('sort').value = 'ret:desc'; renderList(); });
 const onPick = async (e) => { try { $('loadMsg').textContent = 'กำลังอ่านไฟล์…'; await loadFiles(e.target.files); $('loadMsg').textContent = ''; } catch (err) { $('loadMsg').textContent = 'อ่านไฟล์ไม่ได้: ' + err.message; } };
 $('dirIn').addEventListener('change', onPick); $('fileIn').addEventListener('change', onPick);
 $('copyBtn').addEventListener('click', async () => {
