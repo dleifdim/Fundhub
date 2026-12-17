@@ -732,8 +732,10 @@ function chartBlock(id, series, mode) {
   const opts = RANGES.filter(([, d]) => d === Infinity || (d === 'ytd' ? lo < ytd0 && hi > ytd0 : d <= span + 20));
   const prev = CHARTS[id]?.range;
   const range = opts.some(([k]) => k === prev) ? prev : (opts.find(([k]) => k === '1Y') || opts[opts.length - 1])[0];
-  CHARTS[id] = { series, mode, lo, hi, range };
-  return `<div class="rng" data-rng="${id}" role="group" aria-label="ช่วงเวลา">${opts.map(([k, , l]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${l}</button>`).join('')}</div>
+  const view = CHARTS[id]?.view || 'ret';
+  CHARTS[id] = { series, mode, lo, hi, range, view };
+  const views = mode === 'rebase' ? `<div class="rng" data-view="${id}" role="group" aria-label="มุมมองกราฟ">${[['ret', 'ผลตอบแทนสะสม'], ['dd', 'ลดลงจากจุดสูงสุด']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === view}">${l}</button>`).join('')}</div>` : '';
+  return `${views}<div class="rng" data-rng="${id}" role="group" aria-label="ช่วงเวลา">${opts.map(([k, , l]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${l}</button>`).join('')}</div>
     <div class="chart" data-chart="${id}" role="img" aria-label="กราฟ${mode === 'nav' ? ' NAV' : 'เปรียบเทียบผลตอบแทน'}"></div>
     <div data-sum="${id}" style="display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px"></div>`;
 }
@@ -748,6 +750,7 @@ function windowOf(c) {
     if (s.t[i0] > start && i0 > 0) i0--;
     for (let i = i0; i < s.t.length; i++) if (s.t[i] <= end) { t.push(s.t[i]); v.push(s.v[i]); }
     if (c.mode === 'rebase' && v.length) { const b = v[0]; for (let i = 0; i < v.length; i++) v[i] = (v[i] / b) * 100; }
+    if (c.mode === 'rebase' && c.view === 'dd') { let pk = -Infinity; for (let i = 0; i < v.length; i++) { pk = Math.max(pk, v[i]); v[i] = (v[i] / pk) * 100; } }
     return { ...s, t, v };
   });
 }
@@ -760,19 +763,20 @@ function drawChart(el) {
   const t0 = Math.min(...ser.map((s) => s.t[0])), t1 = Math.max(...ser.map((s) => s.t[s.t.length - 1]));
   let y0 = Math.min(...ser.map((s) => Math.min(...s.v))), y1 = Math.max(...ser.map((s) => Math.max(...s.v)));
   const py = (y1 - y0) * 0.08 || 1; y0 -= py; y1 += py;
+  if (c.mode === 'rebase' && c.view === 'dd') y1 = 100 + py * 0.3;
   const X = (t) => pad.l + ((t - t0) / (t1 - t0 || 1)) * (W - pad.l - pad.r);
   const Y = (v) => pad.t + (1 - (v - y0) / (y1 - y0)) * (H - pad.t - pad.b);
   const step = (() => { const r = (y1 - y0) / 4, m = 10 ** Math.floor(Math.log10(r)); return [1, 2, 2.5, 5, 10].map((k) => k * m).find((k) => k >= r) || r; })();
   let grid = '';
   for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) {
-    grid += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--faint)">${+v.toFixed(step < 1 ? 2 : 0)}</text>`;
+    grid += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--faint)">${c.mode === 'rebase' ? (Math.abs(v - 100) < 1e-9 ? '0%' : (v > 100 ? '+' : '') + +(v - 100).toFixed(step < 1 ? 1 : 0) + '%') : +v.toFixed(step < 1 ? 2 : 0)}</text>`;
   }
   const spanD = t1 - t0, nT = Math.max(2, Math.floor((W - pad.l - pad.r) / 90));
   for (let i = 0; i <= nT; i++) {
     const t = t0 + (spanD * i) / nT;
     grid += `<text x="${X(t)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === nT ? 'end' : 'middle'}" font-size="12" fill="var(--faint)">${dayStr(t, spanD > 400 ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' })}</text>`;
   }
-  if (c.mode === 'rebase' && y0 < 100 && y1 > 100) grid += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--faint)" stroke-dasharray="4 4"/>`;
+  if (c.mode === 'rebase' && y0 < 100 && y1 > 100) grid += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(100)}" y2="${Y(100)}" stroke="var(--mute)" stroke-width="1.5"/>`;
   const paths = ser.map((s) => `<path d="${s.t.map((t, i) => (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(s.v[i]).toFixed(1)).join('')}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`).join('');
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${paths}<g data-hov style="display:none"><line y1="${pad.t}" y2="${H - pad.b}" stroke="var(--faint)"/>${ser.map((s) => `<circle r="4" fill="${s.color}" stroke="var(--card)" stroke-width="2"/>`).join('')}</g></svg><div class="tip" hidden></div>`;
   const svg = el.querySelector('svg'), hov = el.querySelector('[data-hov]'), tip = el.querySelector('.tip');
@@ -791,6 +795,7 @@ function drawChart(el) {
   };
   svg.onpointermove = move; svg.onpointerdown = move; svg.onpointerleave = () => { hov.style.display = 'none'; tip.hidden = true; };
   const sum = document.querySelector(`[data-sum="${id}"]`);
+  if (sum && c.view === 'dd' && c.mode === 'rebase') { sum.innerHTML = `<span style="color:var(--mute)">ขาดทุนลึกสุดจากจุดสูงสุดในช่วง ${dayStr(t0, { day: 'numeric', month: 'short', year: 'numeric' })} – ${dayStr(t1, { day: 'numeric', month: 'short', year: 'numeric' })}</span>` + ser.map((s) => `<span><span style="color:${s.color}">●</span> ${esc(s.name)} <b class="down">${signed(Math.min(...s.v) - 100)}</b></span>`).join(''); return; }
   if (sum) sum.innerHTML = `<span style="color:var(--mute)">${dayStr(t0, { day: 'numeric', month: 'short', year: 'numeric' })} – ${dayStr(t1, { day: 'numeric', month: 'short', year: 'numeric' })}</span>` + ser.map((s) => {
     const ret = (s.v[s.v.length - 1] / s.v[0] - 1) * 100, yrs = (s.t[s.t.length - 1] - s.t[0]) / 365.25;
     const ann = yrs >= 1.5 ? ` <span style="color:var(--faint)">(${signed(((s.v[s.v.length - 1] / s.v[0]) ** (1 / yrs) - 1) * 100)} ต่อปี)</span>` : '';
@@ -800,6 +805,8 @@ function drawChart(el) {
 const chartRO = new ResizeObserver((es) => es.forEach((e) => drawChart(e.target)));
 function mountCharts() { document.querySelectorAll('[data-chart]').forEach((el) => { drawChart(el); chartRO.observe(el); }); }
 document.addEventListener('click', (e) => {
+  const v = e.target.closest('[data-view] [data-v]');
+  if (v) { const id = v.closest('[data-view]').dataset.view; CHARTS[id].view = v.dataset.v; v.parentElement.querySelectorAll('[data-v]').forEach((x) => x.setAttribute('aria-pressed', x === v)); drawChart(document.querySelector(`[data-chart="${id}"]`)); return; }
   const b = e.target.closest('[data-rng] [data-r]'); if (!b) return;
   const id = b.closest('[data-rng]').dataset.rng; CHARTS[id].range = b.dataset.r;
   b.parentElement.querySelectorAll('[data-r]').forEach((x) => x.setAttribute('aria-pressed', x === b));
@@ -833,7 +840,7 @@ function cmpNavSection(fs) {
   if (wait) return `<section class="card panel"><h2>ผลตอบแทนช่วงเวลาเดียวกัน</h2><p class="note">กำลังโหลดกราฟ…</p></section>`;
   if (ss.length < 2) return '';
   const miss = fs.filter((f) => !navSeries(f)).map((f) => esc(f.code));
-  return `<section class="card panel"><h2>ผลตอบแทนช่วงเวลาเดียวกัน <span style="font-weight:400;font-size:15px;color:var(--faint)">· เริ่มที่ 100 ณ วันแรกของช่วงที่ทุกกองมีข้อมูล</span></h2>
+  return `<section class="card panel"><h2>ผลตอบแทนช่วงเวลาเดียวกัน <span style="font-weight:400;font-size:15px;color:var(--faint)">· ทุกกองเริ่มที่ 0% วันเดียวกัน แกนเดียวกันเป็น %</span></h2>
     ${chartBlock('cmp', ss.map(({ f, s, color }) => ({ name: f.code, color, ...s })), 'rebase')}
     <p class="note">NAV ล่าสุดของแต่ละกอง: ${ss.map(({ f, s }) => `${esc(f.code)} ${dayStr(s.t[s.t.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`).join(' · ')} · กราฟตัดที่วันล่าสุดที่ทุกกองมีข้อมูล<br>คำนวณจาก NAV จึงไม่รวมปันผลที่จ่ายออกไป กองที่จ่ายปันผลจะดูต่ำกว่าผลตอบแทนจริง${miss.length ? ` · ไม่มีข้อมูล NAV: ${miss.join(', ')}` : ''}</p></section>`;
 }
