@@ -128,6 +128,8 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .kpi>span:first-child{font-size:15px;color:var(--mute)}.kpi b{font-size:30px;line-height:1.3}.kpi small{font-size:13px;color:var(--faint)}
 .rbar{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}.rbar i{height:6px;border-radius:3px;background:var(--line)}
 .cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+/* จอแคบ: รวมสองคอลัมน์เป็นแถวเดียว และย้ายตารางกองที่เทียบกัน (ยาวมาก) ไปไว้ท้ายสุด */
+@media(max-width:919px){.cols{flex-direction:column;align-items:stretch}.col-a,.col-b{display:contents!important}.cols>.col-a>*,.cols>.col-b>*{width:100%}#sibPanel{order:10}}
 .panel{padding:22px;display:flex;flex-direction:column;gap:14px}
 .panel h2{margin:0;font-size:20px}
 .dt{border-collapse:separate;border-spacing:0;width:100%}
@@ -766,14 +768,14 @@ function renderDetail(f) {
       ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + num(m.minimum_sub_ipo).toLocaleString('th-TH') + ' บาท', sub?.period && esc(sub.period)].filter(Boolean).join(' · '))}
     </div>
     ${hasFs ? `<div class="cols">
-      <div style="flex:999 1 560px;display:flex;flex-direction:column;gap:20px">
+      <div class="col-a" style="flex:999 1 560px;display:flex;flex-direction:column;gap:20px">
         ${navPanel(f)}
         <section class="card panel"><h2>ผลตอบแทนย้อนหลัง (%)</h2>${perfTable(f)}</section>
         ${yearBars(f)}
         <section class="card panel"><h2>ค่าธรรมเนียม (% ต่อปี)</h2>${feesTable(f)}</section>
         ${siblingsPanel(f)}
       </div>
-      <div style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${divPanel(f)}${riskPanel(f)}${tradePanel(f)}${aboutPanel(f)}</div>
+      <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${divPanel(f)}${riskPanel(f)}${tradePanel(f)}${aboutPanel(f)}</div>
     </div>` : navPanel(f) + divPanel(f) + aboutPanel(f) + siblingsPanel(f)}
     <p class="note">ข้อมูลจาก SEC Open API (api.sec.or.th) เพื่อประกอบการพิจารณา ไม่ใช่คำแนะนำการลงทุน · โปรดอ่าน Factsheet ฉบับเต็มก่อนตัดสินใจ</p>`;
 }
