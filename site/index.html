@@ -31,11 +31,12 @@ header .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justif
 #jump input{width:100%;font-size:16px;min-height:44px;padding:0 14px 0 40px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
 #jump input:focus{border-color:var(--acc);outline:none}
 #jump svg{position:absolute;left:12px;top:12px;color:var(--faint);pointer-events:none}
-#jumpList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);max-height:min(420px,70vh);overflow:auto;margin:0;padding:6px;list-style:none}
-#jumpList li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}
-#jumpList li[aria-selected=true],#jumpList li:hover{background:var(--accSoft)}
-#jumpList b{font-size:15px}#jumpList small{display:block;font-size:13px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#jumpList .rt{text-align:right;font-size:13px;white-space:nowrap;flex:none}
+#qList{z-index:40}
+#jumpList,#qList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);max-height:min(420px,70vh);overflow:auto;margin:0;padding:6px;list-style:none}
+#qList li,#jumpList li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}
+#qList li[aria-selected=true],#qList li:hover,#jumpList li[aria-selected=true],#jumpList li:hover{background:var(--accSoft)}
+#qList b,#jumpList b{font-size:15px}#qList small,#jumpList small{display:block;font-size:13px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qList .rt,#jumpList .rt{text-align:right;font-size:13px;white-space:nowrap;flex:none}
 #listView{padding-block:26px 48px;display:flex;flex-direction:column;gap:20px}
 h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .lead{margin:6px 0 0;font-size:17px;color:var(--mute)}
@@ -223,9 +224,9 @@ body.has-tray{padding-bottom:96px}
   </div>
 
   <div id="ui" style="display:flex;flex-direction:column;gap:20px">
-  <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="color:var(--acc);flex:none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input type="search" id="q" placeholder="พิมพ์รหัส ชื่อกองทุน กองทุนหลัก หรือ ISIN เช่น K-USA, S&P 500, TH0123…" aria-label="ค้นหากองทุน" autocomplete="off">
-  </label>
+  <div style="position:relative"><label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="color:var(--acc);flex:none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input type="search" id="q" placeholder="พิมพ์รหัส ชื่อกองทุน กองทุนหลัก หรือ ISIN เช่น K-USA, S&P 500, TH0123…" aria-label="ค้นหากองทุน" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="qList" aria-autocomplete="list">
+  </label><ul id="qList" role="listbox" hidden></ul></div>
 
 
   <div class="filters">
@@ -1354,6 +1355,36 @@ $('jumpList').addEventListener('mousedown', (e) => { const li = e.target.closest
 $('jumpQ').addEventListener('blur', () => setTimeout(closeJump, 150));
 $('jumpQ').addEventListener('focus', () => { if ($('jumpQ').value.trim()) renderJump(); });
 document.addEventListener('keydown', (e) => { if (e.key === '/' && !$('jump').hidden && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('jumpQ').focus(); } });
+
+/* ---------- ช่องค้นหาหน้าหลัก: แสดงรายชื่อกองให้กดไปหน้าสรุปได้ทันที (ตารางด้านล่างยังกรองตามเหมือนเดิม) ---------- */
+let qHits = [], qSel = -1;
+function closeQ() { $('qList').hidden = true; $('q').setAttribute('aria-expanded', 'false'); qSel = -1; }
+function renderQ() {
+  const v = $('q').value; qHits = searchFunds(v).slice(0, 8); qSel = -1;
+  if (!v.trim() || !qHits.length) { closeQ(); return; }
+  $('qList').innerHTML = qHits.map((f, i) => `<li role="option" id="qo${i}" data-qgo="${esc(f.code)}" aria-selected="false"><span style="min-width:0"><b>${esc(f.code)}</b>${f.tax ? `<span class="tag">${esc(f.tax)}</span>` : ''}<small>${esc(f.name || f.en)} · ${esc(amcShort(f.amc))}</small></span><span class="rt">${f.ret == null ? '<span class="na">–</span>' : `<span class="${f.ret >= 0 ? 'up' : 'down'}">${signed(f.ret)}</span>`}<br><span class="na">${f.ter == null ? '' : f.ter.toFixed(2) + '%/ปี'}</span></span></li>`).join('')
+    + `<li data-qall style="justify-content:center;color:var(--acc);font-weight:600;font-size:14px">ดูผลทั้งหมดในตารางด้านล่าง ↓</li>`;
+  $('qList').hidden = false; $('q').setAttribute('aria-expanded', 'true');
+}
+$('q').addEventListener('input', renderQ);
+$('q').addEventListener('focus', () => { if ($('q').value.trim()) renderQ(); });
+$('q').addEventListener('blur', () => setTimeout(closeQ, 150));
+$('q').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeQ(); return; }
+  if ($('qList').hidden || !qHits.length) { if (e.key === 'Enter') { closeQ(); $('q').blur(); $('count').scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); qSel = (qSel + (e.key === 'ArrowDown' ? 1 : -1) + qHits.length + 1) % (qHits.length + 1) - (qSel === -1 && e.key === 'ArrowUp' ? 0 : 0);
+    if (qSel >= qHits.length) qSel = 0;
+    document.querySelectorAll('#qList li[data-qgo]').forEach((li, i) => li.setAttribute('aria-selected', i === qSel));
+    $('q').setAttribute('aria-activedescendant', 'qo' + qSel); $('qo' + qSel)?.scrollIntoView({ block: 'nearest' });
+  }
+  if (e.key === 'Enter') { e.preventDefault(); if (qSel >= 0) { closeQ(); location.hash = 'f=' + encodeURIComponent(qHits[qSel].code); } else { closeQ(); $('q').blur(); $('count').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+});
+$('qList').addEventListener('mousedown', (e) => {
+  const li = e.target.closest('[data-qgo]'); const all = e.target.closest('[data-qall]');
+  if (li) { e.preventDefault(); closeQ(); location.hash = 'f=' + encodeURIComponent(li.dataset.qgo); }
+  if (all) { e.preventDefault(); closeQ(); $('q').blur(); $('count').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+});
 
 /* ---------- routing ---------- */
 let lastScroll = 0, routeSeq = 0;
