@@ -72,6 +72,22 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .sorth:hover{color:var(--acc)}.sorth:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fc b{display:block;font-size:17px}.fl{color:var(--acc);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.fl:hover{text-decoration-thickness:2px}.fl:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:4px}.fc span{display:block;font-size:15px;font-weight:400;color:var(--ink2)}.fc small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
 .sb{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--accSoft)}
+.sb-c{position:relative}
+.sb-more{display:inline-block}
+.sb-more>summary{display:inline-flex;align-items:center;gap:4px;cursor:pointer;list-style:none;font-weight:600;color:var(--acc);min-height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.sb-more>summary::-webkit-details-marker{display:none}
+.sb-more>summary:hover{border-color:var(--acc)}
+.sb-more>summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sb-pop{position:absolute;z-index:30;left:0;top:48px;width:min(440px,calc(100vw - 56px));max-height:360px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:12px 14px;font-weight:400;display:flex;flex-direction:column;gap:8px}
+.sb-pop-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+.sb-x{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--mute)}
+.sb-x:hover{background:var(--soft)}.sb-x:focus-visible{outline:3px solid var(--acc)}
+.sb-pop table{width:100%;border-collapse:collapse;font-size:14px}
+.sb-pop th,.sb-pop td{padding:7px 6px;border-bottom:1px solid var(--soft);text-align:left;color:var(--ink)}
+.sb-pop thead th{font-size:12px;color:var(--mute);font-weight:600}
+.sb-pop tbody th{font-weight:600;overflow-wrap:anywhere}.sb-pop .tag{margin-left:4px}
+.sb-pop .r{text-align:right;white-space:nowrap}
+.sb-pop tr.me{background:var(--accSoft)}
 .sb-t{font-size:17px;font-weight:700}
 .sb-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
 .sb-c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -615,7 +631,14 @@ function sibSummary(all, f) {
     }
     const both = tBest && rBest ? tBest.filter((x) => rBest.includes(x)) : [];
     if (!out.length) return '';
-    return `<div class="sb-c"><div class="sb-h">${esc(HG_LABEL[k])} <span>· ${L.length} กอง</span></div>${both.length ? `<div class="sb-star">★ ${both.map((x) => esc(x.code)).join(', ')} เด่นทั้งค่าใช้จ่ายต่ำสุดและผลตอบแทนสูงสุดในกลุ่มนี้</div>` : ''}${out.join('')}</div>`;
+    const pct = (v, sg) => (v == null ? '<span class="na">–</span>' : sg ? `<span class="${v >= 0 ? 'up' : 'down'}">${signed(v)}</span>` : v.toFixed(2) + '%');
+    const lst = [...L].sort((a, b) => (a.ter ?? 99) - (b.ter ?? 99) || a.code.localeCompare(b.code));
+    const pop = `<details class="sb-more"><summary>· ${L.length} กอง <span aria-hidden="true">▾</span></summary><div class="sb-pop" role="dialog" aria-label="รายชื่อกองในกลุ่ม${esc(HG_LABEL[k])}">
+      <div class="sb-pop-h"><b>${esc(HG_LABEL[k])} · ${L.length} กอง</b><button type="button" class="sb-x" aria-label="ปิด">✕</button></div>
+      <table><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">ค่าใช้จ่าย</th><th scope="col" class="r">ผลตอบแทน 1 ปี</th></tr></thead><tbody>
+      ${lst.map((x) => `<tr${x === f ? ' class="me"' : ''}><th scope="row"><a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}</th><td class="r">${pct(x.ter)}</td><td class="r">${pct(x.ret, 1)}</td></tr>`).join('')}
+      </tbody></table><p class="note">เรียงตามค่าใช้จ่ายน้อย → มาก</p></div></details>`;
+    return `<div class="sb-c"><div class="sb-h">${esc(HG_LABEL[k])} ${pop}</div>${both.length ? `<div class="sb-star">★ ${both.map((x) => esc(x.code)).join(', ')} เด่นทั้งค่าใช้จ่ายต่ำสุดและผลตอบแทนสูงสุดในกลุ่มนี้</div>` : ''}${out.join('')}</div>`;
   }).filter(Boolean);
   if (!cards.length) return '';
   const mixedHedge = [...g.keys()].filter((k) => g.get(k).length).length > 1;
@@ -658,6 +681,13 @@ $('detailView').addEventListener('click', (e) => {
   const p = $('sibPanel'); if (p) p.outerHTML = siblingsPanel(f);
   if (so) document.querySelector(`[data-sibsort="${so.dataset.sibsort}"]`)?.focus({ preventScroll: true });
 });
+
+document.addEventListener('click', (e) => {
+  const x = e.target.closest('.sb-x'); if (x) { x.closest('details').open = false; return; }
+  document.querySelectorAll('details.sb-more[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('details.sb-more[open]').forEach((d) => { d.open = false; d.querySelector('summary').focus(); }); });
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.sb-more') && e.target.open) document.querySelectorAll('details.sb-more[open]').forEach((d) => { if (d !== e.target) d.open = false; }); }, true);
 function aboutPanel(f) {
   const d = detOf(f); if (!d) return '';
   const isin = f.isin || d.isin;
