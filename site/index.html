@@ -218,7 +218,7 @@ body.has-tray{padding-bottom:96px}
 <body>
 <header><div class="wrap">
   <a class="logo" href="#"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></i><span><b>Factsheet Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
-  <nav class="nav" aria-label="เมนู"><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax">วางแผนลดหย่อนภาษี</a><a href="#dca" id="navDca">จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
+  <nav class="nav" aria-label="เมนู"><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax">วางแผนลดหย่อนภาษี</a><a href="#dca" id="navDca" hidden>จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
   <div id="jump" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" id="jumpQ" placeholder="ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN" aria-label="ค้นหากองทุนอื่นเพื่อดูสรุป" role="combobox" aria-expanded="false" aria-controls="jumpList" aria-autocomplete="list" autocomplete="off">
     <ul id="jumpList" role="listbox" hidden></ul></div>
@@ -858,7 +858,8 @@ document.addEventListener('change', (e) => {
   cancelAnimationFrame(window.__dcRaf); window.__dcRaf = requestAnimationFrame(rerenderDca);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-dc]')) e.target.blur(); });
-/* ---------- แถบจำลอง DCA ---------- */
+/* ---------- แถบจำลอง DCA (ปิดไว้ชั่วคราว: เปลี่ยนเป็น true เพื่อเปิดใช้) ---------- */
+const DCA_ON = false;
 let DCAF = [];
 try { DCAF = JSON.parse(localStorage.getItem('fundhub-dcaf') || '[]').filter((x) => typeof x === 'string'); } catch {}
 const saveDcaf = () => { try { localStorage.setItem('fundhub-dcaf', JSON.stringify(DCAF)); } catch {} if (/^#dca/.test(location.hash)) history.replaceState(null, '', DCAF.length ? '#dca=' + encodeURIComponent(DCAF.join(',')) : '#dca'); };
@@ -1304,7 +1305,7 @@ function navPanel(f) {
   return `<section class="card panel"><div style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end"><h2>NAV ย้อนหลัง <span style="font-weight:400;font-size:15px;color:var(--faint)">· บาท/หน่วย</span></h2>
     <div style="text-align:right"><div style="font-size:13px;color:var(--mute)">NAV ล่าสุด ณ <b style="color:var(--ink)">${dayStr(lastT, { day: 'numeric', month: 'long', year: 'numeric' })}</b></div><div style="font-size:24px;font-weight:700;line-height:1.3">${lastV.toFixed(4)} <span style="font-size:15px;font-weight:600" class="${chg == null ? '' : chg >= 0 ? 'up' : 'down'}">${chg == null ? '' : signed(chg)}</span></div></div></div>
     ${chartBlock('nav', [{ name: f.code, color: 'var(--acc)', ...s }], 'nav')}
-    <a class="mlink" style="align-self:flex-start" href="#dca=${encodeURIComponent(f.code)}">จำลองลงทุนทุกเดือน (DCA) กองนี้ →</a>
+    ${DCA_ON ? `<a class="mlink" style="align-self:flex-start" href="#dca=${encodeURIComponent(f.code)}">จำลองลงทุนทุกเดือน (DCA) กองนี้ →</a>` : ''}
     <p class="note">เปลี่ยนแปลงเทียบวันทำการก่อนหน้า · ข้อมูลเก่ากว่า 13 เดือนแสดงสัปดาห์ละจุด · ผลตอบแทนจาก NAV ไม่รวมปันผลที่จ่ายออกไป</p></section>`;
 }
 function divPanel(f) {
@@ -1655,7 +1656,8 @@ async function route() {
   if (cm && META) { try { const list = decodeURIComponent(cm[1]).split(',').map((x) => x.trim()).filter((x) => byCode.has(x)).slice(0, 4); if (list.length) { CMP = list; saveCmp(); } } catch {} }
   const dm = location.hash.match(/^#dca=(.+)$/);
   if (dm && META) { try { const list = decodeURIComponent(dm[1]).split(',').map((x) => x.trim()).filter((x) => byCode.has(x)).slice(0, 4); if (list.length) { DCAF = list; saveDcaf(); } } catch {} }
-  const dca = /^#dca(=|$)/.test(location.hash) && !!META;
+  if (!DCA_ON && /^#dca/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); }
+  const dca = DCA_ON && /^#dca(=|$)/.test(location.hash) && !!META;
   const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, tax = (location.hash === '#tax' || dca) && !!META;
   if ((f || cmp || tax) && !$('listView').hidden) lastScroll = scrollY;
   $('listView').hidden = !!(f || cmp || tax); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
