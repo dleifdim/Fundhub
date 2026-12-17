@@ -960,7 +960,6 @@ function renderDetail(f) {
         <section class="card panel"><h2>ผลตอบแทนย้อนหลัง (%)</h2>${perfTable(f)}</section>
         ${yearBars(f)}
         <section class="card panel"><h2>ค่าธรรมเนียม (% ต่อปี)</h2>${feesTable(f)}</section>
-        ${feePanel(f)}
         ${siblingsPanel(f)}
       </div>
       <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${divPanel(f)}${riskPanel(f)}${tradePanel(f)}${aboutPanel(f)}</div>
@@ -1082,7 +1081,7 @@ function renderCompare() {
       <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:8px 4px;font-size:15px;color:var(--mute)">${summary.length ? `<b style="color:var(--ink);font-size:16px">สรุปสั้นๆ</b>${summary.map((x) => `<span>${x}</span>`).join('')}` : ''}</div>
       ${cards}
     </div></div>
-    ${calls}${cmpNavSection(fs)}${cmpDcaPanel(fs)}${cmpFeePanel(fs)}${tbl}${years}
+    ${calls}${cmpNavSection(fs)}${cmpDcaPanel(fs)}${tbl}${years}
     <p class="note">ข้อมูลจาก SEC Open API (api.sec.or.th) เพื่อประกอบการพิจารณา ไม่ใช่คำแนะนำการลงทุน · ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต</p>`;
   $('cmpShare').onclick = async () => {
     const url = location.href.split('#')[0] + '#compare=' + encodeURIComponent(fs.map((x) => x.code).join(','));
