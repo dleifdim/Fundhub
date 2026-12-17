@@ -71,7 +71,17 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .sorth span{font-size:11px;color:var(--faint)}.sorth.on{color:var(--acc)}.sorth.on span{color:var(--acc);font-size:12px}
 .sorth:hover{color:var(--acc)}.sorth:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fc b{display:block;font-size:17px}.fc span{display:block;font-size:15px;font-weight:400;color:var(--ink2)}.fc small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
-.fc .tag,.tag.th{background:var(--soft);color:var(--ink2);font-weight:500}
+.fc .tag,.psum{display:flex;flex-direction:column;gap:10px}
+.pr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:14px 18px;border-radius:12px;background:var(--soft)}
+.pr-l{font-size:15px;font-weight:600;color:var(--ink2);display:inline-flex;align-items:center;gap:8px}
+.pr-l i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.pr-v{font-size:34px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}
+.pr-s{font-size:14px;color:var(--mute)}
+.pr-h{font-size:15px;font-weight:600;color:var(--ink2)}.pr-h span{font-weight:400;color:var(--mute)}
+.pr-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
+.pr-c{flex-direction:column;align-items:flex-start;gap:2px;border-top:4px solid}
+.pr-c .pr-v{font-size:28px}
+.tag.th{background:var(--soft);color:var(--ink2);font-weight:500}
 .tag{display:inline-block;font-size:12px;font-weight:600;color:light-dark(#5B21B6,#DDD6FE);padding:0 8px;line-height:20px;border-radius:999px;background:light-dark(#EDE9FE,#2E1F5E);color:light-dark(#5B21B6,#DDD6FE);margin-left:6px;vertical-align:1px}
 .fc .tag.ipo,.tag.ipo{background:light-dark(#FEF3C7,#4A3410);color:light-dark(#92400E,#FDE68A)}
 .risk{display:inline-block;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap}
@@ -814,8 +824,8 @@ function chartBlock(id, series, mode) {
   CHARTS[id] = { series, mode, lo, hi, range, view };
   const views = mode === 'rebase' ? `<div class="rng" data-view="${id}" role="group" aria-label="มุมมองกราฟ">${[['ret', 'ผลตอบแทนสะสม'], ['dd', 'ลดลงจากจุดสูงสุด']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === view}">${l}</button>`).join('')}</div>` : '';
   return `${views}<div class="rng" data-rng="${id}" role="group" aria-label="ช่วงเวลา">${opts.map(([k, , l]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${l}</button>`).join('')}</div>
-    <div class="chart" data-chart="${id}" role="img" aria-label="กราฟ${mode === 'nav' ? ' NAV' : 'เปรียบเทียบผลตอบแทน'}"></div>
-    <div data-sum="${id}" style="display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px"></div>`;
+    <div data-sum="${id}" class="psum" aria-live="polite"></div>
+    <div class="chart" data-chart="${id}" role="img" aria-label="กราฟ${mode === 'nav' ? ' NAV' : 'เปรียบเทียบผลตอบแทน'}"></div>`;
 }
 function windowOf(c) {
   const days = RANGES.find(([k]) => k === c.range)[1];
@@ -873,12 +883,25 @@ function drawChart(el) {
   };
   svg.onpointermove = move; svg.onpointerdown = move; svg.onpointerleave = () => { hov.style.display = 'none'; tip.hidden = true; };
   const sum = document.querySelector(`[data-sum="${id}"]`);
-  if (sum && c.view === 'dd' && c.mode === 'rebase') { sum.innerHTML = `<span style="color:var(--mute)">ขาดทุนลึกสุดจากจุดสูงสุดในช่วง ${dayStr(t0, { day: 'numeric', month: 'short', year: 'numeric' })} – ${dayStr(t1, { day: 'numeric', month: 'short', year: 'numeric' })}</span>` + ser.map((s) => `<span><span style="color:${s.color}">●</span> ${esc(s.name)} <b class="down">${signed(Math.min(...s.v) - 100)}</b></span>`).join(''); return; }
-  if (sum) sum.innerHTML = `<span style="color:var(--mute)">${dayStr(t0, { day: 'numeric', month: 'short', year: 'numeric' })} – ${dayStr(t1, { day: 'numeric', month: 'short', year: 'numeric' })}</span>` + ser.map((s) => {
-    const ret = (s.v[s.v.length - 1] / s.v[0] - 1) * 100, yrs = (s.t[s.t.length - 1] - s.t[0]) / 365.25;
-    const ann = yrs >= 1.5 ? ` <span style="color:var(--faint)">(${signed(((s.v[s.v.length - 1] / s.v[0]) ** (1 / yrs) - 1) * 100)} ต่อปี)</span>` : '';
-    return `<span>${ser.length > 1 ? `<span style="color:${s.color}">●</span> ${esc(s.name)} ` : 'ผลตอบแทนช่วงนี้ '}<b class="${ret >= 0 ? 'up' : 'down'}">${signed(ret)}</b>${ann}</span>`;
-  }).join('');
+  if (!sum) return;
+  const rlab = RANGES.find(([k]) => k === c.range)[2];
+  const dr = `${dayStr(t0, { day: 'numeric', month: 'short', year: 'numeric' })} – ${dayStr(t1, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const dd = c.view === 'dd' && c.mode === 'rebase';
+  const stat = (s) => {
+    const v0 = s.v[0], v1 = s.v[s.v.length - 1];
+    const ret = dd ? Math.min(...s.v) - 100 : (v1 / v0 - 1) * 100, yrs = (s.t[s.t.length - 1] - s.t[0]) / 365.25;
+    const ann = !dd && yrs >= 1.5 ? `${signed(((v1 / v0) ** (1 / yrs) - 1) * 100)} ต่อปี` : '';
+    return { ret, ann };
+  };
+  if (ser.length === 1) {
+    const { ret, ann } = stat(ser[0]);
+    sum.innerHTML = `<div class="pr"><span class="pr-l">${dd ? 'ลดลงลึกสุดจากจุดสูงสุด' : 'ผลตอบแทน'} ${esc(rlab)}</span><b class="pr-v ${ret >= 0 ? 'up' : 'down'}">${signed(ret)}</b><span class="pr-s">${dr}${ann ? ' · เฉลี่ย ' + ann : ''}</span></div>`;
+    return;
+  }
+  sum.innerHTML = `<div class="pr-h">${dd ? 'ลดลงลึกสุดจากจุดสูงสุด' : 'ผลตอบแทน'} ${esc(rlab)} <span>· ${dr}</span></div><div class="pr-g">` + ser.map((s) => {
+    const { ret, ann } = stat(s);
+    return `<div class="pr pr-c" style="border-top-color:${s.color}"><span class="pr-l"><i style="background:${s.color}"></i>${esc(s.name)}</span><b class="pr-v ${ret >= 0 ? 'up' : 'down'}">${signed(ret)}</b>${ann ? `<span class="pr-s">เฉลี่ย ${ann}</span>` : ''}</div>`;
+  }).join('') + '</div>';
 }
 const chartRO = new ResizeObserver((es) => es.forEach((e) => drawChart(e.target)));
 function mountCharts() { document.querySelectorAll('[data-chart]').forEach((el) => { drawChart(el); chartRO.observe(el); }); }
