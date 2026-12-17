@@ -770,6 +770,85 @@ function masterLinks(name, isin) {
   const gg = `https://www.google.com/search?q=${encodeURIComponent(nm + ' factsheet')}`;
   return `${esc(name)}<span class="mlinks"><a class="mlink" title="ดูข้อมูลกองทุนหลักบน Morningstar" href="${ms}" target="_blank" rel="noopener">Morningstar ↗</a><a class="mlink" href="${gg}" target="_blank" rel="noopener">ค้นหา Factsheet ↗</a></span>`;
 }
+/* ---------- จำลองลงทุนทุกเดือน (DCA) ด้วย NAV จริง ---------- */
+let DC = { amt: 5000, per: '3', day: 1 };
+try { DC = { ...DC, ...JSON.parse(localStorage.getItem('fundhub-dca') || '{}') }; } catch {}
+const DC_PER = [['1', '1 ปี', 1], ['3', '3 ปี', 3], ['5', '5 ปี', 5], ['all', 'ทั้งหมดที่มีข้อมูล', 99]];
+function dcaSim(s, startT) {
+  const end = s.t[s.t.length - 1];
+  let d = new Date(Math.max(startT, s.t[0]) * 864e5), y = d.getUTCFullYear(), mo = d.getUTCMonth();
+  if (d.getUTCDate() > DC.day) mo++;
+  let units = 0, inv = 0, i = 0, firstV = null, firstT = null; const pts = [];
+  for (;;) {
+    const tt = Date.UTC(y, mo, Math.min(DC.day, 28)) / 864e5; mo++;
+    if (tt > end) break;
+    while (i < s.t.length && s.t[i] < tt) i++;
+    if (i >= s.t.length) break;
+    const v = s.v[i]; if (firstV == null) { firstV = v; firstT = s.t[i]; }
+    units += DC.amt / v; inv += DC.amt; pts.push([s.t[i], inv, units * v]);
+  }
+  const last = s.v[s.v.length - 1];
+  return { inv, val: units * last, n: pts.length, pts, firstT, end, lump: firstV ? inv * last / firstV : null };
+}
+function dcaInputs() {
+  return `<div class="fc-row"><label class="fc-in"><span>ลงทุนทุกเดือน</span><span class="fc-box"><input type="text" inputmode="numeric" data-dc="amt" value="${(+DC.amt).toLocaleString('th-TH')}" style="width:110px"><em>บาท</em></span></label>
+    <label class="fc-in"><span>ซื้อทุกวันที่</span><span class="fc-box"><input type="text" inputmode="numeric" data-dc="day" value="${DC.day}" style="width:56px"><em>ของเดือน</em></span></label>
+    <div class="fc-in"><span>ย้อนหลัง</span><div class="rng" style="margin:0">${DC_PER.map(([k, l]) => `<button type="button" data-dcp="${k}" aria-pressed="${DC.per === k}">${l}</button>`).join('')}</div></div></div>`;
+}
+const dcaStart = (s) => (DC.per === 'all' ? s.t[0] : s.t[s.t.length - 1] - (+DC.per) * 365.25);
+function dcaChart(pts) {
+  if (pts.length < 2) return '';
+  const W = 600, H = 170, t0 = pts[0][0], t1 = pts[pts.length - 1][0], mx = Math.max(...pts.map((p) => Math.max(p[1], p[2]))) * 1.05;
+  const X = (t) => ((t - t0) / (t1 - t0 || 1)) * W, Y = (v) => H - (v / mx) * H;
+  const line = (k) => pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[k]).toFixed(1)).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:170px;display:block" aria-hidden="true">
+    <path d="${line(2)}L${W} ${H}L0 ${H}Z" fill="var(--accSoft)"/><path d="${line(2)}" fill="none" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+    <path d="${line(1)}" fill="none" stroke="var(--faint)" stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/></svg>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--faint)"><span>${dayStr(t0, { month: 'short', year: '2-digit' })}</span><span>${dayStr(t1, { month: 'short', year: '2-digit' })}</span></div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute)"><span><i style="display:inline-block;width:14px;height:3px;background:var(--acc);vertical-align:middle;margin-right:6px"></i>มูลค่าพอร์ต</span><span><i style="display:inline-block;width:14px;border-top:2px dashed var(--faint);vertical-align:middle;margin-right:6px"></i>เงินที่ลงไปสะสม</span></div>`;
+}
+function dcaPanel(f) {
+  const s = navSeries(f); if (!s || s.t.length < 30) return '';
+  const r = dcaSim(s, dcaStart(s)); if (r.n < 2) return '';
+  const pl = r.val - r.inv, pc = pl / r.inv * 100, short = DC.per !== 'all' && r.firstT - dcaStart(s) > 40;
+  const k = (lab, val, sub, cls) => `<div class="kpi" style="padding:0"><span>${lab}</span><b class="${cls || ''}" style="font-size:24px">${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  return `<section class="card panel" id="dcaPanel"><h2>ถ้าลงทุนทุกเดือน (DCA) ตอนนี้จะมีเท่าไหร่</h2>${dcaInputs()}
+    <div class="kpis">${k('ลงทุนไปทั้งหมด', Math.round(r.inv).toLocaleString('th-TH') + ' บาท', `${r.n} งวด`)}${k('มูลค่าตอนนี้', Math.round(r.val).toLocaleString('th-TH') + ' บาท', 'ณ NAV ' + dayStr(r.end, { day: 'numeric', month: 'short', year: 'numeric' }))}
+      ${k('กำไร / ขาดทุน', (pl >= 0 ? '+' : '−') + Math.abs(Math.round(pl)).toLocaleString('th-TH') + ' บาท', signed(pc), pl >= 0 ? 'up' : 'down')}
+      ${r.lump ? k('ถ้าลงก้อนเดียวตั้งแต่งวดแรก', Math.round(r.lump).toLocaleString('th-TH') + ' บาท', signed((r.lump / r.inv - 1) * 100)) : ''}</div>
+    ${dcaChart(r.pts)}
+    <p class="note">${short ? `กองนี้มีข้อมูลตั้งแต่ ${dayStr(r.firstT, { month: 'short', year: 'numeric' })} จึงจำลองได้สั้นกว่าที่เลือก · ` : ''}ซื้อที่ NAV ของวันทำการแรกตั้งแต่วันที่เลือกในแต่ละเดือน${s.t.length && r.firstT < s.t[s.t.length - 1] - 400 ? ' (ข้อมูลเก่ากว่า 13 เดือนมีสัปดาห์ละจุด จึงใช้ NAV ของจุดถัดไปที่ใกล้ที่สุด)' : ''} · ไม่รวมค่าธรรมเนียมการขาย/รับซื้อคืน และไม่รวมปันผลที่จ่ายออกไป · ผลในอดีตไม่ได้ยืนยันผลในอนาคต</p></section>`;
+}
+function cmpDcaPanel(fs) {
+  const ss = fs.map((f, i) => ({ f, s: navSeries(f), color: COLORS[i] })).filter((x) => x.s && x.s.t.length >= 30);
+  if (ss.length < 2) return '';
+  const start = Math.max(...ss.map(({ s }) => dcaStart(s)), ...ss.map(({ s }) => s.t[0]));
+  const end = Math.min(...ss.map(({ s }) => s.t[s.t.length - 1]));
+  const rs = ss.map((x) => ({ ...x, r: dcaSim({ t: x.s.t.filter((t) => t <= end), v: x.s.v.slice(0, x.s.t.filter((t) => t <= end).length) }, start) })).filter((x) => x.r.n >= 2);
+  if (rs.length < 2) return '';
+  const best = Math.max(...rs.map((x) => x.r.val)), worst = Math.min(...rs.map((x) => x.r.val));
+  return `<section class="card panel" id="dcaPanel"><h2>ถ้าลงทุนทุกเดือน (DCA) ในช่วงเดียวกัน</h2>${dcaInputs()}
+    <div class="fc-list">${rs.map(({ f, r, color }) => { const pl = r.val - r.inv; return `<div class="fc-item"><div class="fc-top"><span><b style="color:${color}">${esc(f.code)}</b> <span class="na">ลงไป ${Math.round(r.inv).toLocaleString('th-TH')} บาท · ${r.n} งวด</span></span><b>${Math.round(r.val).toLocaleString('th-TH')} บาท</b></div>
+      <div class="fc-bar"><i style="width:${best - worst < 1 ? 100 : 35 + 65 * (r.val - worst) / (best - worst)}%;background:${color}"></i></div>
+      <div class="fc-sub"><b class="${pl >= 0 ? 'up' : 'down'}">${pl >= 0 ? '+' : '−'}${Math.abs(Math.round(pl)).toLocaleString('th-TH')} บาท (${signed(pl / r.inv * 100)})</b>${r.val === best ? ' · ได้มากที่สุด' : ''}</div></div>`; }).join('')}</div>
+    <p class="note">ทุกกองเริ่มงวดแรกเดือนเดียวกัน (${dayStr(start, { month: 'short', year: 'numeric' })}) และคิดมูลค่าถึงวันล่าสุดที่ทุกกองมี NAV (${dayStr(end, { day: 'numeric', month: 'short', year: 'numeric' })}) · ไม่รวมปันผลที่จ่ายออกไปและค่าธรรมเนียมซื้อขาย</p></section>`;
+}
+function rerenderDca() {
+  try { localStorage.setItem('fundhub-dca', JSON.stringify(DC)); } catch {}
+  const p = (/^#compare/.test(location.hash) ? $('compareView') : $('detailView')).querySelector('#dcaPanel'); if (!p || !p.isConnected) return;
+  const m = location.hash.match(/^#f=(.+)$/);
+  if (m) { const f = byCode.get(decodeURIComponent(m[1])); if (f) p.outerHTML = dcaPanel(f); }
+  else if (/^#compare/.test(location.hash)) p.outerHTML = cmpDcaPanel(CMP.map((c) => byCode.get(c)).filter(Boolean));
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-dcp]'); if (!b) return; DC.per = b.dataset.dcp; rerenderDca(); (/^#compare/.test(location.hash) ? $('compareView') : $('detailView')).querySelector(`[data-dcp="${DC.per}"]`)?.focus({ preventScroll: true }); });
+document.addEventListener('change', (e) => {
+  const i = e.target.closest('[data-dc]'); if (!i || !i.isConnected) return;
+  const v = parseFloat(i.value.replace(/[^\d.]/g, ''));
+  if (i.dataset.dc === 'amt') DC.amt = Number.isFinite(v) && v > 0 ? Math.min(v, 1e8) : DC.amt;
+  if (i.dataset.dc === 'day') DC.day = Number.isFinite(v) ? Math.min(28, Math.max(1, Math.round(v))) : DC.day;
+  cancelAnimationFrame(window.__dcRaf); window.__dcRaf = requestAnimationFrame(rerenderDca);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-dc]')) e.target.blur(); });
 /* ---------- ค่าธรรมเนียมกินผลตอบแทนเท่าไหร่ ---------- */
 let FC = { amt: 100000, mon: 0, yrs: 10, r: 7 };
 try { FC = { ...FC, ...JSON.parse(localStorage.getItem('fundhub-fee') || '{}') }; } catch {}
@@ -821,10 +900,10 @@ document.addEventListener('change', (e) => {
   cancelAnimationFrame(window.__fcRaf); window.__fcRaf = requestAnimationFrame(() => rerenderFee(k));
 });
 function rerenderFee(k) {
-  const p = $('feePanel'); if (!p || !p.isConnected) return;
+  const p = (/^#compare/.test(location.hash) ? $('compareView') : $('detailView')).querySelector('#feePanel'); if (!p || !p.isConnected) return;
   const m = location.hash.match(/^#f=(.+)$/);
   if (m) { const f = byCode.get(decodeURIComponent(m[1])); if (f) p.outerHTML = feePanel(f); }
-  else if (location.hash === '#compare') p.outerHTML = cmpFeePanel(CMP.map((c) => byCode.get(c)).filter(Boolean));
+  else if (/^#compare/.test(location.hash)) p.outerHTML = cmpFeePanel(CMP.map((c) => byCode.get(c)).filter(Boolean));
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-fc]')) e.target.blur(); });
 function aboutPanel(f) {
@@ -877,6 +956,7 @@ function renderDetail(f) {
     ${hasFs ? `<div class="cols">
       <div class="col-a" style="flex:999 1 560px;display:flex;flex-direction:column;gap:20px">
         ${navPanel(f)}
+        ${dcaPanel(f)}
         <section class="card panel"><h2>ผลตอบแทนย้อนหลัง (%)</h2>${perfTable(f)}</section>
         ${yearBars(f)}
         <section class="card panel"><h2>ค่าธรรมเนียม (% ต่อปี)</h2>${feesTable(f)}</section>
@@ -996,14 +1076,23 @@ function renderCompare() {
     <a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปเลือกกองทุน</a>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
       <div><h1>เปรียบเทียบ ${n} กองทุน</h1><p style="margin:6px 0 0;color:var(--mute)">${asofs.length ? 'ข้อมูล factsheet ณ ' + asofs.map(thd).join(' – ') + ' · ' : ''}<span style="color:var(--acc);font-weight:600">★ ดีสุด</span> = ดีที่สุดในกองทุนที่เทียบ</p></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${n < 4 ? `<a class="btn" href="#" style="border-style:dashed">＋ เพิ่มกองทุน (เหลืออีก ${4 - n})</a>` : ''}<button type="button" class="btn" id="cmpCopy" style="border-color:var(--line);color:var(--ink)">คัดลอกตารางไปวางใน Excel</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${n < 4 ? `<a class="btn" href="#" style="border-style:dashed">＋ เพิ่มกองทุน (เหลืออีก ${4 - n})</a>` : ''}<button type="button" class="btn pri" id="cmpShare">แชร์ลิงก์การเปรียบเทียบนี้</button><button type="button" class="btn" id="cmpCopy" style="border-color:var(--line);color:var(--ink)">คัดลอกตารางไปวางใน Excel</button></div>
     </div>
     <div style="overflow-x:auto"><div style="display:grid;grid-template-columns:25% repeat(${n},minmax(0,1fr));gap:14px;min-width:760px">
       <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:8px 4px;font-size:15px;color:var(--mute)">${summary.length ? `<b style="color:var(--ink);font-size:16px">สรุปสั้นๆ</b>${summary.map((x) => `<span>${x}</span>`).join('')}` : ''}</div>
       ${cards}
     </div></div>
-    ${calls}${cmpNavSection(fs)}${cmpFeePanel(fs)}${tbl}${years}
+    ${calls}${cmpNavSection(fs)}${cmpDcaPanel(fs)}${cmpFeePanel(fs)}${tbl}${years}
     <p class="note">ข้อมูลจาก SEC Open API (api.sec.or.th) เพื่อประกอบการพิจารณา ไม่ใช่คำแนะนำการลงทุน · ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต</p>`;
+  $('cmpShare').onclick = async () => {
+    const url = location.href.split('#')[0] + '#compare=' + encodeURIComponent(fs.map((x) => x.code).join(','));
+    const b = $('cmpShare');
+    try {
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'เปรียบเทียบ ' + fs.map((x) => x.code).join(' / '), url });
+      else { await navigator.clipboard.writeText(url); b.textContent = 'คัดลอกลิงก์แล้ว ✓'; }
+    } catch { try { await navigator.clipboard.writeText(url); b.textContent = 'คัดลอกลิงก์แล้ว ✓'; } catch { prompt('คัดลอกลิงก์นี้', url); } }
+    setTimeout(() => { const x = $('cmpShare'); if (x) x.textContent = 'แชร์ลิงก์การเปรียบเทียบนี้'; }, 2500);
+  };
   $('cmpCopy').onclick = async () => {
     const lines = [['หัวข้อ', ...fs.map((f) => f.code)].join('\t'), ...sections.flatMap(([t, , rows]) => [t, ...rows.map(([lab, get, , fmt]) => [lab, ...fs.map((f) => { const v = get(f); return v == null ? '' : typeof v === 'number' && fmt ? fmt(v) : v; })].join('\t'))])];
     try { await navigator.clipboard.writeText(lines.join('\n')); $('cmpCopy').textContent = 'คัดลอกแล้ว ✓'; } catch { $('cmpCopy').textContent = 'คัดลอกไม่ได้ในเบราว์เซอร์นี้'; }
@@ -1500,7 +1589,9 @@ async function route() {
   const seq = ++routeSeq;
   const m = location.hash.match(/^#f=(.+)$/);
   let code = null; if (m) { try { code = decodeURIComponent(m[1]); } catch {} }
-  const f = META && code ? byCode.get(code) : null, cmp = location.hash === '#compare' && !!META, tax = location.hash === '#tax' && !!META;
+  const cm = location.hash.match(/^#compare=(.+)$/);
+  if (cm && META) { try { const list = decodeURIComponent(cm[1]).split(',').map((x) => x.trim()).filter((x) => byCode.has(x)).slice(0, 4); if (list.length) { CMP = list; saveCmp(); } } catch {} }
+  const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, tax = location.hash === '#tax' && !!META;
   if ((f || cmp || tax) && !$('listView').hidden) lastScroll = scrollY;
   $('listView').hidden = !!(f || cmp || tax); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax;
   !(f || cmp || tax) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
