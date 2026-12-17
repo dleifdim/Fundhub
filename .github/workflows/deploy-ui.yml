@@ -13,8 +13,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ui-deploy
+  cancel-in-progress: true
 
 jobs:
   publish:
@@ -39,6 +39,9 @@ jobs:
   deploy:
     needs: publish
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

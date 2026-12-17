@@ -23,8 +23,9 @@ permissions:
   pages: write
   id-token: write
 
+# รอบดึงข้อมูลไม่ซ้อนกันเอง แต่ไม่บล็อกการอัปเดตหน้าเว็บ (ล็อกคิว pages เฉพาะตอน deploy)
 concurrency:
-  group: pages
+  group: fetch-data
   cancel-in-progress: false
 
 jobs:
@@ -87,6 +88,9 @@ jobs:
   deploy:
     needs: publish
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
