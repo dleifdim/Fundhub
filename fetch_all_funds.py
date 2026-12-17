@@ -283,7 +283,7 @@ TYPES = [
 FOREIGN_WORDS = r"(ต่างประเทศ|\bFIF\b|FEEDER|ฟีดเดอร์|GLOBAL|โกลบอล|WORLD|เวิลด์|INTERNATIONAL|ASIA|เอเชีย|EUROPE|ยุโรป|JAPAN|ญี่ปุ่น|CHINA|จีน|INDIA|อินเดีย|VIETNAM|เวียดนาม|KOREA|เกาหลี|TAIWAN|ไต้หวัน|U\.?S\.?A?\b|AMERICA|อเมริกา|สหรัฐ|NASDAQ|S&P ?500|EMERGING|เกิดใหม่|LATAM|BRAZIL|INDONESIA|ASEAN|อาเซียน|GERMAN|เยอรมัน|NIKKEI)"
 
 
-def classify(prof, spec_txt, alloc_txt, top_txt):
+def classify(prof, spec_txt, alloc_txt, top_txt, risk=None):
     pol = (prof.get("policy_desc") or "")
     names = " ".join(str(prof.get(k) or "") for k in ("proj_name_th", "proj_name_en", "proj_abbr_name"))
     allt = (pol + " " + spec_txt + " " + names).upper()
@@ -294,8 +294,12 @@ def classify(prof, spec_txt, alloc_txt, top_txt):
         foreign = False
     else:                    # 4 = ทั้งในและต่างประเทศ / ไม่ระบุ: ดูจากลักษณะพิเศษและชื่อ
         foreign = bool(prof.get("feederfund_master_fund")) or bool(re.search(r"ต่างประเทศ|\bFIF\b|FEEDER|ฟีดเดอร์", spec_txt.upper())) or bool(re.search(FOREIGN_WORDS, names.upper()))
-    if re.search(r"ตลาดเงิน|MONEY ?MARKET", allt):
+    # กองทุนตลาดเงินจริงมีความเสี่ยงระดับ 1–2 เท่านั้น (นโยบายกองอื่นอาจแค่ "กล่าวถึง" ตราสารตลาดเงิน)
+    mm_ok = risk is None or risk <= 2
+    if mm_ok and re.search(r"ตลาดเงิน|MONEY ?MARKET", allt):
         return "mm"
+    if re.search(r"LEVERAGE|INVERSE|SET ?50|SET50|SET ?100|ดัชนี SET", names.upper()) and not re.search(r"ตราสารหนี้|BOND", names.upper()):
+        return "eq_fif" if foreign else "eq_th"
     if re.search(r"ทองคำ|GOLD|น้ำมัน|OIL|COMMODIT|สินค้าโภคภัณฑ์|SILVER|เงิน \(SILVER\)", allt) and not re.search(r"ผสม|MIXED|ตราสารทุน|EQUITY", pol.upper()):
         return "cmdty"
     if re.search(r"อสังหา|REIT|PROPERTY|โครงสร้างพื้นฐาน|INFRA", allt) and not re.search(r"ตราสารแห่งหนี้|ตราสารหนี้", pol):
@@ -310,7 +314,7 @@ def classify(prof, spec_txt, alloc_txt, top_txt):
         return "other"
     # ไม่มี policy: เดาจากสัดส่วนสินทรัพย์
     a = (alloc_txt + " " + top_txt).upper()
-    if re.search(r"เงินฝาก|DEPOSIT", a) and not re.search(r"หุ้น|EQUITY", a):
+    if mm_ok and re.search(r"เงินฝาก|DEPOSIT", a) and not re.search(r"หุ้น|EQUITY", a):
         return "mm"
     if re.search(r"พันธบัตร|หุ้นกู้|BOND", a):
         return "bond_fif" if foreign else "bond_th"
@@ -442,7 +446,6 @@ def build(amcs, profiles, specs, fact, out):
         alloc_txt = " ".join(str(r.get("asset_name") or "") for r in fs["allocation"])
         top_txt = " ".join(str(r.get("asset_name") or "") for r in fs["top5"])
         names = " ".join(str(prof.get(k) or "") for k in ("proj_name_th", "proj_name_en", "proj_abbr_name"))
-        typ = classify(prof, spec_txt, alloc_txt, top_txt)
         tax = tax_tag(code, spec_txt, names, prof.get("fund_class_tax_incentive_type") or "")
         risk = None
         if fs["risk"]:
@@ -450,6 +453,7 @@ def build(amcs, profiles, specs, fact, out):
             risk = int(m.group()) if m else None
             if risk == 81:
                 risk = 8
+        typ = classify(prof, spec_txt, alloc_txt, top_txt, risk)
         rets = {}
         for r in fs["performance"]:
             if is_fund_return(r.get("performance_type_desc")):
