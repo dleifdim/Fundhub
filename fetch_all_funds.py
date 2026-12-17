@@ -590,6 +590,29 @@ def fetch_nav(api, cache, targets, years):
         n_cls[_p] += 1
     lock, fails, nfail = threading.Lock(), [], [0]
     log(f"• ดึง NAV ย้อนหลัง {years} ปี ของ {len(jobs):,} ชนิดหน่วย (ครั้งแรกนาน ครั้งต่อไปดึงเฉพาะวันใหม่)")
+    # ครั้งเดียว: ลบไฟล์ NAV ที่อาจรวมหลายชนิดหน่วยปนกัน (กองชนิดเดียว "main" หรือกองที่ต้องขอทั้งโครงการ) แล้วดึงใหม่
+    marker = os.path.join(root, "_v3_clean.done")
+    if not os.path.exists(marker):
+        probe_since = (today - timedelta(days=45)).isoformat()
+
+        def probe(job):
+            code, pid, cls = job
+            f = os.path.join(root, safe(pid) + "__" + safe(cls or "main") + ".json")
+            if not os.path.exists(f):
+                return 0
+            if not is_generic(cls):
+                try:
+                    if next(iter(api.pages("/v2/fund/daily-info/nav", {"proj_id": pid, "fund_class_name": cls, "start_nav_date": probe_since, "end_nav_date": today.isoformat()})), None):
+                        return 0
+                except Exception:
+                    return 0
+            os.remove(f)
+            return 1
+
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            removed = sum(ex.map(probe, jobs))
+        log(f"  ล้างข้อมูล NAV ที่อาจปนกันหลายชนิดหน่วย {removed:,} ไฟล์ (จะดึงใหม่ทั้งหมด)")
+        open(marker, "w").close()
 
     def one(job):
         code, pid, cls = job
@@ -602,50 +625,69 @@ def fetch_nav(api, cache, targets, years):
         if old and since > today.isoformat():
             return 0
         rows = {}
+        ncode, ncls = norm_cls(code), norm_cls(cls)
 
-        def pull(since, use_cls, want):
-            """ดึงตั้งแต่ since; want = ชุดชื่อชนิดหน่วยที่ยอมรับ (None = รับทุกแถว)"""
-            got_any = False
+        def pull(since, use_cls):
+            """ดึงตั้งแต่ since แยกแถวตามชนิดหน่วยเสมอ แล้วเลือกเฉพาะชนิดหน่วยนี้ (ไม่รวมหลายชนิดหน่วยเป็นเส้นเดียว)"""
+            per = defaultdict(dict)
             for _ in range(20):
                 params = {"proj_id": pid, "start_nav_date": since, "end_nav_date": today.isoformat()}
                 if use_cls:
                     params["fund_class_name"] = use_cls
                 got = 0
                 for r in api.pages("/v2/fund/daily-info/nav", params):
-                    if want is not None:
-                        rc = norm_cls(r.get("fund_class_name") or r.get("class_abbr_name") or "")
-                        if rc and rc not in want:
-                            seen_cls.add(rc)
-                            continue
+                    rc = norm_cls(r.get("fund_class_name") or r.get("class_abbr_name") or "")
                     v = num(r.get("last_val"))
                     d = str(r.get("nav_date") or "")[:10]
-                    if v and d and d not in rows:
-                        rows[d] = v
+                    if v and d and d not in per[rc]:
+                        per[rc][d] = v
                         got += 1
                 if not got:
                     break
-                got_any = True
-                nxt = (date.fromisoformat(max(rows)) + timedelta(days=1)).isoformat()
+                last = max(max(x) for x in per.values() if x)
+                nxt = (date.fromisoformat(last) + timedelta(days=1)).isoformat()
                 if nxt <= since or nxt > today.isoformat():
                     break
                 since = nxt
-            return got_any
+            per = {k: v for k, v in per.items() if v}
+            if not per:
+                return False
+            seen_cls.update(k for k in per if k)
+            keys = list(per)
+            pick = None
+            for want in (ncls, ncode):
+                if want and want in per:
+                    pick = want
+                    break
+            if pick is None:
+                named = [k for k in keys if k]
+                if len(keys) == 1:
+                    pick = keys[0]
+                elif not named and len(keys) == 1:
+                    pick = keys[0]
+                else:
+                    pre = [k for k in named if ncode and (k.startswith(ncode) or ncode.startswith(k))]
+                    if len(pre) == 1:
+                        pick = pre[0]
+                    elif "" in per and not named:
+                        pick = ""
+            if pick is None:
+                return False   # มีหลายชนิดหน่วยและเลือกไม่ได้: ไม่เดา
+            rows.update(per[pick])
+            return True
 
         seen_cls = set()
         generic = is_generic(cls)
         # 1) ตามชื่อชนิดหน่วย (กองชนิดเดียวที่ชื่อ "main" ไม่ต้องส่ง)
-        ok = pull(since, None if generic else cls, None)
+        ok = pull(since, None if generic else cls)
         # 2) ไม่ได้ข้อมูล: ขอทั้งโครงการแล้วเลือกแถวของชนิดหน่วยนี้เอง
+        if not ok and not generic:
+            ok = pull(since, None)
         if not ok and not old:
-            want = None if n_cls.get(pid, 1) <= 1 else {norm_cls(cls), norm_cls(code)} - {""}
-            ok = pull(since, None, want)
-            if not ok and generic is False:
-                ok = pull(since, code, None) if norm_cls(code) != norm_cls(cls) else False
-            if not ok:
-                with lock:
-                    if len(fails) < 25:
-                        fails.append(f"{code} | proj {pid} | class '{cls}' | ชนิดหน่วยที่ API มี: {', '.join(sorted(seen_cls)[:6]) or '-'}")
-                    nfail[0] += 1
+            with lock:
+                if len(fails) < 25:
+                    fails.append(f"{code} | proj {pid} | class '{cls}' | ชนิดหน่วยที่ API มี: {', '.join(sorted(seen_cls)[:6]) or '-'}")
+                nfail[0] += 1
         merged = dict(old)
         merged.update(rows)
         data = sorted(([d, v] for d, v in merged.items() if d >= start_all), key=lambda x: x[0])
