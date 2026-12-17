@@ -1,0 +1,47 @@
+name: เผยแพร่หน้าเว็บ (เฉพาะหน้าตา ใช้ข้อมูลชุดล่าสุดบนเว็บ)
+
+# แก้ site/index.html แล้วขึ้นเว็บได้ทันที ไม่ต้องรอคอมที่ดึงข้อมูลเปิด
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ดึงไฟล์ข้อมูลจากเว็บที่เผยแพร่อยู่
+        run: |
+          BASE="https://dleifdim.github.io/Fundhub/data"
+          mkdir -p site/data/detail site/data/history
+          curl -fsSL "$BASE/fund_index.js" -o site/data/fund_index.js
+          for i in $(seq -w 0 63); do
+            curl -fsSL "$BASE/detail/b$i.js" -o "site/data/detail/b$i.js" || rm -f "site/data/detail/b$i.js"
+            curl -fsSL "$BASE/history/b$i.js" -o "site/data/history/b$i.js" || rm -f "site/data/history/b$i.js"
+          done
+          ls site/data/detail | wc -l; ls site/data/history | wc -l
+          test -s site/data/fund_index.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

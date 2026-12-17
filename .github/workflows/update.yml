@@ -16,7 +16,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["site/**", "master_isin_manual.csv", "fetch_all_funds.py"]
+    paths: ["master_isin_manual.csv", "fetch_all_funds.py"]
 
 permissions:
   contents: read
