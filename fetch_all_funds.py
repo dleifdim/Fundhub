@@ -574,6 +574,10 @@ def fill_master_isin(mi, profiles):
 
 
 # ---------------------------------------------------------------- NAV / dividends
+def norm_cls(x):
+    return re.sub(r"\s+", "", str(x or "")).upper()
+
+
 def fetch_nav(api, cache, targets, years):
     """NAV รายวันของชนิดหน่วยที่เปิดขายทั่วไป เก็บใน cache/nav/ และดึงเพิ่มเฉพาะวันที่ยังไม่มีในรอบถัดไป"""
     root = os.path.join(cache.root, "nav")
@@ -581,6 +585,10 @@ def fetch_nav(api, cache, targets, years):
     today = date.today()
     start_all = (today - timedelta(days=int(365.25 * years) + 7)).isoformat()
     jobs = [(code, pid, cls) for code, pid, cls, vis in targets if vis]
+    n_cls = defaultdict(int)
+    for _c, _p, _cl, _v in targets:
+        n_cls[_p] += 1
+    lock, fails, nfail = threading.Lock(), [], [0]
     log(f"• ดึง NAV ย้อนหลัง {years} ปี ของ {len(jobs):,} ชนิดหน่วย (ครั้งแรกนาน ครั้งต่อไปดึงเฉพาะวันใหม่)")
 
     def one(job):
@@ -594,24 +602,50 @@ def fetch_nav(api, cache, targets, years):
         if old and since > today.isoformat():
             return 0
         rows = {}
-        # API อาจส่งกลับได้จำกัดจำนวนแถวต่อคำขอ: ดึงซ้ำจากวันถัดจากวันล่าสุดที่ได้ จนไม่มีวันใหม่
-        for _ in range(20):
-            params = {"proj_id": pid, "start_nav_date": since, "end_nav_date": today.isoformat()}
-            if cls:
-                params["fund_class_name"] = cls
-            got = 0
-            for r in api.pages("/v2/fund/daily-info/nav", params):
-                v = num(r.get("last_val"))
-                d = str(r.get("nav_date") or "")[:10]
-                if v and d and d not in rows:
-                    rows[d] = v
-                    got += 1
-            if not got:
-                break
-            nxt = (date.fromisoformat(max(rows)) + timedelta(days=1)).isoformat()
-            if nxt <= since or nxt > today.isoformat():
-                break
-            since = nxt
+
+        def pull(since, use_cls, want):
+            """ดึงตั้งแต่ since; want = ชุดชื่อชนิดหน่วยที่ยอมรับ (None = รับทุกแถว)"""
+            got_any = False
+            for _ in range(20):
+                params = {"proj_id": pid, "start_nav_date": since, "end_nav_date": today.isoformat()}
+                if use_cls:
+                    params["fund_class_name"] = use_cls
+                got = 0
+                for r in api.pages("/v2/fund/daily-info/nav", params):
+                    if want is not None:
+                        rc = norm_cls(r.get("fund_class_name") or r.get("class_abbr_name") or "")
+                        if rc and rc not in want:
+                            seen_cls.add(rc)
+                            continue
+                    v = num(r.get("last_val"))
+                    d = str(r.get("nav_date") or "")[:10]
+                    if v and d and d not in rows:
+                        rows[d] = v
+                        got += 1
+                if not got:
+                    break
+                got_any = True
+                nxt = (date.fromisoformat(max(rows)) + timedelta(days=1)).isoformat()
+                if nxt <= since or nxt > today.isoformat():
+                    break
+                since = nxt
+            return got_any
+
+        seen_cls = set()
+        generic = is_generic(cls)
+        # 1) ตามชื่อชนิดหน่วย (กองชนิดเดียวที่ชื่อ "main" ไม่ต้องส่ง)
+        ok = pull(since, None if generic else cls, None)
+        # 2) ไม่ได้ข้อมูล: ขอทั้งโครงการแล้วเลือกแถวของชนิดหน่วยนี้เอง
+        if not ok and not old:
+            want = None if n_cls.get(pid, 1) <= 1 else {norm_cls(cls), norm_cls(code)} - {""}
+            ok = pull(since, None, want)
+            if not ok and generic is False:
+                ok = pull(since, code, None) if norm_cls(code) != norm_cls(cls) else False
+            if not ok:
+                with lock:
+                    if len(fails) < 25:
+                        fails.append(f"{code} | proj {pid} | class '{cls}' | ชนิดหน่วยที่ API มี: {', '.join(sorted(seen_cls)[:6]) or '-'}")
+                    nfail[0] += 1
         merged = dict(old)
         merged.update(rows)
         data = sorted(([d, v] for d, v in merged.items() if d >= start_all), key=lambda x: x[0])
@@ -630,6 +664,10 @@ def fetch_nav(api, cache, targets, years):
             if done % 200 == 0 or done == len(jobs):
                 eta = (time.time() - t0) / done * (len(jobs) - done)
                 log(f"    NAV: {done:,}/{len(jobs):,} · เหลืออีกราว {eta / 60:.0f} นาที")
+    if nfail[0]:
+        log(f"  ! ไม่พบ NAV จาก ก.ล.ต. {nfail[0]:,} ชนิดหน่วย ตัวอย่าง:")
+        for x in fails:
+            log("    -", x)
 
 
 def fetch_master_isin(api, cache, profiles):
