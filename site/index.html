@@ -70,8 +70,8 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .sorth{all:unset;cursor:pointer;display:inline-flex;white-space:nowrap;align-items:center;gap:6px;min-height:32px;font-weight:600;color:var(--ink2);border-radius:6px}
 .sorth span{font-size:11px;color:var(--faint)}.sorth.on{color:var(--acc)}.sorth.on span{color:var(--acc);font-size:12px}
 .sorth:hover{color:var(--acc)}.sorth:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.fc b{display:block;font-size:17px}.fc span{display:block;font-size:15px;font-weight:400;color:var(--ink2)}.fc small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
-.fc .tag,.sb{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--accSoft)}
+.fc b{display:block;font-size:17px}.fl{color:var(--acc);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.fl:hover{text-decoration-thickness:2px}.fl:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:4px}.fc span{display:block;font-size:15px;font-weight:400;color:var(--ink2)}.fc small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
+.sb{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--accSoft)}
 .sb-t{font-size:17px;font-weight:700}
 .sb-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
 .sb-c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -91,8 +91,8 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .pr-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
 .pr-c{flex-direction:column;align-items:flex-start;gap:2px;border-top:4px solid}
 .pr-c .pr-v{font-size:28px}
-.tag.th{background:var(--soft);color:var(--ink2);font-weight:500}
-.tag{display:inline-block;font-size:12px;font-weight:600;color:light-dark(#5B21B6,#DDD6FE);padding:0 8px;line-height:20px;border-radius:999px;background:light-dark(#EDE9FE,#2E1F5E);color:light-dark(#5B21B6,#DDD6FE);margin-left:6px;vertical-align:1px}
+.fc .tag,.tag{display:inline-block;font-size:12px;font-weight:600;color:light-dark(#5B21B6,#DDD6FE);padding:0 8px;line-height:20px;border-radius:999px;background:light-dark(#EDE9FE,#2E1F5E);color:light-dark(#5B21B6,#DDD6FE);margin-left:6px;vertical-align:1px}
+.fc .tag.th,.tag.th{background:var(--soft);color:var(--ink2);font-weight:500}
 .fc .tag.ipo,.tag.ipo{background:light-dark(#FEF3C7,#4A3410);color:light-dark(#92400E,#FDE68A)}
 .risk{display:inline-block;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap}
 .rl{background:light-dark(#DBEAFE,#1E3A5F);color:light-dark(#1E40AF,#BFDBFE)}
@@ -184,7 +184,7 @@ body.has-tray{padding-bottom:96px}
 <main class="wrap" id="listView">
   <div>
     <h1>ค้นหากองทุนรวมไทย</h1>
-    <p class="lead" id="lead">ทุกกองที่ยังเปิดอยู่ในระบบ ก.ล.ต. · แบ่งตามประเภทกองทุน (เลือกประเภทแล้วจะแบ่งตาม บลจ. · เลือกธีมแล้วจะแบ่งตามภูมิภาค) · กด <b style="color:var(--acc)">ดูสรุป</b> เพื่ออ่านข้อมูลย่อ หรือ <b style="color:var(--acc)">Factsheet</b> เพื่อเปิด PDF · ติ๊ก <b style="color:var(--acc)">เลือก</b> เพื่อเปรียบเทียบสูงสุด 4 กองทุน</p>
+    <p class="lead" id="lead">ทุกกองที่ยังเปิดอยู่ในระบบ ก.ล.ต. · แบ่งตามประเภทกองทุน (เลือกประเภทแล้วจะแบ่งตาม บลจ. · เลือกธีมแล้วจะแบ่งตามภูมิภาค) · กด<b style="color:var(--acc)">ชื่อกองทุน</b>เพื่ออ่านข้อมูลย่อ หรือ <b style="color:var(--acc)">Factsheet</b> เพื่อเปิด PDF · ติ๊ก <b style="color:var(--acc)">เลือก</b> เพื่อเปรียบเทียบสูงสุด 4 กองทุน</p>
   </div>
 
   <div class="card" id="loadBox" hidden>
@@ -447,7 +447,7 @@ function filtered() {
 function rowHtml(f) {
   const tags = (f.tax ? `<span class="tag">${esc(f.tax)}</span>` : '') + f.themes.filter((k) => k !== st.theme).slice(0, 2).map((k) => `<span class="tag th">${esc(THEME_LABEL[k])}</span>`).join('') + (f.ipo ? '<span class="tag ipo">IPO</span>' : '') + (f.term ? '<span class="tag ipo">มีกำหนดอายุ</span>' : '');
   const sub = st.type ? '' : st.by === 'amc' ? TYPE_LABEL[f.type] : st.by === 'type' ? amcShort(f.amc) + (f.region && f.region !== 'th' ? ' · ' + REGION_LABEL[f.region] : '') : amcShort(f.amc) + ' · ' + TYPE_LABEL[f.type];
-  const head = `<th scope="row" class="fc"><b>${starBtn(f.code)} ${esc(f.code)}${tags}</b>${f.name ? `<span>${esc(f.name)}</span>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</th>`;
+  const head = `<th scope="row" class="fc"><b>${starBtn(f.code)} <a class="fl" href="#f=${encodeURIComponent(f.code)}">${esc(f.code)}</a>${tags}</b>${f.name ? `<span>${esc(f.name)}</span>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</th>`;
   const na = (s = '–') => `<span class="na">${s}</span>`;
   const y = f.ret, t = f.ter;
   const on = CMP.includes(f.code);
@@ -456,7 +456,7 @@ function rowHtml(f) {
     <td class="r">${y == null ? na(f.ipo ? 'กองใหม่' : '–') : `<span class="num ${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`}</td>
     <td class="r">${t == null ? na() : `<span class="num">${t.toFixed(2)}%</span>`}</td>
     <td>${f.div ? esc(f.div) : na()}</td>
-    <td><div class="acts"><a class="btn" href="#f=${encodeURIComponent(f.code)}">${ICON_CHART}ดูสรุป</a>${f.pdf ? `<a class="btn pri" href="${esc(f.pdf)}" target="_blank" rel="noopener">${ICON_DOC}Factsheet</a>` : `<span class="btn" aria-disabled="true">${ICON_DOC}Factsheet</span>`}</div></td></tr>`;
+    <td><div class="acts">${f.pdf ? `<a class="btn pri" href="${esc(f.pdf)}" target="_blank" rel="noopener">${ICON_DOC}Factsheet</a>` : `<span class="btn" aria-disabled="true">${ICON_DOC}Factsheet</span>`}</div></td></tr>`;
 }
 const DEF_DIR = { ret: 'desc', ytd: 'desc', r3: 'desc', ter: 'asc', risk: 'asc', code: 'asc', div: 'asc' };
 function sh(key, label, w, right) {
@@ -491,7 +491,7 @@ function renderList() {
   const groups = groupsOf(all);
   $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : st.by === 'region' ? 'ภูมิภาค' : 'บลจ.'}` : ''}${all.length > PREVIEW ? ' · แต่ละกลุ่มแสดงส่วนแรกก่อน กด “ดูทั้งหมด” เพื่อดูครบ' : ''}`;
   if (!all.length) { $('sections').innerHTML = '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
-  const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 30)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 12, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:23%">เปิดดู</th></tr></thead>`;
+  const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 30)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 12, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:23%">Factsheet</th></tr></thead>`;
   $('sections').innerHTML = groups.map(([key, title, full, rows]) => {
     const gk = st.by + ':' + key, open = !!st.open[gk] || st.by === 'none' && rows.length <= 60, n = rows.length;
     const show = open ? rows : rows.slice(0, PREVIEW);
@@ -817,10 +817,10 @@ function renderCompare() {
   const asofs = [...new Set(fs.map((f) => fact(f, 'urls')[0]?.as_of_date).filter(Boolean))].sort();
   const thd = (d) => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
   const cards = fs.map((f, i) => `<div class="fcard" style="border-top:4px solid ${COLORS[i]}">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><span style="font-size:19px;font-weight:700;overflow-wrap:anywhere">${esc(f.code)}</span><button type="button" class="x" data-rmc="${esc(f.code)}" aria-label="เอา ${esc(f.code)} ออกจากการเปรียบเทียบ"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><a class="fl" style="font-size:19px;font-weight:700;overflow-wrap:anywhere" href="#f=${encodeURIComponent(f.code)}">${esc(f.code)}</a><button type="button" class="x" data-rmc="${esc(f.code)}" aria-label="เอา ${esc(f.code)} ออกจากการเปรียบเทียบ"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <span style="font-size:15px;color:var(--ink2);line-height:1.45">${esc(f.name)}</span>
       <span style="font-size:13px;color:var(--faint)">${esc(amcShort(f.amc))} · ${esc(TYPE_LABEL[f.type])}</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><a class="btn" style="min-height:40px;font-size:14px;padding:0 12px" href="#f=${encodeURIComponent(f.code)}">ดูสรุป</a>${f.pdf ? `<a class="btn pri" style="min-height:40px;font-size:14px;padding:0 12px" href="${esc(f.pdf)}" target="_blank" rel="noopener">Factsheet</a>` : ''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">${f.pdf ? `<a class="btn pri" style="min-height:40px;font-size:14px;padding:0 12px" href="${esc(f.pdf)}" target="_blank" rel="noopener">Factsheet</a>` : ''}</div>
     </div>`).join('');
   $('compareView').innerHTML = `
     <a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปเลือกกองทุน</a>
