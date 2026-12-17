@@ -808,6 +808,15 @@ function navSeries(f) {
   const [d0, deltas, vals] = n;
   let day = Date.parse(d0 + 'T00:00:00Z') / 864e5 - deltas[0];
   const t = deltas.map((x) => (day += x));
+  // กันข้อมูลที่ NAV หลายชนิดหน่วยปนกัน: ราคากระโดดไปแล้วกลับมาที่เดิมเป๊ะซ้ำ ๆ (ตลาดจริงแทบไม่เกิด)
+  const w = vals.slice(-260);
+  let rev = 0, big = 0;
+  for (let i = 1; i + 1 < w.length; i++) {
+    const a = w[i - 1], b = w[i], c = w[i + 1];
+    if (Math.abs(b / a - 1) > 0.008) { big++; if (Math.abs(c / a - 1) < 0.0015) rev++; }
+  }
+  const lowVol = f.type === 'mm' || f.type === 'bond_th';
+  if (w.length >= 60 && (rev / w.length >= 0.08 || lowVol && big / w.length >= 0.1)) { f._mixed = true; return null; }
   return { t, v: vals };
 }
 const RANGES = [['YTD', 'ytd', 'ตั้งแต่ต้นปี (YTD)'], ['6M', 182, '6 เดือน'], ['1Y', 365, '1 ปี'], ['3Y', 1095, '3 ปี'], ['5Y', 1826, '5 ปี'], ['MAX', Infinity, 'ทั้งหมด']];
@@ -915,7 +924,7 @@ document.addEventListener('click', (e) => {
 });
 function navPanel(f) {
   const s = navSeries(f);
-  if (!s) return window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">${f.ipo ? 'กองนี้อยู่ระหว่างเสนอขายครั้งแรก (IPO) จึงยังไม่มี NAV' : 'ก.ล.ต. ยังไม่มีข้อมูล NAV ของชนิดหน่วยนี้ เช่น เพิ่งเปิดขาย หรือเป็นชนิดหน่วยที่ยังไม่มีผู้ถือ'}</p></section>` : `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">กำลังโหลดกราฟ…</p></section>`;
+  if (!s) return window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">${f.ipo ? 'กองนี้อยู่ระหว่างเสนอขายครั้งแรก (IPO) จึงยังไม่มี NAV' : f._mixed ? 'ข้อมูล NAV ที่ได้รับมาปนกันหลายชนิดหน่วย จึงยังไม่แสดงกราฟ ระบบจะดึงใหม่ในรอบอัปเดตถัดไป' : 'ก.ล.ต. ยังไม่มีข้อมูล NAV ของชนิดหน่วยนี้ เช่น เพิ่งเปิดขาย หรือเป็นชนิดหน่วยที่ยังไม่มีผู้ถือ'}</p></section>` : `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">กำลังโหลดกราฟ…</p></section>`;
   const lastT = s.t[s.t.length - 1], lastV = s.v[s.v.length - 1], prevV = s.v[s.v.length - 2];
   const chg = prevV ? (lastV / prevV - 1) * 100 : null;
   return `<section class="card panel"><div style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end"><h2>NAV ย้อนหลัง <span style="font-weight:400;font-size:15px;color:var(--faint)">· บาท/หน่วย</span></h2>
