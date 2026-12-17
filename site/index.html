@@ -71,7 +71,17 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .sorth span{font-size:11px;color:var(--faint)}.sorth.on{color:var(--acc)}.sorth.on span{color:var(--acc);font-size:12px}
 .sorth:hover{color:var(--acc)}.sorth:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fc b{display:block;font-size:17px}.fc span{display:block;font-size:15px;font-weight:400;color:var(--ink2)}.fc small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
-.fc .tag,.psum{display:flex;flex-direction:column;gap:10px}
+.fc .tag,.sb{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--accSoft)}
+.sb-t{font-size:17px;font-weight:700}
+.sb-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.sb-c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.sb-h{font-size:15px;font-weight:700;color:var(--ink2)}.sb-h span{font-weight:400;color:var(--mute)}
+.sb-star{font-size:14px;font-weight:600;color:var(--acc)}
+.sb-i{display:flex;flex-direction:column;gap:2px;font-size:15px}
+.sb-k{font-size:13px;font-weight:600;color:var(--mute)}
+.sb-i b{font-size:18px}
+.sb-w{font-size:13px;color:var(--mute)}
+.psum{display:flex;flex-direction:column;gap:10px}
 .pr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:14px 18px;border-radius:12px;background:var(--soft)}
 .pr-l{font-size:15px;font-weight:600;color:var(--ink2);display:inline-flex;align-items:center;gap:8px}
 .pr-l i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -569,6 +579,49 @@ const SIB_COLS = [['code', 'กองทุน', '', (x) => x.code], ['amc', '�
   ['ytd', 'ผลตอบแทน YTD', 'r', (x) => x.ytd], ['ret', 'ผลตอบแทน 1 ปี', 'r', (x) => x.ret], ['r3', 'ผลตอบแทน 3 ปี', 'r', (x) => x.r3], ['hedge', 'ป้องกันค่าเงิน', '', (x) => HEDGE_LABEL[x.hedge] || null], ['risk', 'ความเสี่ยง', '', (x) => x.risk]];
 const HEDGE_LABEL = { full: 'ป้องกันทั้งหมด', dyn: 'ตามดุลยพินิจ', none: 'ไม่ป้องกัน', class: 'แยกตามชนิดหน่วย' };
 const SIB_DEF = { code: 'asc', amc: 'asc', ter: 'asc', ytd: 'desc', ret: 'desc', r3: 'desc', hedge: 'asc', risk: 'asc' };
+function hedgeGroup(x) {
+  if (x.hedge === 'full' || x.hedge === 'none' || x.hedge === 'dyn') return x.hedge;
+  const t = `${x.code} ${x.en}`.toUpperCase();
+  if (/UNHEDGE|-UH\b|\bUH\b|\(UH\)/.test(t)) return 'none';
+  if (/HEDGE|-H\b|\(H\)/.test(t)) return 'full';
+  return '';
+}
+const HG_LABEL = { full: 'ป้องกันค่าเงิน', none: 'ไม่ป้องกันค่าเงิน', dyn: 'ป้องกันค่าเงินบางส่วน (ตามดุลยพินิจ)', '': 'ไม่ระบุการป้องกันค่าเงิน' };
+function sibSummary(all, f) {
+  const med = (a) => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const g = new Map(); all.forEach((x) => { const k = hedgeGroup(x); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
+  const name = (x) => `<a href="#f=${encodeURIComponent(x.code)}"${x === f ? ' aria-current="page"' : ''}><b>${esc(x.code)}</b></a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}`;
+  const cards = ['full', 'none', 'dyn', ''].filter((k) => g.has(k) && g.get(k).length >= 2).map((k) => {
+    const L = g.get(k), out = [];
+    const ters = L.filter((x) => x.ter != null);
+    let tBest = null, rBest = null;
+    if (ters.length >= 2 && new Set(ters.map((x) => x.ter)).size > 1) {
+      const lo = Math.min(...ters.map((x) => x.ter)), m = med(ters.map((x) => x.ter));
+      const win = ters.filter((x) => x.ter === lo); tBest = win;
+      const gap = m - lo;
+      out.push(`<div class="sb-i"><span class="sb-k">ค่าใช้จ่ายต่ำสุด</span><span>${win.slice(0, 3).map(name).join(', ')}${win.length > 3 ? ` และอีก ${win.length - 3} กอง` : ''} <b class="up">${lo.toFixed(2)}%</b>/ปี</span><span class="sb-w">${gap > 0.005 ? `ต่ำกว่าค่ากลางของกลุ่ม (${m.toFixed(2)}%) ราว ${gap.toFixed(2)}% ต่อปี · ลงทุน 100,000 บาท ประหยัดราว ${Math.round(gap * 1000).toLocaleString('th-TH')} บาท/ปี` : 'ใกล้เคียงกองอื่นในกลุ่ม'}</span></div>`);
+    }
+    const pick = (key, lab) => { const R = L.filter((x) => x[key] != null); return R.length >= 2 ? [R, key, lab] : null; };
+    const rp = pick('ret', 'ผลตอบแทน 1 ปี') || pick('ytd', 'ผลตอบแทนตั้งแต่ต้นปี (YTD)');
+    if (rp) {
+      const [R0, key, lab] = rp, m0 = med(R0.map((x) => x[key]));
+      // กองหลักเดียวกันและป้องกันค่าเงินแบบเดียวกัน ผลตอบแทนควรใกล้กัน: ตัวเลขที่ห่างค่ากลางเกิน 5% น่าจะเป็นข้อมูลผิดพลาด
+      const odd = R0.length >= 3 ? R0.filter((x) => Math.abs(x[key] - m0) > 5) : [];
+      const R = R0.filter((x) => !odd.includes(x));
+      const hi = Math.max(...R.map((x) => x[key])), m = med(R.map((x) => x[key]));
+      const win = R.filter((x) => x[key] === hi); rBest = win;
+      if (odd.length) out.push(`<div class="sb-w">ไม่นับ ${odd.map((x) => `${esc(x.code)} (${signed(x[key])})`).join(', ')} เพราะต่างจากกองอื่นในกลุ่มมากผิดปกติ อาจเป็นข้อมูลต้นทางผิดพลาด ควรตรวจใน Factsheet</div>`);
+      out.push(`<div class="sb-i"><span class="sb-k">${lab}สูงสุด</span><span>${win.slice(0, 3).map(name).join(', ')} <b class="${hi >= 0 ? 'up' : 'down'}">${signed(hi)}</b></span><span class="sb-w">${hi - m > 0.005 ? `สูงกว่าค่ากลางของกลุ่ม (${signed(m)}) ราว ${(hi - m).toFixed(2)}%` : 'ใกล้เคียงกองอื่นในกลุ่ม'}${R.length < L.length ? ` · มีข้อมูล ${R.length} จาก ${L.length} กอง` : ''}</span></div>`);
+    }
+    const both = tBest && rBest ? tBest.filter((x) => rBest.includes(x)) : [];
+    if (!out.length) return '';
+    return `<div class="sb-c"><div class="sb-h">${esc(HG_LABEL[k])} <span>· ${L.length} กอง</span></div>${both.length ? `<div class="sb-star">★ ${both.map((x) => esc(x.code)).join(', ')} เด่นทั้งค่าใช้จ่ายต่ำสุดและผลตอบแทนสูงสุดในกลุ่มนี้</div>` : ''}${out.join('')}</div>`;
+  }).filter(Boolean);
+  if (!cards.length) return '';
+  const mixedHedge = [...g.keys()].filter((k) => g.get(k).length).length > 1;
+  return `<div class="sb"><div class="sb-t">สรุปสั้น ๆ: กองไหนเด่นในกลุ่มนี้</div><div class="sb-g">${cards.join('')}</div>
+    <p class="note">กองที่ลงทุนในกองหลักเดียวกันได้ผลตอบแทนต่างกันจากค่าใช้จ่ายและการป้องกันค่าเงินเป็นหลัก ${mixedHedge ? 'จึงแยกเทียบตามการป้องกันค่าเงิน (ช่วงที่เงินบาทแข็งค่า กองที่ป้องกันค่าเงินจะได้เปรียบ และกลับกันเมื่อบาทอ่อนค่า) ' : ''}· ในระยะยาว กองที่ค่าใช้จ่ายต่ำกว่ามักได้เปรียบ เพราะผลตอบแทนในอดีตเปลี่ยนไปตามช่วงเวลา · บางชนิดหน่วยขายเฉพาะบางช่องทางหรือบางกลุ่มผู้ลงทุน และ SSF/RMF มีเงื่อนไขการถือ ควรตรวจใน Factsheet ก่อนซื้อ</p></div>`;
+}
 function siblingsPanel(f) {
   const sib = (MASTER.get(f.mkey) || []).filter((x) => x !== f && !x.nofs && !x.inst);
   if (!f.mkey || !sib.length) return '';
@@ -586,6 +639,7 @@ function siblingsPanel(f) {
   const lab = SIB_COLS.find(([k2]) => k2 === SIB.key)[1];
   return `<section class="card panel" id="sibPanel"><h2>กองทุนอื่นที่ลงทุนในกองทุนหลักเดียวกัน <span style="font-weight:400;font-size:15px;color:var(--faint)">· ${sib.length.toLocaleString('th-TH')} กองทุน</span></h2>
     <p class="note" style="margin-top:-6px">กองทุนหลัก: ${esc(f.master)}${f.misin ? ` (ISIN ${esc(f.misin)})` : ''} · เรียงตาม${lab} ${SIB.dir === 'asc' ? 'น้อย → มาก' : 'มาก → น้อย'} · กดหัวตารางเพื่อเรียงใหม่ · ติ๊ก ✓ เพื่อเอาไปเปรียบเทียบ · กองที่ป้องกันค่าเงินกับไม่ป้องกัน ผลตอบแทนต่างกันได้มากตามค่าเงินบาท</p>
+    ${sibSummary([f, ...sib], f)}
     <div style="overflow-x:auto"><table class="dt" style="min-width:880px"><thead><tr><th scope="col" style="width:52px">เลือก</th>${SIB_COLS.map(th).join('')}</tr></thead><tbody>
     ${shown.map((x) => { const on = CMP.includes(x.code); return `<tr${x === f ? ' style="background:var(--accSoft)"' : ''}><td><button type="button" class="ck" data-sibcmp="${esc(x.code)}" aria-pressed="${on}" aria-label="เลือก ${esc(x.code)} เพื่อเปรียบเทียบ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></td>
       <th scope="row" style="font-weight:600;white-space:nowrap">${x === f ? esc(x.code) + ' <span class="na">(กองนี้)</span>' : `<a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>`}${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}</th><td>${esc(amcShort(x.amc))}</td>
