@@ -71,6 +71,9 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .sorth span{font-size:11px;color:var(--faint)}.sorth.on{color:var(--acc)}.sorth.on span{color:var(--acc);font-size:12px}
 .sorth:hover{color:var(--acc)}.sorth:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fc b{display:block;font-size:17px}.fl{color:var(--acc);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.fl:hover{text-decoration-thickness:2px}.fl:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:4px}.fc span{display:block;font-size:15px;font-weight:400;color:var(--ink2)}.fc small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
+.mlinks{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:8px}
+.mlink{font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;white-space:nowrap;min-height:32px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.mlink:hover{border-color:var(--acc)}.mlink:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sb{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--accSoft)}
 .sb-c{position:relative}
 .sb-more{display:inline-block}
@@ -709,6 +712,12 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('details.sb-more[open]').forEach((d) => { d.open = false; d.querySelector('summary').focus(); }); });
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.sb-more') && e.target.open) document.querySelectorAll('details.sb-more[open]').forEach((d) => { if (d !== e.target) d.open = false; }); }, true);
+function masterLinks(name, isin) {
+  const nm = String(name).replace(/^(ชื่อกองทุนหลัก\s*:\s*|กองทุน\s*)/, '').trim();
+  const ms = `https://www.morningstar.com/search?query=${encodeURIComponent(isin || nm)}`;
+  const gg = `https://www.google.com/search?q=${encodeURIComponent(nm + ' factsheet')}`;
+  return `${esc(name)}<span class="mlinks"><a class="mlink" title="ดูข้อมูลกองทุนหลักบน Morningstar" href="${ms}" target="_blank" rel="noopener">Morningstar ↗</a><a class="mlink" href="${gg}" target="_blank" rel="noopener">ค้นหา Factsheet ↗</a></span>`;
+}
 function aboutPanel(f) {
   const d = detOf(f); if (!d) return '';
   const isin = f.isin || d.isin;
@@ -716,7 +725,7 @@ function aboutPanel(f) {
   const okIsin = (v) => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(v || ''));
   const mi = okIsin(d.m_isin?.isin) ? d.m_isin : null;
   const items = [['ISIN ของกองนี้', isin ? code(isin) : '', true],
-    ['ISIN ของกองทุนหลัก', mi?.isin ? `${code(mi.isin)}<br><span style="font-weight:400;font-size:13px;color:var(--faint)">${mi.borrowed ? 'อ้างอิงจากกองอื่นที่ลงทุนในกองหลักเดียวกัน (พอร์ตของกองนี้ไม่ได้ระบุ ISIN)' : mi.manual ? 'จากไฟล์ master_isin_manual.csv ที่ใส่เอง' : ''}${mi.name ? 'ผู้ออก ' + esc(mi.name) : ''}${mi.pct != null ? ` · ${(+mi.pct).toFixed(2)}% ของ NAV` : ''}${mi.asof ? ` · พอร์ต ณ ${esc(String(mi.asof).slice(0, 10))}` : ''}</span>` : d.master ? `<span style="font-weight:400;color:var(--mute)">ไม่มีในข้อมูลที่ บลจ. ส่ง ก.ล.ต.</span> <a href="https://www.google.com/search?q=${encodeURIComponent(d.master.replace(/^กองทุน\s*/, '') + ' ISIN')}" target="_blank" rel="noopener" style="font-size:14px">ค้นหาบนเว็บ ↗</a>` : '', true], ['นโยบายการลงทุน', d.policy], ['รูปแบบการบริหาร', d.style_th], ['ลงทุนผ่านกองทุนหลัก', d.master], ['ป้องกันความเสี่ยงค่าเงิน', d.hedge],
+    ['ISIN ของกองทุนหลัก', mi?.isin ? `${code(mi.isin)}<br><span style="font-weight:400;font-size:13px;color:var(--faint)">${mi.borrowed ? 'อ้างอิงจากกองอื่นที่ลงทุนในกองหลักเดียวกัน (พอร์ตของกองนี้ไม่ได้ระบุ ISIN)' : mi.manual ? 'จากไฟล์ master_isin_manual.csv ที่ใส่เอง' : ''}${mi.name ? 'ผู้ออก ' + esc(mi.name) : ''}${mi.pct != null ? ` · ${(+mi.pct).toFixed(2)}% ของ NAV` : ''}${mi.asof ? ` · พอร์ต ณ ${esc(String(mi.asof).slice(0, 10))}` : ''}</span>` : d.master ? `<span style="font-weight:400;color:var(--mute)">ไม่มีในข้อมูลที่ บลจ. ส่ง ก.ล.ต.</span> <a href="https://www.google.com/search?q=${encodeURIComponent(d.master.replace(/^กองทุน\s*/, '') + ' ISIN')}" target="_blank" rel="noopener" style="font-size:14px">ค้นหาบนเว็บ ↗</a>` : '', true], ['นโยบายการลงทุน', d.policy], ['รูปแบบการบริหาร', d.style_th], ['ลงทุนผ่านกองทุนหลัก', d.master ? masterLinks(d.master, mi?.isin) : '', true], ['ป้องกันความเสี่ยงค่าเงิน', d.hedge],
     ['อายุโครงการ', d.term_len], ['ลักษณะพิเศษ', (d.specs || []).join(' · ')], ['รหัสโครงการ', d.p], ['ชื่อย่อโครงการ', d.abbr !== f.code ? d.abbr : ''],
     ['วันจดทะเบียนกองทุน', d.init ? new Date(d.init + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''], ['บลจ.', amcFull(f.amc)], ['ธีม', f.themes.map((k) => THEME_LABEL[k]).join(' · ')], ['ภูมิภาคที่ลงทุน', REGION_LABEL[f.region] || '']].filter(([, v]) => v);
   return `<section class="card panel"><h2>เกี่ยวกับกองทุน</h2><div>${items.map(([k, v, raw]) => `<div class="kv"><span>${k}</span><span>${raw ? v : esc(v)}</span></div>`).join('')}</div></section>`;
