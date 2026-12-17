@@ -613,6 +613,23 @@ def fetch_nav(api, cache, targets, years):
             removed = sum(ex.map(probe, jobs))
         log(f"  ล้างข้อมูล NAV ที่อาจปนกันหลายชนิดหน่วย {removed:,} ไฟล์ (จะดึงใหม่ทั้งหมด)")
         open(marker, "w").close()
+    # ครั้งเดียว (รอบ 2): ชนิดหน่วยที่ชื่อเป็นส่วนต้นของชื่อชนิดหน่วยอื่นในโครงการเดียวกัน (เช่น "KKP PLUS" กับ "KKP PLUS-F")
+    # ก.ล.ต. ส่ง NAV ของชนิดหน่วยอื่นปนมาด้วย ข้อมูลเก่าจึงปนกัน: ลบแล้วดึงใหม่ (ตอนนี้แยกตามชื่อชนิดหน่วยแล้ว)
+    marker2 = os.path.join(root, "_v4_prefix_clean.done")
+    if not os.path.exists(marker2):
+        names = defaultdict(set)
+        for _c, _p, _cl, _v in targets:
+            names[_p].update({norm_cls(_c), norm_cls(_cl)} - {""})
+        removed = 0
+        for code, pid, cls in jobs:
+            mine = {norm_cls(code), norm_cls(cls)} - {""}
+            if any(o not in mine and any(o.startswith(m) for m in mine) for o in names[pid]):
+                f = os.path.join(root, safe(pid) + "__" + safe(cls or "main") + ".json")
+                if os.path.exists(f):
+                    os.remove(f)
+                    removed += 1
+        log(f"  ล้างข้อมูล NAV ของชนิดหน่วยที่ชื่อซ้อนกับชนิดหน่วยอื่น {removed:,} ไฟล์ (จะดึงใหม่ทั้งหมด)")
+        open(marker2, "w").close()
 
     def one(job):
         code, pid, cls = job
