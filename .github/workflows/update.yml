@@ -34,27 +34,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: ติดตั้ง truststore (ใช้ใบรับรองของ Windows)
-        shell: pwsh
-        run: python -m pip install --quiet --disable-pip-version-check truststore
+      # ใช้ Python แบบ embeddable เก็บไว้ในเครื่อง (ไม่ต้องรันสคริปต์ PowerShell ซึ่ง Windows บางเครื่องบล็อก)
+      - name: เตรียม Python
+        shell: cmd
+        run: |
+          set "PYDIR=%USERPROFILE%\fundhub-python"
+          if not exist "%PYDIR%\python.exe" (
+            mkdir "%PYDIR%"
+            curl -fsSL -o "%RUNNER_TEMP%\py.zip" https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip || exit /b 1
+            tar -xf "%RUNNER_TEMP%\py.zip" -C "%PYDIR%" || exit /b 1
+          )
+          if not exist "%PYDIR%\truststore" (
+            curl -fsSL -o "%RUNNER_TEMP%\ts.zip" https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl || exit /b 1
+            tar -xf "%RUNNER_TEMP%\ts.zip" -C "%PYDIR%" || exit /b 1
+          )
+          "%PYDIR%\python.exe" -c "import truststore, ssl, sys; print(sys.version)"
 
       - name: ดึงข้อมูลจาก ก.ล.ต.
-        shell: pwsh
+        shell: cmd
         env:
           SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
           PYTHONIOENCODING: utf-8
+          REFRESH: ${{ inputs.refresh }}
+          EVENT: ${{ github.event_name }}
         run: |
-          if (-not $env:SEC_API_KEY) { Write-Output "::error::ยังไม่ได้ตั้ง secret SEC_API_KEY"; exit 1 }
-          $cache = Join-Path $env:USERPROFILE "fundhub-cache"
-          $pyArgs = @("fetch_all_funds.py", "--out", "site/data", "--cache", $cache)
-          $now = Get-Date
-          if ("${{ inputs.refresh }}" -eq "true" -or ($now.DayOfWeek -eq "Monday" -and $now.Hour -lt 12 -and "${{ github.event_name }}" -eq "schedule")) { $pyArgs += "--refresh" }
-          python @args
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if "%SEC_API_KEY%"=="" ( echo ::error::ยังไม่ได้ตั้ง secret SEC_API_KEY & exit /b 1 )
+          set "EXTRA="
+          if /i "%REFRESH%"=="true" set "EXTRA=--refresh"
+          for /f %%d in ('powershell -NoProfile -Command "(Get-Date).DayOfWeek.value__*100+(Get-Date).Hour"') do set DH=%%d
+          if "%EVENT%"=="schedule" if %DH% GEQ 100 if %DH% LSS 112 set "EXTRA=--refresh"
+          "%USERPROFILE%\fundhub-python\python.exe" fetch_all_funds.py --out site\data --cache "%USERPROFILE%\fundhub-cache" %EXTRA%
 
       - uses: actions/upload-artifact@v4
         with:
