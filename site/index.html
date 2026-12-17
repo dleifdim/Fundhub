@@ -334,53 +334,74 @@ const amcUrlOf = (f) => safeUrl(fact(f, 'urls')[0]?.amc_url_factsheet || '');
 
 /* ---------- ธีมและภูมิภาค (เดาจากชื่อกองทุน ชื่อภาษาอังกฤษ และกองทุนหลัก) ---------- */
 const THEMES = [
-  ['sp500', 'ดัชนี S&P 500', /S&P ?500|SP ?500|US ?500|S&P500/],
+  ['sp500', 'ดัชนี S&P 500', /S&P ?500(?! (INFORMATION|HEALTH|FINANCIAL|ENERGY|SECTOR))|SP ?500|US ?500|S&P500/],
   ['ndq', 'ดัชนี Nasdaq 100', /NASDAQ[- ]?100|\bNDQ|US ?100\b|\bQQQ/],
-  ['set50', 'ดัชนี SET50 / SET100', /SET ?50|SET ?100|ดัชนี ?SET/],
-  ['ai', 'AI และหุ่นยนต์', /ARTIFICIAL INTELLIGENCE|\bA\.?I\.?\b|ROBOT|AUTOMATION|ปัญญาประดิษฐ์|หุ่นยนต์/],
+  ['set50', 'ดัชนีหุ้นไทย (SET50 / SET100)', /SET ?50|SET ?100|SET INDEX|ดัชนี ?SET|SET HIGH DIVIDEND/],
+  ['ai', 'AI และหุ่นยนต์', /ARTIFICIAL INTELLIGENCE|\bA\.?I\.?\b|ROBOT|HUMANOID|AUTOMATION|ปัญญาประดิษฐ์|หุ่นยนต์/],
   ['semi', 'เซมิคอนดักเตอร์', /SEMICONDUCTOR|\bSEMI\b|SEMI-|SEMICON|(?<!BLUE[ -]?)\bCHIPS?\b|เซมิคอนดักเตอร์/],
-  ['tech', 'เทคโนโลยี / ดิจิทัล', /(?<!BIO)TECHNOLOG|\bTECH|DIGITAL(?! ?ASSET)|INNOVAT|INTERNET|CLOUD|CYBER|FINTECH|SOFTWARE|METAVERSE|เทคโนโลยี|ดิจิทัล|นวัตกรรม/],
-  ['health', 'สุขภาพ / การแพทย์', /HEALTH|BIOTECH|MEDICAL|PHARMA|LIFE ?SCIENCE|GENOM|สุขภาพ|การแพทย์|เฮลท์/],
-  ['clean', 'พลังงานสะอาด / ESG', /CLEAN|NEW ?ENERGY|RENEWABLE|CLIMATE|SOLAR|HYDROGEN|ENERGY TRANSITION|NET ?ZERO|SUSTAINAB|LOW ?CARBON|พลังงานสะอาด|พลังงานทดแทน|ยั่งยืน/],
-  ['consumer', 'ผู้บริโภค / แบรนด์หรู', /CONSUMER|LUXURY|\bBRANDS?\b|LIFESTYLE|ผู้บริโภค|แบรนด์/],
-  ['fin', 'การเงิน / ธนาคาร', /FINANCIAL|\bBANKS?\b|การเงินและธนาคาร|ธนาคาร/],
-  ['defense', 'ป้องกันประเทศ / อวกาศ', /DEFEN[CS]E|AEROSPACE|SPACE ECONOMY|อวกาศ/],
-  ['infra', 'โครงสร้างพื้นฐาน', /INFRASTRUCTURE|\bINFRA\b|โครงสร้างพื้นฐาน/],
+  ['tech', 'เทคโนโลยี / ดิจิทัล', /(?<!BIO)TECHNOLOG|\bTECH|DIGITAL(?! ?ASSET)|INNOVAT|INTERNET|CLOUD|CYBER|FINTECH|SOFTWARE|METAVERSE|E-?COMMERCE|ONLINE SHOPPING|DATA CENT|(?<!ชีวภาพ)เทคโนโลยี(?!ชีวภาพ)|ดิจิทัล|นวัตกรรม/],
+  ['health', 'สุขภาพ / การแพทย์', /HEALTH|BIOTECH|MEDICAL|PHARMA|LIFE ?SCIENCE|GENOM|ONCOLOG|LONGEVITY|สุขภาพ|การแพทย์|เฮลท์|เทคโนโลยีชีวภาพ/],
+  ['ev', 'ยานยนต์ไฟฟ้า / Electrification', /\bEV\b|ELECTRIC VEHICLE|MOBILITY|BATTER(Y|IES)|LITHIUM|ELECTRIFICATION|ยานยนต์ไฟฟ้า/],
+  ['clean', 'พลังงานสะอาด / สิ่งแวดล้อม', /CLEAN|NEW ?ENERGY|RENEWABLE|ALTERNATIVE ENERGY|SMART ENERGY|GREEN ENERGY|SUSTAINABLE ENERGY|CLIMATE|SOLAR|HYDROGEN|ENERGY TRANSITION|PLANETARY|NET ?ZERO|LOW ?CARBON|SMART GRID|\bGRID\b|WATER|\bAQUA\b|พลังงานสะอาด|พลังงานทดแทน|สิ่งแวดล้อม/],
+  ['esg', 'ลงทุนยั่งยืน (ESG)', /SUSTAINAB|\bESG\b|IMPACT|POSITIVE CHANGE|ยั่งยืน/],
+  ['consumer', 'ผู้บริโภค / แบรนด์หรู', /CONSUMER|LUXURY|\bBRANDS?\b|LIFESTYLE(?! FUND \d)|ผู้บริโภค|แบรนด์/],
+  ['leisure', 'ท่องเที่ยว / เกม / บันเทิง', /TRAVEL|LEISURE|TOURISM|GAMING|E-?SPORTS?|VIDEO GAME|ENTERTAINMENT|ท่องเที่ยว/],
+  ['fin', 'การเงิน / ธนาคาร', /FINANCIAL|\bBANKS?\b|BANKING|ธนาคาร/],
+  ['defense', 'ป้องกันประเทศ / อวกาศ', /DEFEN[CS]E|AEROSPACE|\bSPACE\b|อวกาศ/],
+  ['infra', 'โครงสร้างพื้นฐาน', /INFRASTRUCTURE|\bINFRA\b|UTILIT|โครงสร้างพื้นฐาน/],
   ['reit', 'อสังหาฯ / REIT', /\bREITS?\b|PROPERTY|REAL ESTATE|อสังหา/],
   ['gold', 'ทองคำ', /\bGOLD\b|ทองคำ/],
-  ['energy', 'น้ำมัน / พลังงาน', /\bOIL\b|น้ำมัน|(?<!CLEAN |NEW |RENEWABLE |ALTERNATIVE |SMART |GREEN )\bENERGY\b(?! ?TRANSITION)|(?<!สะอาด|ใหม่)พลังงาน(?!สะอาด|ทดแทน|ใหม่|หมุนเวียน)/],
-  ['crypto', 'คริปโต / สินทรัพย์ดิจิทัล', /BITCOIN|ETHEREUM|CRYPTO|DIGITAL ?ASSET|\bBTC|\bETH\b/],
-  ['div', 'เน้นปันผล', /DIVIDEND|ปันผล|HIDIV|\bHI ?DIV|\bDIV\b/],
-  ['smid', 'หุ้นขนาดกลาง-เล็ก', /SMALL|MID ?CAP|\bSMID|หุ้นขนาดกลาง|หุ้นขนาดเล็ก/],
+  ['metal', 'โลหะ / เหมืองแร่', /COPPER|SILVER|MINING|MINERS|\bMETALS?\b|RARE EARTH|ทองแดง|โลหะ/],
+  ['energy', 'น้ำมัน / ก๊าซ / นิวเคลียร์', /\bOIL\b|น้ำมัน|NATURAL GAS|\bGAS\b|NUCLEAR|URANIUM|PETROCHEM|(?<!CLEAN |NEW |RENEWABLE |ALTERNATIVE |SMART |GREEN |SUSTAINABLE |SOLAR )\bENERGY\b(?! ?TRANSITION)|(?<!สะอาด|ใหม่)พลังงาน(?!สะอาด|ทดแทน|ใหม่|หมุนเวียน)/],
+  ['agri', 'เกษตร / สินค้าโภคภัณฑ์รวม', /AGRI|\bFOOD\b|COMMODIT|เกษตร|โภคภัณฑ์/],
+  ['crypto', 'คริปโต / บล็อกเชน', /BITCOIN|ETHEREUM|CRYPTO|DIGITAL ?ASSET|BLOCKCHAIN|\bBTC|\bETH\b|บล็อกเชน/],
+  ['div', 'หุ้นปันผลสูง', /HIGH DIVIDEND|HI-?DIV|DIVIDEND (STOCK|EQUITY|YIELD|SELECT|FOCUS|INCOME|ASIA|ARISTOCRAT)|(GLOBAL|U\.?S\.?|WORLD|ASEAN|EURO|LOW BETA|SET ?50|SET ?100|SELECTE?D?|THAI|BIG CAP|DYNAMIC EQUITY) (HIGH )?DIVIDEND|หุ้นปันผล|หุ้นไทยปันผล|ไฮ ?-?ดิวิเดนด์|ดิวิเดนด์ ?(อิควิตี้|สต็อก|เอเชีย)|หุ้นไฮดิวิเดนด์|DIVIDEND STOCK/],
+  ['smid', 'หุ้นขนาดกลาง-เล็ก', /SMALL|MID ?CAP|\bSMID|RUSSELL 2000|หุ้นขนาดกลาง|หุ้นขนาดเล็ก/],
   ['private', 'ตลาดเอกชน / ทางเลือก', /PRIVATE (CREDIT|EQUITY|MARKET|DEBT)|HEDGE FUND|CAT(ASTROPHE)? ?BOND|LIFE ?(INSURANCE )?SETTLEMENT|ROYALT/],
 ];
 const REGIONS = [
-  ['vn', 'เวียดนาม', /VIETNAM|เวียดนาม|\bVN\b|\bVIET/],
-  ['in', 'อินเดีย', /INDIA|อินเดีย|\bIND\b/],
-  ['cn', 'จีน / ฮ่องกง', /CHINA|จีน|CHINESE|HONG ?KONG|ฮ่องกง|A-SHARE|\bCN\b|\bHK\b/],
+  ['vn', 'เวียดนาม', /VIETNAM|เวียดนาม|\bVN(30)?\b|\bVIET/],
+  ['in', 'อินเดีย', /INDIA|อินเดีย|\bIND\b|BHARAT/],
+  ['cn', 'จีน / ฮ่องกง', /CHINA|จีน|CHINESE|HONG ?KONG|ฮ่องกง|A-SHARES?|\bCN\b|\bHK\b|\bHSI\b|HANG SENG|CSI ?\d|\bA500\b|\bA50\b|CHINEXT/],
   ['jp', 'ญี่ปุ่น', /JAPAN|ญี่ปุ่น|NIPPON|\bJP\b|NIKKEI|TOPIX/],
   ['krtw', 'เกาหลี / ไต้หวัน', /KOREA|เกาหลี|TAIWAN|ไต้หวัน/],
-  ['eu', 'ยุโรป', /EUROPE|ยุโรป|\bEURO|GERMAN|EUROZONE|\bUK\b|อังกฤษ/],
-  ['us', 'สหรัฐฯ', /\bUSA?\b|U\.S\.|AMERICA|อเมริกา|สหรัฐ|S&P|NASDAQ|US ?500|US ?100|\bNDQ|DOW JONES/],
-  ['asean', 'อาเซียน', /ASEAN|อาเซียน|INDONESIA|PHILIPPIN|อินโดนีเซีย/],
-  ['asia', 'เอเชีย', /ASIA|เอเชีย|PACIFIC|แปซิฟิก/],
-  ['em', 'ตลาดเกิดใหม่', /EMERGING|ตลาดเกิดใหม่|\bEM\b/],
-  ['global', 'ทั่วโลก', /GLOBAL|WORLD|โลก|INTERNATIONAL|ต่างประเทศ/],
+  ['eu', 'ยุโรป', /EUROPE|ยุโรป|\bEURO|GERMAN|\bDAX\b|EUROZONE|\bUK\b|อังกฤษ|STOXX/],
+  ['latam', 'ละตินอเมริกา', /\bLATIN\b|\bLATAM\b|BRAZIL|บราซิล|ละติน|ลาติน|\bMEXIC/],
+  ['us', 'สหรัฐฯ', /\bUSA?\b|U\.S\.|(?<!LATIN )AMERICA|(?<!ละติน|ลาติน)อเมริกา|สหรัฐ|S&P|NASDAQ|US ?500|US ?100|\bNDQ|DOW JONES|\bDJI\b|RUSSELL/],
+  ['asean', 'อาเซียน', /ASEAN|อาเซียน|INDONESIA|PHILIPPIN|อินโดนีเซีย|SINGAPORE|สิงคโปร์|MALAYSIA/],
+  ['asia', 'เอเชีย', /ASIA|เอเชีย|PACIFIC|แปซิฟิก|DRAGON/],
+  ['em', 'ตลาดเกิดใหม่', /EMERGING|ตลาดเกิดใหม่|\bEM\b|\bBIC\b|FRONTIER|DEVELOPING/],
+  ['global', 'ทั่วโลก', /GLOBAL|WORLD|โลก|INTERNATIONAL|ต่างประเทศ|ACWI/],
 ];
 const THEME_LABEL = Object.fromEntries(THEMES.map(([k, l]) => [k, l])), REGION_LABEL = { ...Object.fromEntries(REGIONS.map(([k, l]) => [k, l])), th: 'ไทย' };
+const COUNTRY = new Set(['vn', 'in', 'cn', 'jp', 'krtw', 'eu', 'latam', 'us', 'asean']);
 function tagThemes(f) {
+  // กอง ThaiESG/ThaiESGX ต้องลงทุนในไทยเป็นหลัก: แก้ประเภทที่ข้อมูลต้นทางจัดเป็นต่างประเทศ
+  const esgTax = /ThaiESG/.test(f.tax);
+  if (esgTax && /_fif$/.test(f.type)) f.type = f.type.replace('_fif', '_th');
   const txt = `${f.code} ${f.en} ${f.master} ${f.name}`.toUpperCase();
   const words = `${f.en} ${f.master} ${f.name}`.toUpperCase();
-  const esgTax = /ThaiESG/.test(f.tax);
-  // กอง ThaiESG มีคำว่า "ยั่งยืน/ESG" ในชื่อทุกกอง: ไม่นับเป็นธีมพลังงานสะอาด เว้นแต่ระบุพลังงานสะอาดชัดเจน
-  const cleanTxt = esgTax ? txt.replace(/เพื่อความยั่งยืน|ความยั่งยืน|SUSTAINAB\w*|THAI ?ESGX?|THAILAND ESG/g, '') : txt;
-  f.themes = THEMES.filter(([k, , re]) => re.test(k === 'gold' || k === 'energy' ? words : k === 'clean' ? cleanTxt : txt)).map(([k]) => k);
-  if (f.type === 'cmdty' && !f.themes.some((k) => k === 'gold' || k === 'energy')) f.themes.push(/GOLD|ทอง/.test(txt) ? 'gold' : 'energy');
-  if (f.type === 'prop' && !f.themes.some((k) => k === 'reit' || k === 'infra')) f.themes.push('reit');
-  const r = REGIONS.find(([, , re]) => re.test(txt));
-  f.region = /_th$/.test(f.type) || f.themes.includes('set50') ? 'th' : r ? r[0]
-    : /_fif$/.test(f.type) ? 'global'
-    : !f.master && ['mm', 'mixed', 'prop'].includes(f.type) ? 'th' : '';
+  // กอง ThaiESG มีคำว่า "ยั่งยืน/ESG" ในชื่อทุกกอง: ไม่ใช้คำนี้จัดธีม (มีตัวกรองลดหย่อนภาษีแยกอยู่แล้ว)
+  const esgFree = esgTax ? txt.replace(/(เพื่อความ|ไทย)?ยั่งยืน|SUSTAINAB\w*|THAI(LAND)? ?ESG( ?EXTRA)?X?|\bESG\b/g, ' ') : txt;
+  const src = (k) => (k === 'gold' || k === 'energy' || k === 'metal' || k === 'agri' ? words : k === 'clean' || k === 'esg' ? esgFree : txt);
+  f.themes = THEMES.filter(([k, , re]) => re.test(src(k))).map(([k]) => k);
+  if (f.type === 'cmdty' && !f.themes.some((k) => ['gold', 'energy', 'metal', 'agri'].includes(k))) f.themes.push('agri');
+  if (f.type === 'prop' && !f.themes.some((k) => k === 'reit' || k === 'infra' || k === 'clean')) f.themes.push('reit');
+  // "Technology/Innovation" ในกองสุขภาพ พลังงาน ยานยนต์ อวกาศ ไม่นับเป็นธีมเทคโนโลยีซ้ำ
+  if (f.themes.includes('tech') && f.themes.some((k) => ['health', 'clean', 'defense', 'energy', 'ev'].includes(k)) && !/INFORMATION TECHNOLOGY|GLOBAL TECHNOLOGY|TECHNOLOGY (EQUITY|FUND)/.test(words.replace(/(HEALTHCARE|MEDICAL|NUCLEAR|CLEAN|CLIMATE|GREEN|DEFENSE|SPACE) TECHNOLOG\w*( (FUND|EQUITY))?/g, ''))) f.themes = f.themes.filter((k) => k !== 'tech');
+  if (f.themes.includes('clean')) f.themes = f.themes.filter((k) => k !== 'esg' || /SUSTAINAB|ESG|IMPACT/.test(words) && !/CLEAN|CLIMATE|ENERGY|SOLAR|HYDROGEN|GRID/.test(words));
+  // ภูมิภาค: ตัดส่วน "ex China / ex Japan / ex US" ออกก่อน แล้วนับประเทศที่เหลือ
+  const rt = txt.replace(/\b(EX|EXCLUDING|EXCL\.?)[- ]+(CHINA|JAPAN|US|U\.S\.|USA|JP)\b/g, ' ').replace(/ex(China|Japan|US)\b/gi, ' ');
+  const hits = REGIONS.filter(([, , re]) => re.test(rt)).map(([k]) => k);
+  const cs = hits.filter((k) => COUNTRY.has(k));
+  let r = hits[0] || '';
+  if (cs.length >= 2 && !(cs.length === 2 && cs.includes('us') && f.themes.some((k) => k === 'sp500' || k === 'ndq'))) {
+    r = cs.every((k) => ['vn', 'in', 'cn', 'jp', 'krtw', 'asean'].includes(k)) ? (cs.some((k) => ['in', 'cn', 'vn'].includes(k)) && cs.length >= 2 && !cs.includes('jp') ? 'em' : 'asia')
+      : cs.some((k) => ['in', 'cn', 'vn', 'latam'].includes(k)) && !cs.includes('eu') ? 'em' : 'global';
+    if (cs.includes('vn') && /THAI|ไทย/.test(rt) && cs.length === 1) r = 'vn';
+  } else if (cs.length === 1) r = cs[0];
+  f.region = /_th$/.test(f.type) || f.themes.includes('set50') || esgTax ? 'th' : r
+    || (/_fif$/.test(f.type) || f.type === 'cmdty' || f.master && ['mixed', 'prop', 'other'].includes(f.type) ? 'global' : !f.master && ['mm', 'mixed', 'prop'].includes(f.type) ? 'th' : '');
 }
 
 /* ---------- list ---------- */
