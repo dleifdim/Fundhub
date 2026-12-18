@@ -261,14 +261,14 @@ body.has-tray{padding-bottom:96px}
     <label>ลดหย่อนภาษี<select id="tax"></select></label>
     <label>ธีม<select id="theme"><option value="">ทุกธีม</option></select></label>
     <label>ภูมิภาคที่ลงทุน<select id="region"><option value="">ทุกภูมิภาค</option></select></label>
-    <label>ความเสี่ยง<select id="risk"><option value="">ทุกระดับ (1–8)</option></select></label>
+    <label>ความเสี่ยง<select id="risk"><option value="">ทุกระดับ</option></select></label>
     <label>ค่าใช้จ่ายรวม/ปี<select id="terMax"><option value="">ทั้งหมด</option><option value="0.5">ไม่เกิน 0.5%</option><option value="1">ไม่เกิน 1%</option><option value="1.5">ไม่เกิน 1.5%</option><option value="2">ไม่เกิน 2%</option></select></label>
-    <label>รูปแบบการบริหาร<select id="style"><option value="">ทั้งหมด</option><option value="idx">อิงดัชนี (Passive)</option><option value="act">เชิงรุก (Active)</option></select></label>
+    <label>รูปแบบการบริหาร<select id="style"><option value="">ทั้งหมด</option><option value="idx">อิงดัชนี</option><option value="act">เชิงรุก</option></select></label>
     <label>ป้องกันความเสี่ยงค่าเงิน<select id="hedge"><option value="">ทั้งหมด</option><option value="full">ป้องกันทั้งหมด</option><option value="dyn">ตามดุลยพินิจ</option><option value="none">ไม่ป้องกัน</option></select></label>
     <label>เรียงตาม<select id="sort">
       <option value="ret:desc">ผลตอบแทน 1 ปี มาก → น้อย</option>
       <option value="ret:asc">ผลตอบแทน 1 ปี น้อย → มาก</option>
-      <option value="ytd:desc">ผลตอบแทนต้นปี (YTD) มาก → น้อย</option>
+      <option value="ytd:desc">ผลตอบแทน YTD มาก → น้อย</option>
       <option value="r3:desc">ผลตอบแทน 3 ปี มาก → น้อย</option>
       <option value="ter:asc">ค่าใช้จ่าย น้อย → มาก</option>
       <option value="ter:desc">ค่าใช้จ่าย มาก → น้อย</option>
@@ -280,22 +280,22 @@ body.has-tray{padding-bottom:96px}
     <button type="button" class="link" id="clear">ล้างตัวกรอง</button>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:0 28px">
-    <label class="tick"><input type="checkbox" id="starOnly"> เฉพาะกองที่ติดดาว ★</label>
-    <label class="tick" id="nofsWrap"><input type="checkbox" id="nofs" checked> ซ่อนชนิดหน่วยที่ไม่มี factsheet (ไม่ได้เสนอขายทั่วไป) <span id="nofsN" style="color:var(--faint)"></span></label>
-    <label class="tick" id="instWrap"><input type="checkbox" id="inst" checked> ซ่อนกองทุนและชนิดหน่วยที่คนทั่วไปซื้อไม่ได้ (สถาบัน / รายใหญ่ / กองทุนส่วนบุคคล -I, -P) <span id="instN" style="color:var(--faint)"></span></label>
+    <label class="tick"><input type="checkbox" id="starOnly"> เฉพาะกองที่ติดดาว</label>
+    <label class="tick" id="nofsWrap"><input type="checkbox" id="nofs" checked> ซ่อนชนิดหน่วยที่ไม่มี Factsheet <span id="nofsN" style="color:var(--faint)"></span></label>
+    <label class="tick" id="instWrap"><input type="checkbox" id="inst" checked> ซ่อนกองสำหรับนักลงทุนสถาบันและรายใหญ่ <span id="instN" style="color:var(--faint)"></span></label>
   </div>
 
   <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between">
     <div id="count" style="font-size:15px;color:var(--mute)"></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
-      <button type="button" class="btn" id="copyBtn">คัดลอกตารางไปวางใน Excel</button>
+      <button type="button" class="btn" id="copyBtn">คัดลอกตาราง</button>
       <button type="button" class="btn" id="csvBtn" hidden>ดาวน์โหลด CSV</button>
     </div>
   </div>
 
   <div id="sections" style="display:flex;flex-direction:column;gap:30px"></div>
   </div>
-  <p style="margin:0;font-size:14px;color:var(--faint)">ข้อมูลกองทุนจาก SEC Open API v2 (api.sec.or.th) · ประเภทกองทุนจัดโดยอัตโนมัติจากนโยบายการลงทุนและลักษณะพิเศษที่ ก.ล.ต. ระบุ · เพื่อประกอบการพิจารณา ไม่ใช่คำแนะนำการลงทุน</p>
+  <p style="margin:0;font-size:14px;color:var(--faint)">ที่มาข้อมูล: ก.ล.ต. (SEC Open API) ประเภทกองทุนจัดกลุ่มจากนโยบายการลงทุนที่ ก.ล.ต. ระบุ ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน</p>
 </main>
 
 <main class="wrap" id="detailView" hidden></main>
@@ -567,7 +567,7 @@ function renderList() {
   st.by = st.type ? 'amc' : st.theme && !st.region ? 'region' : 'type';   // เลือกประเภทแล้ว → แบ่งตาม บลจ. นอกนั้นแบ่งตามประเภท
   const all = filtered();
   const groups = groupsOf(all);
-  $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : st.by === 'region' ? 'ภูมิภาค' : 'บลจ.'}` : ''}${all.length > PREVIEW ? ' · แต่ละกลุ่มแสดงส่วนแรกก่อน กด “ดูทั้งหมด” เพื่อดูครบ' : ''}`;
+  $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : st.by === 'region' ? 'ภูมิภาค' : 'บลจ.'}` : ''}`;
   if (!all.length) { $('sections').innerHTML = '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
   const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 30)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 12, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:23%">Factsheet</th></tr></thead>`;
   $('sections').innerHTML = groups.map(([key, title, full, rows]) => {
@@ -680,7 +680,7 @@ function sibSummary(all, f, opt = {}) {
       const lo = Math.min(...ters.map((x) => x.ter)), m = med(ters.map((x) => x.ter));
       const win = ters.filter((x) => x.ter === lo); tBest = win;
       const gap = m - lo;
-      out.push(`<div class="sb-i"><span class="sb-k">ค่าใช้จ่ายต่ำสุด</span><span>${win.slice(0, 3).map(name).join(', ')}${win.length > 3 ? ` และอีก ${win.length - 3} กอง` : ''} <b class="up">${lo.toFixed(2)}%</b>/ปี</span><span class="sb-w">${gap > 0.005 ? `ต่ำกว่าค่ากลางของกลุ่ม (${m.toFixed(2)}%) ราว ${gap.toFixed(2)}% ต่อปี · ลงทุน 100,000 บาท ประหยัดราว ${Math.round(gap * 1000).toLocaleString('th-TH')} บาท/ปี` : 'ใกล้เคียงกองอื่นในกลุ่ม'}</span></div>`);
+      out.push(`<div class="sb-i"><span class="sb-k">ค่าใช้จ่ายต่ำสุด</span><span>${win.slice(0, 3).map(name).join(', ')}${win.length > 3 ? ` และอีก ${win.length - 3} กอง` : ''} <b class="up">${lo.toFixed(2)}%</b>/ปี</span><span class="sb-w">${gap > 0.005 ? `ต่ำกว่าค่ากลางของกลุ่ม ${gap.toFixed(2)}% ต่อปี เท่ากับประหยัด ${Math.round(gap * 1000).toLocaleString('th-TH')} บาทต่อปีต่อเงินลงทุน 100,000 บาท` : 'ใกล้เคียงกองอื่นในกลุ่ม'}</span></div>`);
     }
     const pick = (key, lab) => { const R = pickable.filter((x) => x[key] != null); return R.length >= 2 ? [R, key, lab] : null; };
     const rp = pick('ret', 'ผลตอบแทน 1 ปี') || pick('ytd', 'ผลตอบแทนตั้งแต่ต้นปี (YTD)');
@@ -691,8 +691,8 @@ function sibSummary(all, f, opt = {}) {
       const R = R0.filter((x) => !odd.includes(x));
       const hi = Math.max(...R.map((x) => x[key])), m = med(R.map((x) => x[key]));
       const win = R.filter((x) => x[key] === hi); rBest = win;
-      if (odd.length) out.push(`<div class="sb-w">ไม่นับ ${odd.map((x) => `${esc(x.code)} (${signed(x[key])})`).join(', ')} เพราะต่างจากกองอื่นในกลุ่มมากผิดปกติ อาจเป็นข้อมูลต้นทางผิดพลาด ควรตรวจใน Factsheet</div>`);
-      out.push(`<div class="sb-i"><span class="sb-k">${lab}สูงสุด</span><span>${win.slice(0, 3).map(name).join(', ')} <b class="${hi >= 0 ? 'up' : 'down'}">${signed(hi)}</b></span><span class="sb-w">${hi - m > 0.005 ? `สูงกว่าค่ากลางของกลุ่ม (${signed(m)}) ราว ${(hi - m).toFixed(2)}%` : 'ใกล้เคียงกองอื่นในกลุ่ม'}${R.length < L.length ? ` · มีข้อมูล ${R.length} จาก ${L.length} กอง` : ''}</span></div>`);
+      if (odd.length) out.push(`<div class="sb-w">ไม่นับ ${odd.map((x) => `${esc(x.code)} (${signed(x[key])})`).join(', ')} เพราะต่างจากกองอื่นในกลุ่มมากผิดปกติ ควรตรวจตัวเลขใน Factsheet</div>`);
+      out.push(`<div class="sb-i"><span class="sb-k">${lab}สูงสุด</span><span>${win.slice(0, 3).map(name).join(', ')} <b class="${hi >= 0 ? 'up' : 'down'}">${signed(hi)}</b></span><span class="sb-w">${hi - m > 0.005 ? `สูงกว่าค่ากลางของกลุ่ม ${(hi - m).toFixed(2)}%` : 'ใกล้เคียงกองอื่นในกลุ่ม'}${R.length < L.length ? ` จากกองที่มีข้อมูล ${R.length} กอง` : ''}</span></div>`);
     }
     const both = tBest && rBest ? tBest.filter((x) => rBest.includes(x)) : [];
     if (unsure.length) out.push(`<div class="sb-w">ไม่นับชนิดหน่วยเฉพาะ ${unsure.slice(0, 4).map((x) => esc(x.code)).join(', ')}${unsure.length > 4 ? ` และอีก ${unsure.length - 4}` : ''} เพราะอาจซื้อได้เฉพาะบางช่องทาง</div>`);
@@ -704,12 +704,12 @@ function sibSummary(all, f, opt = {}) {
       <table><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">ค่าใช้จ่าย</th><th scope="col" class="r">ผลตอบแทน 1 ปี</th></tr></thead><tbody>
       ${lst.map((x) => `<tr${x === f ? ' class="me"' : ''}><th scope="row"><a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${accTag(x)}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}</th><td class="r">${pct(x.ter)}</td><td class="r">${pct(x.ret, 1)}</td></tr>`).join('')}
       </tbody></table><p class="note">เรียงตามค่าใช้จ่ายน้อย → มาก</p></div></details>`;
-    return `<div class="sb-c"><div class="sb-h">${esc(k === '*' ? opt.label : HG_LABEL[k])} ${pop}</div>${both.length ? `<div class="sb-star">★ ${both.map((x) => esc(x.code)).join(', ')} เด่นทั้งค่าใช้จ่ายต่ำสุดและผลตอบแทนสูงสุดในกลุ่มนี้</div>` : ''}${out.join('')}</div>`;
+    return `<div class="sb-c"><div class="sb-h">${esc(k === '*' ? opt.label : HG_LABEL[k])} ${pop}</div>${both.length ? `<div class="sb-star">${both.map((x) => esc(x.code)).join(', ')} มีค่าใช้จ่ายต่ำสุดและผลตอบแทนสูงสุดในกลุ่ม</div>` : ''}${out.join('')}</div>`;
   }).filter(Boolean);
   if (!cards.length) return '';
   const mixedHedge = [...g.keys()].filter((k) => g.get(k).length).length > 1;
-  return `<div class="sb"><div class="sb-t">สรุปสั้น ๆ: กองไหนเด่นในกลุ่มนี้</div><div class="sb-g">${cards.join('')}</div>
-    <p class="note">${opt.peer ? `กองในกลุ่มนี้มีนโยบายใกล้เคียงกันแต่ไม่ได้ลงทุนในกองหลักเดียวกัน ผลตอบแทนจึงต่างกันจากการเลือกหุ้นหรือตราสารของผู้จัดการกองทุนด้วย ไม่ใช่แค่ค่าใช้จ่าย ควรดูนโยบายและความเสี่ยงประกอบ ` : ''}${opt.peer ? '' : 'กองที่ลงทุนในกองหลักเดียวกันได้ผลตอบแทนต่างกันจากค่าใช้จ่ายและการป้องกันค่าเงินเป็นหลัก '}${mixedHedge ? 'จึงแยกเทียบตามการป้องกันค่าเงิน (ช่วงที่เงินบาทแข็งค่า กองที่ป้องกันค่าเงินจะได้เปรียบ และกลับกันเมื่อบาทอ่อนค่า) ' : ''}· ในระยะยาว กองที่ค่าใช้จ่ายต่ำกว่ามักได้เปรียบ เพราะผลตอบแทนในอดีตเปลี่ยนไปตามช่วงเวลา · บางชนิดหน่วยขายเฉพาะบางช่องทางหรือบางกลุ่มผู้ลงทุน และ SSF/RMF มีเงื่อนไขการถือ ควรตรวจใน Factsheet ก่อนซื้อ</p></div>`;
+  return `<div class="sb"><div class="sb-t">กองที่โดดเด่นในกลุ่ม</div><div class="sb-g">${cards.join('')}</div>
+    <p class="note">${opt.peer ? `กองในกลุ่มนี้มีนโยบายใกล้เคียงกัน แต่ผู้จัดการแต่ละกองเลือกลงทุนต่างกัน ผลตอบแทนจึงไม่ได้ขึ้นกับค่าใช้จ่ายอย่างเดียว ` : ''}${opt.peer ? '' : 'กองที่ลงทุนในกองหลักเดียวกันได้ผลตอบแทนต่างกันจากค่าใช้จ่ายและการป้องกันค่าเงินเป็นหลัก '}${mixedHedge ? 'จึงแยกเทียบตามการป้องกันค่าเงิน ' : ''}ในระยะยาวกองที่ค่าใช้จ่ายต่ำกว่ามักได้เปรียบ ก่อนซื้อควรตรวจช่องทางขายและเงื่อนไขการถือใน Factsheet</p></div>`;
 }
 function peerGroup(f) {
   const pool = funds.filter((x) => x !== f && !x.nofs && !x.inst && x.term === f.term && x.type === f.type);
@@ -747,7 +747,7 @@ function siblingsPanel(f) {
     return `<th scope="col" class="${cls}" aria-sort="${on ? (SIB.dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sorth${on ? ' on' : ''}" data-sibsort="${key}">${label}<span aria-hidden="true">${arrow}</span></button></th>`; };
   const lab = SIB_COLS.find(([k2]) => k2 === SIB.key)[1];
   return `<section class="card panel" id="sibPanel"><h2>${peer ? 'กองทุนอื่นประเภทเดียวกัน' : 'กองทุนอื่นที่ลงทุนในกองทุนหลักเดียวกัน'} <span style="font-weight:400;font-size:15px;color:var(--faint)">· ${sib.length.toLocaleString('th-TH')} กองทุน</span></h2>
-    <p class="note" style="margin-top:-6px">${peer ? `กลุ่ม: ${esc(plabel)} (กองนี้ไม่ได้ลงทุนผ่านกองทุนหลัก จึงเทียบกับกองที่มีนโยบายใกล้เคียงแทน)` : `กองทุนหลัก: ${esc(f.master)}${f.misin ? ` (ISIN ${esc(f.misin)})` : ''}`} · เรียงตาม${lab} ${SIB.dir === 'asc' ? 'น้อย → มาก' : 'มาก → น้อย'} · กดหัวตารางเพื่อเรียงใหม่ · ติ๊ก ✓ เพื่อเอาไปเปรียบเทียบ${!peer || /_fif$/.test(f.type) ? ' · กองที่ป้องกันค่าเงินกับไม่ป้องกัน ผลตอบแทนต่างกันได้มากตามค่าเงินบาท' : ''}</p>
+    <p class="note" style="margin-top:-6px">${peer ? `กองนี้ไม่มีกองทุนหลัก จึงเทียบกับกลุ่ม${esc(plabel)}` : `กองทุนหลัก: ${esc(f.master)}`}</p>
     ${peer ? sibSummary([f, ...sib], f, { split: /_fif$/.test(f.type), odd: false, peer: true, label: plabel }) : sibSummary([f, ...sib], f)}
     <div style="overflow-x:auto"><table class="dt" style="min-width:880px"><thead><tr><th scope="col" style="width:52px">เลือก</th>${SIB_COLS.map(th).join('')}</tr></thead><tbody>
     ${shown.map((x) => { const on = CMP.includes(x.code); return `<tr${x === f ? ' style="background:var(--accSoft)"' : ''}><td><button type="button" class="ck" data-sibcmp="${esc(x.code)}" aria-pressed="${on}" aria-label="เลือก ${esc(x.code)} เพื่อเปรียบเทียบ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></td>
@@ -987,7 +987,7 @@ function aumLine(f) {
   if (vals.length > 1 && Math.max(...vals) / Math.min(...vals) < 1.001) tot = a[1];
   const d = new Date(a[0] + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
   const proj = sib.length > 1 && tot > a[1] * 1.001;
-  return `<div class="aum"><span class="aum-k">ขนาดกองทุน (AUM)</span><b>${fmtAum(proj ? tot : a[1])}</b><span class="aum-s">${proj ? `ทั้งกอง ${sib.length} ชนิดหน่วย${all ? '' : ' (เท่าที่มีข้อมูล)'} · ชนิดหน่วยนี้ ${fmtAum(a[1])} · ` : ''}ณ ${d}</span></div>`;
+  return `<div class="aum"><span class="aum-k">ขนาดกองทุน (AUM)</span><b>${fmtAum(proj ? tot : a[1])}</b><span class="aum-s">${proj ? `ทั้งกอง ${sib.length} ชนิดหน่วย${all ? '' : ' เท่าที่มีข้อมูล'}, ชนิดหน่วยนี้ ${fmtAum(a[1])}, ` : ''}ข้อมูล ณ ${d}</span></div>`;
 }
 function aboutPanel(f) {
   const d = detOf(f); if (!d) return '';
@@ -1022,9 +1022,9 @@ function renderDetail(f) {
         <div class="chips"><span>${esc(TYPE_LABEL[f.type])}</span><span>${esc(amcShort(f.amc))}</span>${f.tax ? `<span>${esc(f.tax)}</span>` : ''}${f.ipo ? '<span>เปิดขายครั้งแรก (IPO)</span>' : ''}${d?.c ? `<span>ชนิดหน่วย ${esc(d.c)}</span>` : ''}</div>
         <h1 style="font-size:clamp(28px,4vw,36px);display:flex;align-items:center;gap:6px">${starBtn(f.code)}${esc(f.code)}</h1>
         ${f.name ? `<p style="margin:0;font-size:18px;color:var(--ink2)">${esc(f.name)}</p>` : ''}
-        <p class="note">${[f.en && esc(f.en), asofTh && 'ข้อมูล factsheet ณ ' + asofTh].filter(Boolean).join(' · ')}</p>
+        <p class="note">${[f.en && esc(f.en), asofTh && 'ข้อมูล Factsheet ณ ' + asofTh].filter(Boolean).join(' · ')}</p>
         ${aumLine(f)}
-        ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดไม่ได้ — ไฟล์ในโฟลเดอร์ data อาจเป็นรุ่นเก่า ให้รัน rebuild_only.bat หรือ run_windows.bat ใหม่ (ถ้าเลือกไฟล์จากเครื่อง ให้เลือกทั้งโฟลเดอร์ data)'}</p>` : ''}
+        ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดกองทุนไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'}</p>` : ''}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px">
         ${au ? `<a class="btn" style="min-height:52px;padding:0 18px;border-color:var(--line);color:var(--ink)" href="${esc(au)}" target="_blank" rel="noopener">เว็บไซต์ บลจ. ↗</a>` : ''}
@@ -1033,7 +1033,7 @@ function renderDetail(f) {
     </div>
     <div class="kpis">
       ${kpi('ระดับความเสี่ยง', r == null ? '–' : `<span style="color:${rcol}">${r}</span> <span style="font-size:17px;font-weight:500;color:var(--faint)">จาก 8</span>`, esc(fact(f, 'risk')[0]?.risk_spectrum_desc || ''), `<div class="rbar">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<i style="${r && n <= r ? 'background:' + rcol : ''}"></i>`).join('')}</div>`)}
-      ${kpi(`ผลตอบแทน 1 ปี <span style="font-size:13px;font-weight:400;color:var(--faint)">(ตาม Factsheet${detOf(f)?.perf_date ? ' ณ ' + new Date(detOf(f).perf_date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ' ของ บลจ.'})</span>`, y == null ? '<span style="font-size:20px">ยังไม่ครบปี</span>' : `<span class="${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`, [bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY)].filter(Boolean).join(' · '))}
+      ${kpi(`ผลตอบแทน 1 ปี <span style="font-size:13px;font-weight:400;color:var(--faint)">ตาม Factsheet${detOf(f)?.perf_date ? ' ณ ' + new Date(detOf(f).perf_date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>`, y == null ? '<span style="font-size:20px">ยังไม่ครบปี</span>' : `<span class="${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`, [bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY)].filter(Boolean).join(' · '))}
       ${kpi('ค่าใช้จ่ายรวมต่อปี', t == null ? '–' : +t.toFixed(3) + '%', tr && num(tr.rate) != null ? 'เพดานตามโครงการ ' + +num(tr.rate).toFixed(2) + '%' : '')}
       ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + num(m.minimum_sub_ipo).toLocaleString('th-TH') + ' บาท', sub?.period && esc(sub.period)].filter(Boolean).join(' · '))}
     </div>
@@ -1047,7 +1047,7 @@ function renderDetail(f) {
       </div>
       <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${divPanel(f)}${riskPanel(f)}${tradePanel(f)}${aboutPanel(f)}</div>
     </div>` : navPanel(f) + divPanel(f) + aboutPanel(f) + siblingsPanel(f)}
-    <p class="note">ข้อมูลจาก SEC Open API (api.sec.or.th) เพื่อประกอบการพิจารณา ไม่ใช่คำแนะนำการลงทุน · โปรดอ่าน Factsheet ฉบับเต็มก่อนตัดสินใจ</p>`;
+    <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ควรอ่าน Factsheet ฉบับเต็มก่อนตัดสินใจ</p>`;
 }
 
 /* ---------- compare ---------- */
@@ -1088,14 +1088,14 @@ function cmpRows(fs) {
     ['ภาพรวม', '', [
       ['ประเภทกองทุน', (f) => TYPE_LABEL[f.type]], ['บลจ.', (f) => amcShort(f.amc)], ['ลดหย่อนภาษี', (f) => f.tax || null],
       ['ระดับความเสี่ยง', (f) => (f.risk == null ? null : 'ระดับ ' + f.risk)], ['นโยบายปันผล', (f) => f.div || null]]],
-    ['ผลตอบแทนย้อนหลัง', '% · ยิ่งสูงยิ่งดี', [P('YTD', 'ตั้งแต่ต้นปี (YTD)'), P('3M', '3 เดือน'), P('6M', '6 เดือน'), P('1Y', '1 ปี'), P('3Y', '3 ปี (ต่อปี)'), P('5Y', '5 ปี (ต่อปี)'), P('10Y', '10 ปี (ต่อปี)'), P('SI', 'ตั้งแต่จัดตั้ง (ต่อปี)')]],
+    ['ผลตอบแทนย้อนหลัง', '%', [P('YTD', 'ตั้งแต่ต้นปี (YTD)'), P('3M', '3 เดือน'), P('6M', '6 เดือน'), P('1Y', '1 ปี'), P('3Y', '3 ปี (ต่อปี)'), P('5Y', '5 ปี (ต่อปี)'), P('10Y', '10 ปี (ต่อปี)'), P('SI', 'ตั้งแต่จัดตั้ง (ต่อปี)')]],
     ['ความเสี่ยงในอดีต', '', [
       ['ความผันผวน 1 ปี (ต่ำดีกว่า)', (f) => perfVal(f, 'vol', '1Y'), 'min', (v) => v.toFixed(2) + '%'],
       ['ขาดทุนสูงสุด (Max Drawdown)', (f) => num(stt(f).maximum_drawdown), 'max', (v) => fmtP(v) + '%', true],
       ['ใช้เวลาฟื้นตัว', (f) => stt(f).recovering_period || null],
       ['Sharpe Ratio (สูงดีกว่า)', (f) => num(stt(f).sharpe_ratio), 'max', (v) => v.toFixed(2)],
       ['ป้องกันความเสี่ยงค่าเงิน', (f) => num(stt(f).fx_hedging), null, (v) => v.toFixed(2) + '%']]],
-    ['ค่าใช้จ่าย', '% ต่อปี · ยิ่งต่ำยิ่งดี', [
+    ['ค่าใช้จ่าย', '% ต่อปี', [
       ['ค่าธรรมเนียมการจัดการ', (f) => feeBy(f, /การจัดการ|management/i), 'min', (v) => +v.toFixed(4) + '%'],
       ['ค่าธรรมเนียมการขาย (Front-end)', (f) => feeBy(f, /การขายหน่วย|front/i), 'min', (v) => +v.toFixed(4) + '%'],
       ['ค่าธรรมเนียมรับซื้อคืน (Back-end)', (f) => feeBy(f, /รับซื้อคืน|back/i), 'min', (v) => +v.toFixed(4) + '%'],
@@ -1107,7 +1107,7 @@ function renderCompare() {
   const fs = CMP.map((c) => byCode.get(c)).filter(Boolean);
   const n = fs.length;
   if (n < 2) {
-    $('compareView').innerHTML = `${backLink}<div class="card" style="padding:28px;display:flex;flex-direction:column;gap:10px"><h1 style="font-size:26px">เลือกกองทุนอย่างน้อย 2 กองทุน</h1><p style="margin:0;color:var(--mute)">กลับไปหน้ารวมกองทุน แล้วติ๊กช่อง “เลือก” หน้ากองทุนที่สนใจ (สูงสุด 4 กองทุน)</p><a class="btn pri" href="#" style="align-self:flex-start">ไปเลือกกองทุน</a></div>`;
+    $('compareView').innerHTML = `${backLink}<div class="card" style="padding:28px;display:flex;flex-direction:column;gap:10px"><h1 style="font-size:26px">เลือกกองทุนอย่างน้อย 2 กองทุน</h1><p style="margin:0;color:var(--mute)">ติ๊กช่อง “เลือก” ในหน้าค้นหาได้สูงสุด 4 กองทุน</p><a class="btn pri" href="#" style="align-self:flex-start">ไปเลือกกองทุน</a></div>`;
     return;
   }
   const w = 75 / n;
@@ -1134,7 +1134,7 @@ function renderCompare() {
   const calls = Object.values(groupsM).filter((g) => g.length > 1).map((g) => {
     const nm = g[0].master || [...new Set(g.map((f) => String(topOf(f)?.asset_name || '').replace(/^[^:]*:\s*/, '').replace(/^[^A-Za-z0-9]+/, '').trim()))].join(' / ');
     const ters = g.map((f) => f.ter); const tt = ters.every((x) => x != null) ? ` · ค่าใช้จ่ายรวมต่อปี ${g.map((f, i) => esc(f.code) + ' ' + +ters[i].toFixed(3) + '%').join(', ')}` : '';
-    return `<div class="callout"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:3px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg><span>${g.map((f) => `<b>${esc(f.code)}</b>`).join(' และ ')} น่าจะลงทุนในกองทุนหลักเดียวกัน (${esc(nm)})${tt} · โปรดตรวจชื่อกองทุนหลักใน Factsheet อีกครั้ง</span></div>`;
+    return `<div class="callout"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:3px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg><span>${g.map((f) => `<b>${esc(f.code)}</b>`).join(' และ ')} อาจลงทุนในกองทุนหลักเดียวกัน คือ ${esc(nm)}${tt} ควรตรวจชื่อกองทุนหลักใน Factsheet</span></div>`;
   }).join('');
   const ys = [...new Set(fs.flatMap((f) => fact(f, 'performance').map((p) => periodKey(p.reference_period)).filter((p) => /^\d{4}$/.test(p))))].sort();
   const yv = ys.map((y) => [y, fs.map((f) => perfVal(f, 'fund', y))]).filter(([, v]) => v.some((x) => x != null));
@@ -1157,15 +1157,15 @@ function renderCompare() {
   $('compareView').innerHTML = `
     <a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปเลือกกองทุน</a>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
-      <div><h1>เปรียบเทียบ ${n} กองทุน</h1><p style="margin:6px 0 0;color:var(--mute)">${asofs.length ? 'ข้อมูล factsheet ณ ' + asofs.map(thd).join(' – ') + ' · ' : ''}<span style="color:var(--acc);font-weight:600">★ ดีสุด</span> = ดีที่สุดในกองทุนที่เทียบ</p></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${n < 4 ? `<a class="btn" href="#" style="border-style:dashed">＋ เพิ่มกองทุน (เหลืออีก ${4 - n})</a>` : ''}<button type="button" class="btn pri" id="cmpShare">แชร์ลิงก์การเปรียบเทียบนี้</button><button type="button" class="btn" id="cmpCopy" style="border-color:var(--line);color:var(--ink)">คัดลอกตารางไปวางใน Excel</button></div>
+      <div><h1>เปรียบเทียบ ${n} กองทุน</h1><p style="margin:6px 0 0;color:var(--mute)">${asofs.length ? 'ข้อมูล Factsheet ณ ' + asofs.map(thd).join(' – ') + '<br>' : ''}<span style="color:var(--acc);font-weight:600">★</span> คือค่าที่ดีที่สุดในกลุ่มที่เทียบ</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${n < 4 ? `<a class="btn" href="#" style="border-style:dashed">＋ เพิ่มกองทุน</a>` : ''}<button type="button" class="btn pri" id="cmpShare">แชร์ลิงก์การเปรียบเทียบนี้</button><button type="button" class="btn" id="cmpCopy" style="border-color:var(--line);color:var(--ink)">คัดลอกตาราง</button></div>
     </div>
     <div style="overflow-x:auto"><div style="display:grid;grid-template-columns:25% repeat(${n},minmax(0,1fr));gap:14px;min-width:760px">
-      <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:8px 4px;font-size:15px;color:var(--mute)">${summary.length ? `<b style="color:var(--ink);font-size:16px">สรุปสั้นๆ</b>${summary.map((x) => `<span>${x}</span>`).join('')}` : ''}</div>
+      <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:8px 4px;font-size:15px;color:var(--mute)">${summary.length ? `<b style="color:var(--ink);font-size:16px">สรุป</b>${summary.map((x) => `<span>${x}</span>`).join('')}` : ''}</div>
       ${cards}
     </div></div>
     ${calls}${cmpNavSection(fs)}${tbl}${years}
-    <p class="note">ข้อมูลจาก SEC Open API (api.sec.or.th) เพื่อประกอบการพิจารณา ไม่ใช่คำแนะนำการลงทุน · ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต</p>`;
+    <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต</p>`;
   $('cmpShare').onclick = async () => {
     const url = location.href.split('#')[0] + '#compare=' + encodeURIComponent(fs.map((x) => x.code).join(','));
     const b = $('cmpShare');
@@ -1178,7 +1178,7 @@ function renderCompare() {
   $('cmpCopy').onclick = async () => {
     const lines = [['หัวข้อ', ...fs.map((f) => f.code)].join('\t'), ...sections.flatMap(([t, , rows]) => [t, ...rows.map(([lab, get, , fmt]) => [lab, ...fs.map((f) => { const v = get(f); return v == null ? '' : typeof v === 'number' && fmt ? fmt(v) : v; })].join('\t'))])];
     try { await navigator.clipboard.writeText(lines.join('\n')); $('cmpCopy').textContent = 'คัดลอกแล้ว ✓'; } catch { $('cmpCopy').textContent = 'คัดลอกไม่ได้ในเบราว์เซอร์นี้'; }
-    setTimeout(() => { const b = $('cmpCopy'); if (b) b.textContent = 'คัดลอกตารางไปวางใน Excel'; }, 2500);
+    setTimeout(() => { const b = $('cmpCopy'); if (b) b.textContent = 'คัดลอกตาราง'; }, 2500);
   };
 }
 
@@ -1299,7 +1299,7 @@ function drawChart(el) {
   };
   if (ser.length === 1) {
     const { ret, ann } = stat(ser[0]);
-    sum.innerHTML = `<div class="pr"><span class="pr-l">${dd ? 'ลดลงลึกสุดจากจุดสูงสุด' : 'ผลตอบแทน'} ${esc(rlab)}</span><b class="pr-v ${ret >= 0 ? 'up' : 'down'}">${signed(ret)}</b><span class="pr-s">${dr}${ann ? ' · เฉลี่ย ' + ann : ''} · คำนวณจาก NAV ถึงวันล่าสุด</span></div>`;
+    sum.innerHTML = `<div class="pr"><span class="pr-l">${dd ? 'ลดลงลึกสุดจากจุดสูงสุด' : 'ผลตอบแทน'} ${esc(rlab)}</span><b class="pr-v ${ret >= 0 ? 'up' : 'down'}">${signed(ret)}</b><span class="pr-s">${dr}${ann ? ', เฉลี่ย ' + ann : ''}</span></div>`;
     return;
   }
   sum.innerHTML = `<div class="pr-h">${dd ? 'ลดลงลึกสุดจากจุดสูงสุด' : 'ผลตอบแทน'} ${esc(rlab)} <span>· ${dr}</span></div><div class="pr-g">` + ser.map((s) => {
@@ -1319,14 +1319,14 @@ document.addEventListener('click', (e) => {
 });
 function navPanel(f) {
   const s = navSeries(f);
-  if (!s) return window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">${f.ipo ? 'กองนี้อยู่ระหว่างเสนอขายครั้งแรก (IPO) จึงยังไม่มี NAV' : f._mixed ? 'ข้อมูล NAV ที่ได้รับมาปนกันหลายชนิดหน่วย จึงยังไม่แสดงกราฟ ระบบจะดึงใหม่ในรอบอัปเดตถัดไป' : 'ก.ล.ต. ยังไม่มีข้อมูล NAV ของชนิดหน่วยนี้ เช่น เพิ่งเปิดขาย หรือเป็นชนิดหน่วยที่ยังไม่มีผู้ถือ'}</p></section>` : `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">กำลังโหลดกราฟ…</p></section>`;
+  if (!s) return window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">${f.ipo ? 'กองนี้อยู่ระหว่างเสนอขายครั้งแรก (IPO) จึงยังไม่มี NAV' : f._mixed ? 'ข้อมูล NAV ของกองนี้ยังไม่ครบถ้วน จะแสดงกราฟหลังอัปเดตรอบถัดไป' : 'ยังไม่มีข้อมูล NAV ของชนิดหน่วยนี้'}</p></section>` : `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">กำลังโหลดกราฟ…</p></section>`;
   const lastT = s.t[s.t.length - 1], lastV = s.v[s.v.length - 1], prevV = s.v[s.v.length - 2];
   const chg = prevV ? (lastV / prevV - 1) * 100 : null;
   return `<section class="card panel"><div style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end"><h2>NAV ย้อนหลัง <span style="font-weight:400;font-size:15px;color:var(--faint)">· บาท/หน่วย</span></h2>
     <div style="text-align:right"><div style="font-size:13px;color:var(--mute)">NAV ล่าสุด ณ <b style="color:var(--ink)">${dayStr(lastT, { day: 'numeric', month: 'long', year: 'numeric' })}</b></div><div style="font-size:24px;font-weight:700;line-height:1.3">${lastV.toFixed(4)} <span style="font-size:15px;font-weight:600" class="${chg == null ? '' : chg >= 0 ? 'up' : 'down'}">${chg == null ? '' : signed(chg)}</span></div></div></div>
     ${chartBlock('nav', [{ name: f.code, color: 'var(--acc)', ...s }], 'nav')}
     ${DCA_ON ? `<a class="mlink" style="align-self:flex-start" href="#dca=${encodeURIComponent(f.code)}">จำลองลงทุนทุกเดือน (DCA) กองนี้ →</a>` : ''}
-    <p class="note">เปลี่ยนแปลงเทียบวันทำการก่อนหน้า · ข้อมูลเก่ากว่า 13 เดือนแสดงสัปดาห์ละจุด · ผลตอบแทนจาก NAV ไม่รวมปันผลที่จ่ายออกไป</p></section>`;
+    <p class="note">ผลตอบแทนคำนวณจาก NAV ไม่รวมเงินปันผลที่จ่ายออก ข้อมูลก่อน 13 เดือนล่าสุดแสดงสัปดาห์ละจุด</p></section>`;
 }
 function divPanel(f) {
   const h = histOf(f), dv = h?.dv || [];
@@ -1738,7 +1738,7 @@ function setData(d) {
   const when = META.generated_at ? new Date(META.generated_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   if (META.generated_at) {
     const age = (Date.now() - new Date(META.generated_at).getTime()) / 864e5;
-    if (age > 2) { $('stale').hidden = false; $('stale').innerHTML = `<div class="wrap">⚠️ ข้อมูลอัปเดตล่าสุดเมื่อ <b>${when}</b> (${Math.floor(age)} วันก่อน) ตัวเลข NAV และผลตอบแทนอาจยังไม่ใช่ล่าสุด</div>`; }
+    if (age > 2) { $('stale').hidden = false; $('stale').innerHTML = `<div class="wrap">ข้อมูลอัปเดตล่าสุด <b>${when}</b> ตัวเลข NAV และผลตอบแทนอาจยังไม่เป็นปัจจุบัน</div>`; }
   }
   $('status').textContent = `${funds.length.toLocaleString('th-TH')} กองทุน · ข้อมูลจาก ก.ล.ต.${when ? ' อัปเดต ' + when : ''}`;
   $('loadBox').hidden = true; $('ui').hidden = false;
@@ -1752,7 +1752,7 @@ function setData(d) {
   $('type').innerHTML = opts(TYPE_ORDER.filter((k) => tc[k]).map((k) => [k, `${TYPE_LABEL[k]} (${tc[k]})`]), 'ทุกประเภท');
   $('tax').innerHTML = opts([...['SSF', 'RMF', 'ThaiESG', 'ThaiESGX', 'LTF'].filter((k) => xc[k]).map((k) => [k, `${k} (${xc[k]})`]), ['-', 'กองทั่วไป (ไม่ลดหย่อน)']], 'ทั้งหมด');
   const rs = [...new Set(funds.map((f) => f.risk).filter((x) => x != null))].sort((a, b) => a - b);
-  $('risk').innerHTML = '<option value="">ทุกระดับ (1–8)</option>' + rs.map((x) => `<option value="${x}">ระดับ ${x}</option>`).join('');
+  $('risk').innerHTML = '<option value="">ทุกระดับ</option>' + rs.map((x) => `<option value="${x}">ระดับ ${x}</option>`).join('');
   const ni = funds.filter((f) => f.inst).length;
   $('instWrap').hidden = !ni; $('instN').textContent = ni ? `(${ni.toLocaleString('th-TH')})` : '';
   const nn = funds.filter((f) => f.nofs).length;
@@ -1802,7 +1802,7 @@ $('copyBtn').addEventListener('click', async () => {
   const tsv = tableRows().map((r) => r.map((c) => String(c).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
   try { await navigator.clipboard.writeText(tsv); $('copyBtn').textContent = 'คัดลอกแล้ว ✓ วางใน Excel ได้เลย'; }
   catch { $('copyBtn').textContent = 'คัดลอกไม่ได้ในเบราว์เซอร์นี้'; }
-  setTimeout(() => ($('copyBtn').textContent = 'คัดลอกตารางไปวางใน Excel'), 2500);
+  setTimeout(() => ($('copyBtn').textContent = 'คัดลอกตาราง'), 2500);
 });
 if (location.protocol === 'file:' || location.hostname === 'localhost') {
   $('csvBtn').hidden = false;
