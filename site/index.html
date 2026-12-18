@@ -95,6 +95,7 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .pickl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);max-height:min(400px,60vh);overflow:auto;margin:0;padding:6px;list-style:none}
 .pickl li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}
 .pickl li:hover{background:var(--accSoft)}.pickl b{font-size:15px}.pickl small{display:block;font-size:13px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pickl .rt{font-size:13px;white-space:nowrap}
+.newver{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--acc);color:#fff;font-weight:600;padding:12px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .sb{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--accSoft)}
 .sb-c{position:relative}
 .sb-more{display:inline-block}
@@ -315,7 +316,7 @@ window.__HIST = {};
 window.FUND_HISTORY = (b, d) => { window.__HIST[b] = d; (window.__HIST_WAIT?.[b] || []).forEach((fn) => fn()); };
 window.FUND_DETAIL = (amc, d) => { window.__DETAIL[amc] = d; (window.__DETAIL_WAIT?.[amc] || []).forEach((fn) => fn()); };
 </script>
-<script src="data/fund_index.js" onerror="void 0"></script>
+<script>window.BUILD = '__BUILD__'; document.write('<script src="data/fund_index.js?v=' + (window.BUILD.startsWith('__') ? '' : window.BUILD) + '" onerror="void 0"><\/script>');</script>
 <script>
 {
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -366,7 +367,7 @@ function loadAmc(amc) {
     const first = !w[amc]; (w[amc] = w[amc] || []).push(() => res(window.__DETAIL[amc]));
     if (!first) return;
     const s = document.createElement('script');
-    s.src = 'data/detail/' + safeId(amc) + '.js';
+    s.src = 'data/detail/' + safeId(amc) + '.js' + (window.BUILD.startsWith('__') ? '' : '?v=' + window.BUILD);
     s.onerror = () => { window.__DETAIL[amc] = {}; w[amc].forEach((fn) => fn()); w[amc] = null; };
     document.head.appendChild(s);
   });
@@ -1173,7 +1174,7 @@ function loadHist(b) {
     const first = !w[b]; (w[b] = w[b] || []).push(() => res(window.__HIST[b]));
     if (!first) return;
     const s = document.createElement('script');
-    s.src = 'data/history/' + b + '.js';
+    s.src = 'data/history/' + b + '.js' + (window.BUILD.startsWith('__') ? '' : '?v=' + window.BUILD);
     s.onerror = () => { window.__HIST[b] = {}; w[b].forEach((fn) => fn()); w[b] = null; };
     document.head.appendChild(s);
   });
@@ -1686,6 +1687,22 @@ async function route() {
     await Promise.all(need.map(loadHist)); if (seq === routeSeq) { renderCompare(); mountCharts(); }
   } else { renderList(); scrollTo(0, lastScroll); }
 }
+
+
+/* ---------- อัปเดตตัวเองเมื่อมีเวอร์ชันใหม่ (สำคัญกับไอคอนบนหน้าจอโฮมของมือถือ ที่มักจำหน้าเก่าไว้) ---------- */
+async function checkNewVersion() {
+  if (!window.BUILD || window.BUILD.startsWith('__') || location.protocol === 'file:') return;
+  try {
+    const v = (await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''))).trim();
+    if (v && v !== window.BUILD) {
+      const n = document.createElement('div'); n.className = 'newver'; n.textContent = 'มีข้อมูล/เวอร์ชันใหม่ กำลังโหลด…'; document.body.appendChild(n);
+      setTimeout(() => location.reload(), 600);
+    }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkNewVersion(); });
+addEventListener('pageshow', checkNewVersion);
+setTimeout(checkNewVersion, 2500);
 
 /* ---------- data ---------- */
 function setData(d) {

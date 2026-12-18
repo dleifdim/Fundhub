@@ -80,6 +80,11 @@ jobs:
         with:
           name: site
           path: site
+      - name: ใส่หมายเลขเวอร์ชัน (ให้หน้าเว็บรู้ว่ามีของใหม่)
+        run: |
+          V="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          sed -i "s/__BUILD__/$V/" site/index.html
+          echo "$V" > site/version.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
