@@ -1015,7 +1015,7 @@ function renderDetail(f) {
     </div>
     <div class="kpis">
       ${kpi('ระดับความเสี่ยง', r == null ? '–' : `<span style="color:${rcol}">${r}</span> <span style="font-size:17px;font-weight:500;color:var(--faint)">จาก 8</span>`, esc(fact(f, 'risk')[0]?.risk_spectrum_desc || ''), `<div class="rbar">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<i style="${r && n <= r ? 'background:' + rcol : ''}"></i>`).join('')}</div>`)}
-      ${kpi('ผลตอบแทน 1 ปี', y == null ? '<span style="font-size:20px">ยังไม่ครบปี</span>' : `<span class="${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`, [bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY)].filter(Boolean).join(' · '))}
+      ${kpi(`ผลตอบแทน 1 ปี <span style="font-size:13px;font-weight:400;color:var(--faint)">(ตาม Factsheet${detOf(f)?.perf_date ? ' ณ ' + new Date(detOf(f).perf_date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ' ของ บลจ.'})</span>`, y == null ? '<span style="font-size:20px">ยังไม่ครบปี</span>' : `<span class="${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`, [bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY)].filter(Boolean).join(' · '))}
       ${kpi('ค่าใช้จ่ายรวมต่อปี', t == null ? '–' : +t.toFixed(3) + '%', tr && num(tr.rate) != null ? 'เพดานตามโครงการ ' + +num(tr.rate).toFixed(2) + '%' : '')}
       ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + num(m.minimum_sub_ipo).toLocaleString('th-TH') + ' บาท', sub?.period && esc(sub.period)].filter(Boolean).join(' · '))}
     </div>
@@ -1281,7 +1281,7 @@ function drawChart(el) {
   };
   if (ser.length === 1) {
     const { ret, ann } = stat(ser[0]);
-    sum.innerHTML = `<div class="pr"><span class="pr-l">${dd ? 'ลดลงลึกสุดจากจุดสูงสุด' : 'ผลตอบแทน'} ${esc(rlab)}</span><b class="pr-v ${ret >= 0 ? 'up' : 'down'}">${signed(ret)}</b><span class="pr-s">${dr}${ann ? ' · เฉลี่ย ' + ann : ''}</span></div>`;
+    sum.innerHTML = `<div class="pr"><span class="pr-l">${dd ? 'ลดลงลึกสุดจากจุดสูงสุด' : 'ผลตอบแทน'} ${esc(rlab)}</span><b class="pr-v ${ret >= 0 ? 'up' : 'down'}">${signed(ret)}</b><span class="pr-s">${dr}${ann ? ' · เฉลี่ย ' + ann : ''} · คำนวณจาก NAV ถึงวันล่าสุด</span></div>`;
     return;
   }
   sum.innerHTML = `<div class="pr-h">${dd ? 'ลดลงลึกสุดจากจุดสูงสุด' : 'ผลตอบแทน'} ${esc(rlab)} <span>· ${dr}</span></div><div class="pr-g">` + ser.map((s) => {

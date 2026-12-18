@@ -492,6 +492,11 @@ def build(amcs, profiles, specs, fact, out):
                       1 if prof.get("fund_status") == "IPO" else 0, inst, term, nofs, master, master_key(master), hedge, style, 0, prof.get("fund_class_isin_code") or "", (master_isin.get(pid) or {}).get("isin", "")])
         targets.append((code, pid, cls, not (inst or nofs)))
         perf = []
+        perf_date = ""
+        for r in fs["performance"]:
+            d = str(r.get("end_date") or r.get("as_of_date") or r.get("asof_date") or "")[:10]
+            if d > perf_date:
+                perf_date = d
         for r in fs.pop("performance"):
             t = r.get("performance_type_desc") or ""
             if t not in pt_idx:
@@ -502,7 +507,7 @@ def build(amcs, profiles, specs, fact, out):
             "p": pid, "c": "" if is_generic(cls) else cls, "en": prof.get("proj_name_en") or "", "abbr": prof.get("proj_abbr_name") or "",
             "policy": prof.get("policy_desc") or "", "style": prof.get("management_style") or "",
             "init": prof.get("init_date") or "", "status": prof.get("fund_status") or "",
-            "master": master, "hedge": prof.get("exchange_rate_protection_policy") or "", "fee_notes": notes, "isin": prof.get("fund_class_isin_code") or "", "m_isin": master_isin.get(pid) or None,
+            "master": master, "perf_date": perf_date, "hedge": prof.get("exchange_rate_protection_policy") or "", "fee_notes": notes, "isin": prof.get("fund_class_isin_code") or "", "m_isin": master_isin.get(pid) or None,
             "style_th": STYLE.get(prof.get("management_style") or "", ""), "regis": prof.get("regis_date") or "",
             "term_len": " ".join(f"{v} {u}" for v, u in ((prof.get("proj_term_year"), "ปี"), (prof.get("proj_term_month"), "เดือน"), (prof.get("proj_term_day"), "วัน")) if v) if term else "",
             "retail": rt, "country": str(prof.get("invest_country_flag") or ""),
