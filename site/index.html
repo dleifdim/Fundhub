@@ -72,8 +72,10 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .sorth span{font-size:11px;color:var(--faint)}.sorth.on{color:var(--acc)}.sorth.on span{color:var(--acc);font-size:12px}
 .sorth:hover{color:var(--acc)}.sorth:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .fc b{display:block;font-size:17px}.fl{color:var(--acc);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.fl:hover{text-decoration-thickness:2px}.fl:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:4px}.fc span{display:block;font-size:15px;font-weight:400;color:var(--ink2)}.fc small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
-.mlinks{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:8px}
-.mlink{flex:none;box-sizing:border-box;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;white-space:nowrap;min-height:32px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.kv:has(.mlinks){flex-wrap:wrap;row-gap:10px}.kv:has(.mlinks)>span:first-child{flex:1 1 0;min-width:0}
+.kv:has(.mlinks)>span:nth-child(2){font-weight:600;text-align:right;flex:0 0 auto;max-width:55%}
+.kv>.mlinks{flex:1 0 100%;max-width:none!important;display:grid!important;grid-template-columns:1fr 1fr;gap:8px;text-align:center!important}
+.mlink{box-sizing:border-box;justify-content:center;font-size:13px;font-weight:600;color:var(--acc);text-decoration:none;white-space:nowrap;min-height:32px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 .mlink:hover{border-color:var(--acc)}.mlink:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .stale{background:light-dark(#FEF3C7,#3A2A0C);color:light-dark(#78350F,#FDE68A);font-size:15px;padding:10px 0;border-bottom:1px solid light-dark(#FDE68A,#5A4310)}
 .fc-row{display:flex;flex-wrap:wrap;gap:10px 16px}
@@ -775,7 +777,7 @@ function masterLinks(name, isin) {
   const nm = String(name).replace(/^(ชื่อกองทุนหลัก\s*:\s*|กองทุน\s*)/, '').trim();
   const ms = `https://www.morningstar.com/search?query=${encodeURIComponent(isin || nm)}`;
   const gg = `https://www.google.com/search?q=${encodeURIComponent(nm + ' factsheet')}`;
-  return `${esc(name)}<span class="mlinks"><a class="mlink" title="ดูข้อมูลกองทุนหลักบน Morningstar" href="${ms}" target="_blank" rel="noopener">Morningstar ↗</a><a class="mlink" href="${gg}" target="_blank" rel="noopener">ค้นหา Factsheet ↗</a></span>`;
+  return `${esc(name)}</span><span class="mlinks"><a class="mlink" title="ดูข้อมูลกองทุนหลักบน Morningstar" href="${ms}" target="_blank" rel="noopener">Morningstar ↗</a><a class="mlink" href="${gg}" target="_blank" rel="noopener">ค้นหา Factsheet ↗</a></span>`;
 }
 /* ---------- จำลองลงทุนทุกเดือน (DCA) ด้วย NAV จริง ---------- */
 let DC = { amt: 5000, per: '3', day: 1 };
