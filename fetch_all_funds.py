@@ -594,6 +594,13 @@ def fetch_nav(api, cache, targets, years):
     for _c, _p, _cl, _v in targets:
         n_cls[_p] += 1
     lock, fails, nfail = threading.Lock(), [], [0]
+    nav_keys = []
+    aum_file = os.path.join(root, "_aum.json")
+    try:
+        with open(aum_file, encoding="utf-8") as fh:
+            aums = json.load(fh)
+    except Exception:
+        aums = {}
     log(f"• ดึง NAV ย้อนหลัง {years} ปี ของ {len(jobs):,} ชนิดหน่วย (ครั้งแรกนาน ครั้งต่อไปดึงเฉพาะวันใหม่)")
     # ครั้งเดียว: ลบไฟล์ NAV ที่อาจรวมหลายชนิดหน่วยปนกัน (กองชนิดเดียว "main" หรือกองที่ต้องขอทั้งโครงการ) แล้วดึงใหม่
     marker = os.path.join(root, "_v3_clean.done")
@@ -639,6 +646,7 @@ def fetch_nav(api, cache, targets, years):
     def one(job):
         code, pid, cls = job
         f = os.path.join(root, safe(pid) + "__" + safe(cls or "main") + ".json")
+        fid = os.path.basename(f)
         old = []
         if os.path.exists(f):
             with open(f, encoding="utf-8") as fh:
@@ -652,6 +660,7 @@ def fetch_nav(api, cache, targets, years):
         def pull(since, use_cls):
             """ดึงตั้งแต่ since แยกแถวตามชนิดหน่วยเสมอ แล้วเลือกเฉพาะชนิดหน่วยนี้ (ไม่รวมหลายชนิดหน่วยเป็นเส้นเดียว)"""
             per = defaultdict(dict)
+            aum = {}
             for _ in range(20):
                 params = {"proj_id": pid, "start_nav_date": since, "end_nav_date": today.isoformat()}
                 if use_cls:
@@ -661,6 +670,11 @@ def fetch_nav(api, cache, targets, years):
                     rc = norm_cls(r.get("fund_class_name") or r.get("class_abbr_name") or "")
                     v = num(r.get("last_val"))
                     d = str(r.get("nav_date") or "")[:10]
+                    if not nav_keys:
+                        nav_keys.append(sorted(r.keys()))
+                    na = num(r.get("net_asset") or r.get("net_asset_value") or r.get("total_net_asset"))
+                    if na and d and d >= aum.get(rc, ("", 0))[0]:
+                        aum[rc] = (d, na)
                     if v and d and d not in per[rc]:
                         per[rc][d] = v
                         got += 1
@@ -696,6 +710,9 @@ def fetch_nav(api, cache, targets, years):
             if pick is None:
                 return False   # มีหลายชนิดหน่วยและเลือกไม่ได้: ไม่เดา
             rows.update(per[pick])
+            if pick in aum:
+                with lock:
+                    aums[fid] = [aum[pick][0], aum[pick][1]]
             return True
 
         seen_cls = set()
@@ -728,6 +745,11 @@ def fetch_nav(api, cache, targets, years):
             if done % 200 == 0 or done == len(jobs):
                 eta = (time.time() - t0) / done * (len(jobs) - done)
                 log(f"    NAV: {done:,}/{len(jobs):,} · เหลืออีกราว {eta / 60:.0f} นาที")
+    with open(aum_file, "w", encoding="utf-8") as fh:
+        json.dump(aums, fh)
+    if nav_keys:
+        log("  ช่องข้อมูลใน NAV รายวัน:", ", ".join(nav_keys[0]))
+    log(f"  ✓ มูลค่าทรัพย์สินสุทธิ (AUM) {len(aums):,} ชนิดหน่วย")
     if nfail[0]:
         log(f"  ! ไม่พบ NAV จาก ก.ล.ต. {nfail[0]:,} ชนิดหน่วย ตัวอย่าง:")
         for x in fails:
@@ -830,6 +852,11 @@ def write_history(cache, divs):
         n_cls[pid_] += 1
     pos = {row[0]: i for i, row in enumerate(index)}
     nav_col = BUILT["meta"]["cols"].index("nav")
+    try:
+        with open(os.path.join(root, "_aum.json"), encoding="utf-8") as fh:
+            aums = json.load(fh)
+    except Exception:
+        aums = {}
     for code, pid, cls, vis in targets:
         rec = {}
         f = os.path.join(root, safe(pid) + "__" + safe(cls or "main") + ".json")
@@ -845,6 +872,9 @@ def write_history(cache, divs):
                     prev = o
                 rec["n"] = [date.fromisoformat(ser[0][0]).isoformat(), deltas, [round(v, 4) for _, v in ser]]
                 index[pos[code]][nav_col] = 1
+            a = aums.get(os.path.basename(f))
+            if a and a[1]:
+                rec["a"] = [a[0], round(a[1])]
         dv = by_proj.get(pid, [])
         if dv:
             mine = [r for r in dv if str(r.get("class_abbr_name") or "").strip().upper() in (code.upper(), (cls or "").upper())]

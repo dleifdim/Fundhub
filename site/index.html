@@ -96,6 +96,7 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .pickl li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}
 .pickl li:hover{background:var(--accSoft)}.pickl b{font-size:15px}.pickl small{display:block;font-size:13px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pickl .rt{font-size:13px;white-space:nowrap}
 .newver{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;background:var(--acc);color:#fff;font-weight:600;padding:12px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.aum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:6px}.aum-k{font-size:14px;color:var(--mute)}.aum b{font-size:18px}.aum-s{font-size:13px;color:var(--faint)}
 .sb{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;background:var(--accSoft)}
 .sb-c{position:relative}
 .sb-more{display:inline-block}
@@ -972,6 +973,22 @@ function rerenderFee(k) {
   else if (/^#compare/.test(location.hash)) p.outerHTML = cmpFeePanel(CMP.map((c) => byCode.get(c)).filter(Boolean));
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-fc]')) e.target.blur(); });
+function fmtAum(v) {
+  if (v >= 1e6) return (v / 1e6).toLocaleString('th-TH', { maximumFractionDigits: v >= 1e8 ? 0 : 1 }) + ' ล้านบาท';
+  return Math.round(v).toLocaleString('th-TH') + ' บาท';
+}
+function aumLine(f) {
+  const a = window.__HIST[bucketOf(f)]?.[f.code]?.a; if (!a) return '';
+  // รวมทุกชนิดหน่วยในโครงการเดียวกัน = ขนาดกองทั้งกอง
+  const sib = funds.filter((x) => x.proj === f.proj);
+  let tot = 0, all = true; const vals = [];
+  sib.forEach((x) => { const h = window.__HIST[bucketOf(x)]?.[x.code]?.a; if (h) { tot += h[1]; vals.push(h[1]); } else all = false; });
+  // ถ้าทุกชนิดหน่วยมีค่าเท่ากัน แปลว่า ก.ล.ต. ให้ขนาดของทั้งกองมาซ้ำกัน: ไม่ต้องรวม
+  if (vals.length > 1 && Math.max(...vals) / Math.min(...vals) < 1.001) tot = a[1];
+  const d = new Date(a[0] + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  const proj = sib.length > 1 && tot > a[1] * 1.001;
+  return `<div class="aum"><span class="aum-k">ขนาดกองทุน (AUM)</span><b>${fmtAum(proj ? tot : a[1])}</b><span class="aum-s">${proj ? `ทั้งกอง ${sib.length} ชนิดหน่วย${all ? '' : ' (เท่าที่มีข้อมูล)'} · ชนิดหน่วยนี้ ${fmtAum(a[1])} · ` : ''}ณ ${d}</span></div>`;
+}
 function aboutPanel(f) {
   const d = detOf(f); if (!d) return '';
   const isin = f.isin || d.isin;
@@ -1006,6 +1023,7 @@ function renderDetail(f) {
         <h1 style="font-size:clamp(28px,4vw,36px);display:flex;align-items:center;gap:6px">${starBtn(f.code)}${esc(f.code)}</h1>
         ${f.name ? `<p style="margin:0;font-size:18px;color:var(--ink2)">${esc(f.name)}</p>` : ''}
         <p class="note">${[f.en && esc(f.en), asofTh && 'ข้อมูล factsheet ณ ' + asofTh].filter(Boolean).join(' · ')}</p>
+        ${aumLine(f)}
         ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดไม่ได้ — ไฟล์ในโฟลเดอร์ data อาจเป็นรุ่นเก่า ให้รัน rebuild_only.bat หรือ run_windows.bat ใหม่ (ถ้าเลือกไฟล์จากเครื่อง ให้เลือกทั้งโฟลเดอร์ data)'}</p>` : ''}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px">
