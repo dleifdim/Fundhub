@@ -231,8 +231,8 @@ body.has-tray{padding-bottom:96px}
 
 <main class="wrap" id="listView">
   <div>
-    <h1>ค้นหากองทุนรวมไทย</h1>
-    <p class="lead" id="lead">ทุกกองที่ยังเปิดอยู่ในระบบ ก.ล.ต. · แบ่งตามประเภทกองทุน (เลือกประเภทแล้วจะแบ่งตาม บลจ. · เลือกธีมแล้วจะแบ่งตามภูมิภาค) · กด<b style="color:var(--acc)">ชื่อกองทุน</b>เพื่ออ่านข้อมูลย่อ หรือ <b style="color:var(--acc)">Factsheet</b> เพื่อเปิด PDF · ติ๊ก <b style="color:var(--acc)">เลือก</b> เพื่อเปรียบเทียบสูงสุด 4 กองทุน</p>
+    <h1>ค้นหากองทุน</h1>
+    <p class="lead" id="lead">กองทุนรวมทุกกองที่เปิดขายในไทย จากข้อมูล ก.ล.ต.</p>
   </div>
 
   <div class="card" id="loadBox" hidden>
@@ -1498,7 +1498,7 @@ function txFamily() {
   <p class="note">บุตรต้องอายุไม่เกิน 20 ปี หรือ 20–25 ปีที่ยังเรียนอยู่ · บิดามารดาลดหย่อนคนละ 30,000 ต้องอายุ 60 ปีขึ้นไปและมีเงินได้ไม่เกิน 30,000 ต่อปี (บิดามารดาคู่สมรสใช้ได้เมื่อคู่สมรสไม่มีเงินได้)</p>`;
 }
 function renderTax() {
-  $('taxView').innerHTML = `<div><h1>วางแผนลดหย่อนภาษีด้วยกองทุน</h1><p class="lead">กรอกรายได้และสิทธิลดหย่อนแต่ละหมวด ระบบจะคิดเพดานแต่ละรายการให้ แล้วบอกว่าซื้อ RMF / ThaiESG / ThaiESGX ได้อีกเท่าไหร่ และประหยัดภาษีได้ราวเท่าไหร่ (ปีภาษี 2569 ยื่นต้นปี 2570)</p></div>
+  $('taxView').innerHTML = `<div><h1>วางแผนลดหย่อนภาษี</h1><p class="lead">คำนวณวงเงิน RMF, ThaiESG และ ThaiESGX ที่ยังซื้อได้ พร้อมภาษีที่ประหยัดได้ ปีภาษี 2569</p></div>
     <section class="card panel"><h2>ข้อมูลของคุณ</h2>
       ${TX_SECTIONS.map(([title, f], i) => `<details class="txsec"${i < 2 ? ' open' : ''}><summary>${title}<span class="note" data-txsum="${i}"></span></summary>
         ${f === 'family' ? txFamily() : `<div class="tx">${f.map((x) => txField(...x)).join('')}</div>`}</details>`).join('')}
