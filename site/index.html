@@ -259,12 +259,14 @@ body.has-tray{padding-bottom:96px}
 .xs-rq{background:#E7EEE9;color:#1F4A2D;font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:6px}
 .xs-risk .xs-rq+span{flex-basis:100%}
 .ab{gap:4px}.ab-i{padding:10px 0;border-bottom:1px solid var(--soft)}.ab-i:last-child{border-bottom:none}.ab-i b{font-size:16px;color:var(--ink)}.ab-i p{margin:4px 0 0;color:var(--ink2);font-size:15px;line-height:1.7}
+.tnote{margin:6px 0 0;padding-left:20px}.tnote li{margin:3px 0}
+@media (max-width:600px){header .wrap{gap:8px 12px;padding-block:10px}.nav{flex-wrap:nowrap;width:100%;gap:2px;overflow-x:auto}.nav a{min-height:36px;padding:0 10px;font-size:14px;white-space:nowrap}.nav .nl{display:none}.logo small{display:none}#status{font-size:12.5px}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="#"><img class="logo-i" src="icons/logo-128.png" width="40" height="40" alt=""><span><b>Fund Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
-  <nav class="nav" aria-label="เมนู"><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax">วางแผนลดหย่อนภาษี</a><a href="#dca" id="navDca" hidden>จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
+  <nav class="nav" aria-label="เมนู"><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca" hidden>จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
   <div id="jump" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" id="jumpQ" placeholder="ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN" aria-label="ค้นหากองทุนอื่นเพื่อดูสรุป" role="combobox" aria-expanded="false" aria-controls="jumpList" aria-autocomplete="list" autocomplete="off">
     <ul id="jumpList" role="listbox" hidden></ul></div>
@@ -1671,7 +1673,7 @@ function taxFundList(tags, id) {
       <td class="r">${pct(f.ter)}</td><td class="r">${pct(f.ytd, 1)}</td><td class="r">${pct(f.ret, 1)}</td><td>${f.risk == null ? '<span class="na">–</span>' : `<span class="risk ${riskCls(f.risk)}">ระดับ ${f.risk}</span>`}</td></tr>`).join('') || '<tr><td colspan="7" class="na">ไม่มีกองที่ตรงเงื่อนไข</td></tr>'}
     </tbody></table></div>
     ${all.length > 10 ? `<button type="button" class="bar" data-txall="${id}">${o.all ? 'ย่อกลับ ▲' : `ดูทั้งหมด ${all.length.toLocaleString('th-TH')} กองทุน ▼`}</button>` : ''}
-    <p class="note">${o.all ? `ทั้งหมด ${all.length.toLocaleString('th-TH')} กอง` : `${Math.min(10, all.length)} จาก ${all.length.toLocaleString('th-TH')} กอง`} เรียงตาม${lab} ${o.dir === 'asc' ? 'น้อย → มาก' : 'มาก → น้อย'} · กดหัวตารางเพื่อเรียงใหม่ · ไม่รวมกองมีกำหนดอายุ · ค่าใช้จ่ายต่ำหรือผลตอบแทนสูงในอดีตเป็นแค่ปัจจัยหนึ่ง ควรดูนโยบายและความเสี่ยงประกอบ</p>`;
+    <p class="note">${o.all ? `ทั้งหมด ${all.length.toLocaleString('th-TH')} กอง` : `${Math.min(10, all.length)} จาก ${all.length.toLocaleString('th-TH')} กอง`} ไม่รวมกองที่มีกำหนดอายุ กดหัวตารางเพื่อเรียงลำดับ ควรพิจารณานโยบายและความเสี่ยงประกอบ ไม่ใช่แค่ค่าใช้จ่ายหรือผลตอบแทนในอดีต</p>`;
 }
 const TX_SECTIONS = [
   ['1. รายได้ทั้งปี', [['sal', 'เงินเดือน (ต่อเดือน)'], ['bonus', 'โบนัสทั้งปี'], ['inc2', 'ค่าจ้างฟรีแลนซ์ / ค่านายหน้า 40(2)', 'รวมกับเงินเดือน หักค่าใช้จ่าย 50% ไม่เกิน 100,000'],
@@ -1712,7 +1714,7 @@ function renderTax() {
     <div id="taxOut" style="display:flex;flex-direction:column;gap:20px"></div>
     <section class="card panel"><h2>กองทุน ThaiESG / ThaiESGX</h2><div data-txlist="esg"></div></section>
     <section class="card panel"><h2>กองทุน RMF</h2><div data-txlist="rmf"></div></section>
-    <p class="note">เงื่อนไขหลักปี 2569: ThaiESG และ ThaiESGX (เงินใหม่) ใช้วงเงินร่วมกันไม่เกิน 30% ของเงินได้และไม่เกิน 300,000 บาท ถือ 5 ปีนับจากวันซื้อ · ThaiESGX ที่สับเปลี่ยนจาก LTF ทยอยใช้สิทธิปีละไม่เกิน 50,000 บาท (ปี 2569–2572) · RMF ไม่เกิน 30% ของเงินได้ และเมื่อรวมกองทุนสำรองเลี้ยงชีพ กบข. กอช. กองทุนครูเอกชน ประกันบำนาญ ไม่เกิน 500,000 บาท ถือไม่น้อยกว่า 5 ปีและขายได้เมื่ออายุ 55 ปี · SSF ที่ซื้อใหม่ตั้งแต่ปี 2568 ไม่ได้สิทธิลดหย่อนแล้ว · ผู้มีเงินได้นอกจากเงินเดือนตั้งแต่ 120,000 บาท ต้องเทียบภาษีขั้นต่ำ 0.5% ของเงินได้ส่วนนั้นด้วย (ถ้าไม่เกิน 5,000 บาทได้รับยกเว้น) · ตัวเลขทั้งหมดเป็นการประมาณ ไม่ใช่คำแนะนำด้านภาษีหรือการลงทุน โปรดตรวจเงื่อนไขกับกรมสรรพากรและ บลจ. ก่อนซื้อ</p>`;
+    <div class="note"><b>เงื่อนไขหลักปี 2569</b><ul class="tnote"><li>ThaiESG และ ThaiESGX (เงินใหม่) ใช้วงเงินร่วมกันไม่เกิน 30% ของเงินได้และไม่เกิน 300,000 บาท ถือ 5 ปีนับจากวันซื้อ</li><li>ThaiESGX ที่สับเปลี่ยนจาก LTF ทยอยใช้สิทธิปีละไม่เกิน 50,000 บาท (ปี 2569–2572)</li><li>RMF ไม่เกิน 30% ของเงินได้ และเมื่อรวมกองทุนสำรองเลี้ยงชีพ กบข. กอช. กองทุนครูเอกชน ประกันบำนาญ ไม่เกิน 500,000 บาท ถือไม่น้อยกว่า 5 ปีและขายได้เมื่ออายุ 55 ปี</li><li>SSF ที่ซื้อใหม่ตั้งแต่ปี 2568 ไม่ได้สิทธิลดหย่อนแล้ว</li><li>ผู้มีเงินได้นอกจากเงินเดือนตั้งแต่ 120,000 บาท ต้องเทียบภาษีขั้นต่ำ 0.5% ของเงินได้ส่วนนั้นด้วย (ถ้าไม่เกิน 5,000 บาทได้รับยกเว้น)</li><li>ตัวเลขทั้งหมดเป็นการประมาณ ไม่ใช่คำแนะนำด้านภาษีหรือการลงทุน โปรดตรวจเงื่อนไขกับกรมสรรพากรและ บลจ. ก่อนซื้อ</li></ul></div>`;
   renderTaxOut(); renderTaxLists();
 }
 function renderTaxOut() {
