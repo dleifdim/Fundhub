@@ -396,6 +396,14 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .fnb{padding:16px 20px;border-left:4px solid #C9A85C;display:flex;flex-direction:column;gap:6px}.fnb-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.fnb-h b{font-size:17px}.fnb-h small{color:var(--mute)}
 .fnb p{margin:0;line-height:1.65;font-size:15.5px}.fnb-l{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}.fnb-l a{font-weight:600}.fnb-n{color:var(--faint);font-size:12.5px}
 .nf-story{scroll-margin-top:170px;transition:box-shadow .3s}.nf-hit{box-shadow:0 0 0 3px #C9A85C,0 8px 24px rgba(169,138,69,.25)}
+.tk{display:flex;align-items:stretch;height:36px;border-top:1px solid rgba(201,168,92,.35);background:rgba(4,12,8,.55);font-size:13.5px;color:#E9E2CC;overflow:hidden}
+.tk[hidden]{display:none}.tk-lab{flex:none;display:flex;align-items:center;padding:0 14px;background:var(--goldGrad);color:#10261A;font-weight:700;text-decoration:none;letter-spacing:.02em}
+.tk-vp{flex:1;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.tk-run{display:flex;width:max-content;height:100%;animation:tkm var(--tkDur,60s) linear infinite}.tk:hover .tk-run{animation-play-state:paused}
+.tk-seg{display:flex;align-items:center}.tk-i{display:inline-flex;align-items:center;gap:7px;padding:0 18px;white-space:nowrap;border-right:1px solid rgba(201,168,92,.22);height:100%}
+.tk-i b{font-weight:600;color:#CFC6AA}.tk-i em{font-style:normal;font-weight:700;color:#fff}.tk-i i{font-style:normal;font-weight:700;font-size:12.5px}.tk-i i.up{color:#6EE7A0}.tk-i i.down{color:#FF8A80}.tk-i i.flat{color:#E5D39A}.tk-d{color:#C9A85C;font-weight:600}
+@keyframes tkm{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.tk-run{animation:none!important}.tk-vp{overflow-x:auto}}
 </style>
 </head>
 <body>
@@ -406,7 +414,7 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
     <input type="search" id="jumpQ" placeholder="ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN" aria-label="ค้นหากองทุนอื่นเพื่อดูสรุป" role="combobox" aria-expanded="false" aria-controls="jumpList" aria-autocomplete="list" autocomplete="off">
     <ul id="jumpList" role="listbox" hidden></ul></div>
   <span id="status">ยังไม่มีข้อมูลกองทุน</span>
-</div></header>
+</div><div id="ticker" class="tk" hidden aria-label="ตัวเลขตลาด"><a class="tk-lab" href="#news">ตลาด</a><div class="tk-vp"><div class="tk-run" id="tkRun"></div></div></div></header>
 <div id="stale" class="stale" role="status" hidden></div>
 
 <main class="wrap" id="listView">
@@ -1261,6 +1269,21 @@ async function fundNewsBox(f) {
     <p>${esc(why)}</p>${ids.length ? `<div class="fnb-l">ข่าวที่เกี่ยวข้อง: ${ids.filter((i) => NEWSF.stories[i]).map((i) => `<a href="#news-full" data-gostory="${i}">${esc(NEWSF.stories[i].t)} ›</a>`).join('')}</div>` : ''}
     <small class="fnb-n">สรุปโดย AI จากข่าวของวันนั้น เป็นมุมมองระยะสั้นต่อกลุ่มสินทรัพย์ ไม่ใช่การคาดการณ์หรือคำแนะนำซื้อขายกองนี้</small>`;
 }
+
+/* ---------- แถบตัวเลขตลาดวิ่ง (ticker) ---------- */
+(async () => {
+  try {
+    const n = NEWS || (NEWS = await (await fetch('news/latest.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json());
+    if (!n?.figs?.length) return;
+    const d = new Date(n.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+    const item = (x) => { const c = x[2].startsWith('+') && x[3] !== 0 ? 'up' : x[2].startsWith('−') && x[3] === -1 ? 'down' : 'flat';
+      return `<span class="tk-i"><b>${esc(x[0])}</b><em>${esc(x[1])}</em><i class="${c}">${c === 'up' ? '▲' : c === 'down' ? '▼' : '•'} ${esc(x[2])}</i></span>`; };
+    const one = `<span class="tk-i tk-d">ข้อมูล ${esc(d)}</span>` + n.figs.map(item).join('');
+    $('tkRun').innerHTML = `<div class="tk-seg">${one}</div><div class="tk-seg" aria-hidden="true">${one}</div>`;
+    const w = $('tkRun').firstElementChild.scrollWidth; $('tkRun').style.setProperty('--tkDur', Math.max(30, w / 60) + 's');
+    $('ticker').hidden = false;
+  } catch {}
+})();
 
 /* ---------- หน้าเกี่ยวกับข้อมูล ---------- */
 function renderAbout() {
