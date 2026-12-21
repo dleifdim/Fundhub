@@ -382,6 +382,17 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .xs-rn{background:var(--goldGrad)!important;color:#10261A!important}
 .xs-h{border-bottom-color:#C9A85C!important}
 .xs-aum{background:var(--lux)!important}
+.nf-rs{margin:8px 0 0;padding-left:18px;font-size:14.5px;line-height:1.6}
+.nf-toc{display:flex;gap:8px;overflow-x:auto;position:sticky;top:var(--hdrH,96px);z-index:4;padding:8px 0;background:var(--bg)}.nf-toc a{flex:none;text-decoration:none;font-size:14px;font-weight:600;padding:6px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink)}.nf-toc a:hover{border-color:#C9A85C}
+.nf-sec{scroll-margin-top:170px}.nf-h3{margin:18px 0 8px;font-size:17px}
+.nf-chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.nf-chain span{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:14.5px}.nf-chain i{font-style:normal;color:#B8964F;font-weight:700}
+.nw-easy,.nf-sec .nw-easy{margin-top:14px;padding:12px 16px;border-left:4px solid #C9A85C;background:light-dark(#FBF6E7,#221F14);border-radius:0 10px 10px 0;line-height:1.6}.nw-easy b{color:var(--acc);margin-right:6px}
+.nf-stories{display:grid;gap:14px}.nf-story{border:1px solid var(--line);border-top:2px solid #C9A85C;border-radius:12px;padding:16px 18px;background:var(--card)}.nf-story h3{margin:4px 0 10px;font-size:18px}
+.nf-kv{display:grid;grid-template-columns:11em minmax(0,1fr);gap:6px 14px;margin:0;line-height:1.6}.nf-kv dt{color:var(--mute);font-size:14.5px}.nf-kv dt.up{color:var(--up);font-weight:600}.nf-kv dt.down{color:var(--down);font-weight:600}.nf-kv dd{margin:0}
+.nf-t td,.nf-t th{vertical-align:top}.nf-t .up{color:var(--up)}.nf-t .down{color:var(--down)}
+.nf-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.nf-cards>div{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--soft)}.nf-cards b{color:var(--acc)}.nf-cards p{margin:4px 0 0;line-height:1.6}
+.nf-src{margin:0;padding-left:18px;line-height:1.8}
+@media (max-width:760px){.nf-kv{grid-template-columns:minmax(0,1fr)}.nf-kv dt{margin-top:6px}}
 </style>
 </head>
 <body>
@@ -1181,9 +1192,39 @@ async function renderNews() {
     <section><h2 style="margin:0 0 12px">5 ข่าวที่ต้องรู้</h2><div class="nw-stories">${n.stories.map((x) => `<article class="card nw-story"><div class="nw-score">ผลกระทบ ${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= x[0] ? 'on' : ''}"></i>`).join('')} ${x[0]}/5</div><h3>${esc(x[1])}</h3><p>${esc(x[2])}</p><div class="nw-link"><b>ผลต่อกองทุน</b> ${esc(x[3])}</div></article>`).join('')}</div></section>
     <section class="card panel"><h2>ไอเดียกองทุนจากข่าววันนี้</h2><div class="txw"><table class="dt nw-ft"><thead><tr><th>ประเภทกองทุน</th><th>มุมมอง</th><th>เหตุผล</th><th>ตัวอย่างกองทุน</th></tr></thead><tbody>${n.funds.map((x) => `<tr><th scope="row" style="font-weight:600">${esc(x[0])}</th><td><span class="nw-tag ${x[1]}">${esc(x[2])}</span></td><td>${esc(x[3])}</td><td>${codes(x[4])}</td></tr>`).join('')}</tbody></table></div><p class="note">${esc(n.fundsNote)}</p></section>
     <section class="card panel"><h2>ปฏิทินที่ต้องจับตา</h2><div class="nw-steps">${n.steps.map((x) => `<div class="${x[0] ? 'hi' : ''}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join('')}</div><p class="note">เวลาประเทศไทย</p></section>
-    <div class="nw-cta"><a class="btn pri dbtn" href="${esc(safeUrl(n.full))}" target="_blank" rel="noopener">อ่านรายงานฉบับเต็ม</a><a class="btn dbtn dbtn-web" href="${esc(safeUrl(n.archive))}" target="_blank" rel="noopener">ฉบับย้อนหลัง</a></div>
+    <div class="nw-cta"><a class="btn pri dbtn" href="#news-full">อ่านรายงานฉบับเต็ม</a><a class="btn dbtn dbtn-web" href="${esc(safeUrl(n.archive))}" target="_blank" rel="noopener">ฉบับย้อนหลัง</a></div>
     <p class="note">แหล่งข้อมูล: ${n.sources.map(([t, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}<br>ข่าวสรุปนี้จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`;
 }
+
+let NEWSF = null;
+async function renderNewsFull() {
+  const v = $('newsView');
+  if (!NEWSF) { v.innerHTML = `<section class="card panel" role="status" aria-label="กำลังโหลดรายงาน"><i class="sk" style="width:60%;height:30px"></i><i class="sk"></i><i class="sk" style="width:80%"></i></section>`;
+    try { NEWSF = await (await fetch('news/full.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); }
+    catch { v.innerHTML = `<section class="card panel"><h2>รายงานฉบับเต็ม</h2><p class="note">โหลดรายงานไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>`; return; } }
+  const n = NEWSF, dt = new Date(n.date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
+  const sg = (t) => t.startsWith('+') ? 'up' : t.startsWith('−') ? 'down' : '';
+  const codes = (t) => t.split(/,\s*/).map((c) => byCode.has(c) ? `<a class="fl" href="#f=${encodeURIComponent(c)}">${esc(c)}</a>` : esc(c)).join(', ');
+  const easy = (t) => `<div class="nw-easy"><b>สรุปง่าย ๆ</b> ${esc(t)}</div>`;
+  const sec = (id, title, body) => `<section class="card panel nf-sec" id="nf-${id}"><h2>${title}</h2>${body}</section>`;
+  const tags = { g: 'g', r: 'r', y: 'y' };
+  v.innerHTML = `<a href="#news" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปข่าวฉบับย่อ</a>
+    <div class="nw-hero"><div><p class="nw-meta">รายงานฉบับเต็ม · ${esc(dt)} · จัดทำ ${esc(n.made)} น. · ${esc(n.asof)}</p><h1>${esc(n.headline)}</h1><p class="lead">${esc(n.lead)}</p></div>
+      <aside class="nw-stance"><span>มุมมองตลาดวันนี้</span><b>${esc(n.stance.label)}</b><div class="nw-dial">${lv.map((_, i) => `<i class="${i === n.stance.level ? 'on' : ''}"></i>`).join('')}</div><div class="nw-dl">${lv.map((x) => `<span>${x}</span>`).join('')}</div><ul class="nf-rs">${n.stance.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><small>เป็นการประเมินเชิงวิจัย ไม่ใช่คำแนะนำซื้อขาย</small></aside></div>
+    <nav class="nf-toc" aria-label="สารบัญ">${[['mk', 'ตัวเลขตลาด'], ['news', 'ข่าวสำคัญ'], ['flow', 'เงินไหลเข้าออกกองทุน'], ['ideas', 'ไอเดียกองทุน'], ['cal', 'ปฏิทิน'], ['talk', 'คุยกับลูกค้า'], ['src', 'แหล่งข้อมูล']].map(([k, l]) => `<a href="#news-full" data-nf="${k}">${l}</a>`).join('')}</nav>
+    ${sec('mk', 'ตัวเลขตลาด', `<div class="txw"><table class="dt nf-t"><thead><tr><th>สินทรัพย์</th><th class="r">ล่าสุด</th><th class="r">1 วัน</th><th>แปลว่าอะไร</th></tr></thead><tbody>${n.markets.map((r) => `<tr><th scope="row" style="font-weight:600">${esc(r[0])}</th><td class="r" style="font-weight:600">${esc(r[1])}</td><td class="r ${sg(r[2])}" style="font-weight:600">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+      <h3 class="nf-h3">สัปดาห์ที่แล้วสินทรัพย์เชื่อมกันอย่างไร</h3>${n.chains.map((c) => `<div class="nf-chain">${c.map((x) => `<span>${esc(x)}</span>`).join('<i>→</i>')}</div>`).join('')}${easy(n.marketsEasy)}`)}
+    ${sec('news', `ข่าวสำคัญ ${n.stories.length} เรื่อง`, `<div class="nf-stories">${n.stories.map((x) => `<article class="nf-story"><div class="nw-score">ผลกระทบ ${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= x.s ? 'on' : ''}"></i>`).join('')} ${x.s}/5 · กรอบเวลา ${esc(x.tf)}</div><h3>${esc(x.t)}</h3>
+      <dl class="nf-kv"><dt>เกิดอะไรขึ้น</dt><dd>${esc(x.what)}</dd><dt>ทำไม</dt><dd>${esc(x.why)}</dd><dt class="up">กองที่อาจได้ประโยชน์</dt><dd>${esc(x.up)}</dd><dt class="down">กองที่ควรระวัง</dt><dd>${esc(x.down)}</dd><dt>ติดตาม</dt><dd>${esc(x.watch)}</dd></dl></article>`).join('')}</div>${easy(n.newsEasy)}`)}
+    ${sec('flow', 'เงินไหลเข้าออกกองทุน', `<div class="txw"><table class="dt nf-t"><thead><tr><th>กลุ่ม</th><th>ทิศทาง</th><th>จำนวน</th></tr></thead><tbody>${n.flows.map((r) => `<tr><th scope="row" style="font-weight:600">${esc(r[0])}</th><td><span class="nw-tag ${tags[r[1]]}">${esc(r[2])}</span></td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div><p class="note">${esc(n.flowsNote)}</p>${easy(n.flowsEasy)}`)}
+    ${sec('ideas', 'ไอเดียกองทุนจากข่าววันนี้', `<p class="lead" style="margin:0">${esc(n.ideasLead)}</p><div class="txw"><table class="dt nf-t nw-ft"><thead><tr><th>ประเภท</th><th>มุมมอง</th><th>ตัวอย่างกองทุน</th><th>เหตุผลจากข่าว</th><th>มุมมองจะเปลี่ยนเมื่อ</th></tr></thead><tbody>${n.funds.map((r) => `<tr><th scope="row" style="font-weight:600">${esc(r[0])}</th><td><span class="nw-tag ${tags[r[1]]}">${esc(r[2])}</span></td><td>${codes(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join('')}</tbody></table></div><p class="note">${esc(n.fundsNote)} · เป็นไอเดียสำหรับวิเคราะห์ต่อ ไม่ใช่คำแนะนำเฉพาะบุคคล</p>${easy(n.ideasEasy)}`)}
+    ${sec('cal', 'ปฏิทินที่ต้องจับตา', `<div class="txw"><table class="dt nf-t nw-ft"><thead><tr><th>วันที่ (เวลาไทย)</th><th>เหตุการณ์</th><th>ผลต่อกองทุน ถ้าออกดี / ถ้าออกแย่</th></tr></thead><tbody>${n.next.map((r) => `<tr><th scope="row" style="font-weight:600;white-space:nowrap">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>${easy(n.calEasy)}`)}
+    ${sec('talk', 'ประเด็นคุยกับลูกค้า', `<div class="nf-cards">${n.talk.map(([h, t]) => `<div><b>${esc(h)}</b><p>${esc(t)}</p></div>`).join('')}</div><h3 class="nf-h3">บทสรุปของนักวิเคราะห์</h3><div class="nf-cards">${n.bottom.map(([h, t]) => `<div><b>${esc(h)}</b><p>${esc(t)}</p></div>`).join('')}</div><h3 class="nf-h3">ศัพท์น่ารู้</h3><div class="nf-cards">${n.gloss.map(([h, t]) => `<div><b>${esc(h)}</b><p>${esc(t)}</p></div>`).join('')}</div>`)}
+    ${sec('src', 'แหล่งข้อมูลและข้อจำกัด', `<ul class="nf-src">${n.sources.map(([t, u]) => `<li><a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul><p class="note"><b>ยืนยันไม่ได้วันนี้:</b> ${esc(n.unverified)}</p><p class="note">รายงานนี้จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`)}
+    <div class="nw-cta"><a class="btn dbtn dbtn-exp" href="#news">กลับไปข่าวฉบับย่อ</a></div>`;
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-nf]'); if (!a) return; e.preventDefault(); document.getElementById('nf-' + a.dataset.nf)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
 /* ---------- หน้าเกี่ยวกับข้อมูล ---------- */
 function renderAbout() {
@@ -2181,18 +2222,19 @@ async function route() {
   if (dm && META) { try { const list = decodeURIComponent(dm[1]).split(',').map((x) => x.trim()).filter((x) => byCode.has(x)).slice(0, 4); if (list.length) { DCAF = list; saveDcaf(); } } catch {} }
   if (!DCA_ON && /^#dca/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); }
   const dca = DCA_ON && /^#dca(=|$)/.test(location.hash) && !!META;
-  const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news';
-  if ((f || cmp || tax || about || news) && !$('listView').hidden) lastScroll = scrollY;
-  $('aboutView').hidden = !about; $('newsView').hidden = !news;
-  $('listView').hidden = !!(f || cmp || tax || about || news); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
-  news ? $('navNews').setAttribute('aria-current', 'page') : $('navNews').removeAttribute('aria-current');
-  !(f || cmp || tax || about || news) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
+  const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news', newsF = location.hash === '#news-full';
+  if ((f || cmp || tax || about || news || newsF) && !$('listView').hidden) lastScroll = scrollY;
+  $('aboutView').hidden = !about; $('newsView').hidden = !(news || newsF);
+  $('listView').hidden = !!(f || cmp || tax || about || news || newsF); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
+  (news || newsF) ? $('navNews').setAttribute('aria-current', 'page') : $('navNews').removeAttribute('aria-current');
+  !(f || cmp || tax || about || news || newsF) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
   tax && !dca ? $('navTax').setAttribute('aria-current', 'page') : $('navTax').removeAttribute('aria-current');
   dca ? $('navDca').setAttribute('aria-current', 'page') : $('navDca').removeAttribute('aria-current');
   renderTray();
-  LISTV = !(f || cmp || tax || about || news); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
+  LISTV = !(f || cmp || tax || about || news || newsF); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
   if (about) { scrollTo(0, 0); renderAbout(); return; }
   if (news) { scrollTo(0, 0); renderNews(); return; }
+  if (newsF) { scrollTo(0, 0); renderNewsFull(); return; }
   if (dca) { scrollTo(0, 0); renderDcaView(); const bs = [...new Set(DCAF.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))]; await Promise.all(bs.map(loadHist)); if (seq === routeSeq) renderDcaView(); return; }
   if (tax) { scrollTo(0, 0); renderTax(); return; }
   if (f) {
