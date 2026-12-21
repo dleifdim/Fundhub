@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Fund Hub">
 <meta name="claude:search" content="Web app for searching every open mutual fund in Thailand using SEC Open API v2 data. Group funds by fund type or by asset management company, filter by AMC, type, tax-saving scheme (SSF, RMF, ThaiESG) and risk, sort by return and fees, open a plain-language summary or the official factsheet PDF, and compare up to 4 funds. Data is built by the fetch_all_funds.py script. Thai fund screener.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#F4F1E8,#0B130E);--card:light-dark(#FFFDF8,#121C16);--ink:light-dark(#18291E,#E3ECE5);--ink2:light-dark(#334538,#C3D1C7);--mute:light-dark(#4A5B4F,#9AAB9F);--faint:light-dark(#5F6F64,#87988C);--line:light-dark(#E2DCCB,#223328);--soft:light-dark(#F3EFE4,#18251D);--acc:light-dark(#1F4A2D,#86C99B);--accInk:light-dark(#fff,#0B1F12);--accSoft:light-dark(#E6EEE6,#16291D);--up:light-dark(#1B7A3E,#4ADE80);--down:light-dark(#C62828,#F87171);--hdr:light-dark(#16301F,#0F2216);--hdrDeep:#16301F;--gold:#B09B5E;--goldBtn:light-dark(#86743E,#C8B273);--goldInk:light-dark(#fff,#1A160A)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -350,14 +350,14 @@ body.has-tray{padding-bottom:96px}
   --luxPat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23C9A85C' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M28 0L56 28L28 56L0 28Z'/%3E%3Cpath d='M28 12L44 28L28 44L12 28Z'/%3E%3C/g%3E%3C/svg%3E")}
 header{background:var(--luxPat),var(--lux)!important;border-bottom:0!important;box-shadow:0 1px 0 rgba(201,168,92,.55),0 8px 24px rgba(8,20,13,.18)}
 header::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--goldGrad)}
-.logo b{background:var(--goldGrad);-webkit-background-clip:text;background-clip:text;color:transparent;font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-size:19px;letter-spacing:.01em}
+.logo b{background:var(--goldGrad);-webkit-background-clip:text;background-clip:text;color:transparent;font-family:'Noto Sans Thai',sans-serif;font-size:19px;letter-spacing:.01em}
 .logo-i{box-shadow:0 0 0 1px rgba(201,168,92,.6)}
 .nav a[aria-current=page]{background:var(--goldGrad)!important;color:#10261A!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 #jump input{border:1px solid rgba(201,168,92,.45)!important}
-h1{font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-weight:700;color:light-dark(#10261A,#F1DFA6);letter-spacing:-.005em}
+h1{font-family:'Noto Sans Thai',sans-serif;font-weight:700;color:light-dark(#10261A,#F1DFA6);letter-spacing:-.005em}
 main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{content:'';display:block;width:64px;height:3px;margin-top:10px;border-radius:2px;background:var(--goldGrad)}
 #detailView h1,#compareView .fl{font-family:'Noto Sans Thai',sans-serif!important}
-.panel h2{font-family:'Noto Serif Thai','Noto Sans Thai',serif;display:flex;align-items:center;gap:10px;color:light-dark(#10261A,#EAD9A4)}
+.panel h2{font-family:'Noto Sans Thai',sans-serif;display:flex;align-items:center;gap:10px;color:light-dark(#10261A,#EAD9A4)}
 .panel h2::before{content:'';width:8px;height:8px;flex:none;transform:rotate(45deg);background:var(--goldGrad);border-radius:1px}
 .card{box-shadow:0 1px 0 rgba(201,168,92,.12),0 6px 18px light-dark(rgba(60,48,20,.06),rgba(0,0,0,.25))}
 .panel{border-top:2px solid light-dark(#E8DAB0,#3B3320)}
@@ -372,12 +372,12 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .nw-hero h1::after{content:'';display:block;width:64px;height:3px;margin-top:12px;border-radius:2px;background:var(--goldGrad)}
 .nw-hero .lead{color:#D9D2BD}.nw-hero .nw-meta{color:#BFB69A}
 .nw-stance{background:rgba(255,255,255,.04)!important;border:1px solid rgba(201,168,92,.5);border-top:3px solid #C9A85C}
-#newsView>section>h2,.nw-pill{display:inline-block;align-self:flex-start;background:var(--goldGrad);color:#10261A;font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-size:19px;padding:4px 18px;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+#newsView>section>h2,.nw-pill{display:inline-block;align-self:flex-start;background:var(--goldGrad);color:#10261A;font-family:'Noto Sans Thai',sans-serif;font-size:19px;padding:4px 18px;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
 .nw-story{border-top:2px solid #C9A85C}
 .nw-score i.on{background:var(--goldGrad)}
 /* Export slide */
 .xs-hd{background:var(--luxPat),var(--lux)!important;border-bottom:4px solid #C9A85C!important}
-.xs-tt{color:#EAD59A;font-family:'Noto Serif Thai','Noto Sans Thai',serif}
+.xs-tt{color:#EAD59A;font-family:'Noto Sans Thai',sans-serif}
 .xs-br{color:#E7D08F!important}
 .xs-rn{background:var(--goldGrad)!important;color:#10261A!important}
 .xs-h{border-bottom-color:#C9A85C!important}
@@ -386,8 +386,8 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#"><img class="logo-i" src="icons/logo-128.png" width="40" height="40" alt=""><span><b>Fund Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
-  <nav class="nav" aria-label="เมนู"><a href="#" id="navList">ค้นหากองทุน</a><a href="#news" id="navNews">ข่าววันนี้</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca" hidden>จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
+  <a class="logo" href="#news"><img class="logo-i" src="icons/logo-128.png" width="40" height="40" alt=""><span><b>Fund Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
+  <nav class="nav" aria-label="เมนู"><a href="#news" id="navNews">ข่าววันนี้</a><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca" hidden>จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
   <div id="jump" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" id="jumpQ" placeholder="ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN" aria-label="ค้นหากองทุนอื่นเพื่อดูสรุป" role="combobox" aria-expanded="false" aria-controls="jumpList" aria-autocomplete="list" autocomplete="off">
     <ul id="jumpList" role="listbox" hidden></ul></div>
@@ -1165,15 +1165,15 @@ function fmtAum(v) {
 let NEWS = null;
 async function renderNews() {
   const v = $('newsView');
-  if (!NEWS) { v.innerHTML = `${backLink}<section class="card panel" role="status" aria-label="กำลังโหลดข่าว"><i class="sk" style="width:60%;height:30px"></i><i class="sk"></i><i class="sk" style="width:80%"></i></section>`;
+  if (!NEWS) { v.innerHTML = `<section class="card panel" role="status" aria-label="กำลังโหลดข่าว"><i class="sk" style="width:60%;height:30px"></i><i class="sk"></i><i class="sk" style="width:80%"></i></section>`;
     try { NEWS = await (await fetch('news/latest.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); }
-    catch { v.innerHTML = `${backLink}<section class="card panel"><h2>ข่าววันนี้</h2><p class="note">โหลดข่าวไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>`; return; } }
+    catch { v.innerHTML = `<section class="card panel"><h2>ข่าววันนี้</h2><p class="note">โหลดข่าวไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>`; return; } }
   const n = NEWS, d = new Date(n.date + 'T00:00:00');
   const dt = d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const cls = (x) => x[2].startsWith('+') && x[3] !== 0 ? 'up' : x[2].startsWith('−') && x[3] === -1 ? 'down' : '';
   const codes = (t) => t.split(/,\s*/).map((c) => byCode.has(c) ? `<a class="fl" href="#f=${encodeURIComponent(c)}">${esc(c)}</a>` : esc(c)).join(', ');
   const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
-  v.innerHTML = `${backLink}
+  v.innerHTML = `
     <div class="nw-hero"><div><p class="nw-meta">ข่าววันนี้ · ${esc(dt)} · จัดทำ ${esc(n.made)} น. · ${esc(n.asof)}</p><h1>${esc(n.headline)}</h1><p class="lead">${esc(n.lead)}</p></div>
       <aside class="nw-stance"><span>มุมมองตลาดวันนี้</span><b>${esc(n.stance.label)}</b><div class="nw-dial">${lv.map((_, i) => `<i class="${i === n.stance.level ? 'on' : ''}"></i>`).join('')}</div><div class="nw-dl">${lv.map((x) => `<span>${x}</span>`).join('')}</div><p>${esc(n.stance.text)}</p><small>เป็นการประเมินเชิงวิจัย ไม่ใช่คำแนะนำซื้อขาย</small></aside></div>
     <section class="card panel"><h2>ตัวเลขตลาด</h2><div class="nw-figs">${n.figs.map((x) => { const c = cls(x), ar = c === 'up' ? '▲' : c === 'down' ? '▼' : '•'; return `<div class="nf ${c || 'flat'}"><span>${esc(x[0])}</span><b>${esc(x[1])}</b><em><i aria-hidden="true">${ar}</i>${esc(x[2])}</em></div>`; }).join('')}</div><p class="note">${esc(n.fignote)}</p></section>
@@ -2170,6 +2170,7 @@ const loading = (el) => { el.innerHTML = `${backLink}<div class="skw" role="stat
   <div class="kpis">${'<div class="card kpi" aria-hidden="true"><i class="sk" style="width:60%"></i><i class="sk" style="width:45%;height:34px"></i><i class="sk" style="width:80%"></i></div>'.repeat(4)}</div>
   <div class="cols"><div class="col-a" style="flex:999 1 560px;display:flex;flex-direction:column;gap:20px"><section class="card panel" aria-hidden="true"><i class="sk" style="width:30%;height:22px"></i><i class="sk" style="height:280px"></i></section>${SKC(5)}</div>
   <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${SKC(4)}${SKC(5)}</div></div></div>`; };
+if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#news');
 async function route() {
   const seq = ++routeSeq;
   const m = location.hash.match(/^#f=(.+)$/);
