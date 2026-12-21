@@ -281,6 +281,10 @@ body.has-tray{padding-bottom:96px}
 .sk{display:block;height:14px;width:100%;border-radius:6px;background:linear-gradient(90deg,var(--soft) 25%,var(--line) 37%,var(--soft) 63%);background-size:400% 100%;animation:skm 1.4s ease infinite}
 .skw{display:flex;flex-direction:column;gap:14px}.skw .kpi{gap:10px}.panel .sk+.sk{margin-top:10px}
 @keyframes skm{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.dbtn{min-height:52px;padding:0 20px;font-size:16px;gap:8px;display:inline-flex;align-items:center}
+.dbtn-web{background:light-dark(#3A4540,#4A5650);border-color:light-dark(#3A4540,#4A5650);color:#fff}.dbtn-web:hover{background:light-dark(#2C3531,#56635C)}
+.dbtn-exp{background:light-dark(#1F4A2D,#2C6B42);border-color:light-dark(#1F4A2D,#2C6B42);color:#fff}.dbtn-exp:hover{background:light-dark(#173822,#347A4C)}
+@media (max-width:600px){.dbtn{flex:1 1 auto;justify-content:center;padding:0 14px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -416,6 +420,8 @@ const amcFull = (id) => META?.amcs?.[id]?.[1] || id;
 const riskCls = (r) => (r == null ? '' : r <= 4 ? 'rl' : 'r' + r);
 const safeId = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, '_');
 const ICON_CHART = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>';
+const ICON_WEB = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
+const ICON_DL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
 const ICON_DOC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
 
 /* ---------- detail data (lazy, per AMC) ---------- */
@@ -1149,9 +1155,9 @@ function renderDetail(f) {
         ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดกองทุนไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'}</p>` : ''}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px">
-        ${au ? `<a class="btn" style="min-height:52px;padding:0 18px;border-color:var(--line);color:var(--ink)" href="${esc(au)}" target="_blank" rel="noopener">เว็บไซต์ บลจ. ↗</a>` : ''}
-        ${hasFs ? `<button type="button" class="btn" id="expBtn" style="min-height:52px;padding:0 18px;border-color:var(--line);color:var(--ink)">Export หน้านี้</button>` : ''}
-        ${pdf ? `<a class="btn pri" style="min-height:52px;padding:0 20px;font-size:16px" href="${esc(pdf)}" target="_blank" rel="noopener">${ICON_DOC}เปิด Factsheet (PDF)</a>` : ''}
+        ${au ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>` : ''}
+        ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_DL}Export หน้านี้</button>` : ''}
+        ${pdf ? `<a class="btn pri dbtn" href="${esc(pdf)}" target="_blank" rel="noopener">${ICON_DOC}เปิด Factsheet (PDF)</a>` : ''}
       </div>
     </div>
     <div class="kpis">
