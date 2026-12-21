@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Fund Hub ทดลองตัวเลขตลาด TradingView</title>
+<link rel="icon" href="../icons/favicon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#F4F1E8;color:#1D2A22;font:16px/1.6 "Noto Sans Thai",Tahoma,sans-serif}
+header{background:linear-gradient(135deg,#08140D,#183B27);color:#EDE6D2;padding:14px 20px;border-bottom:2px solid #B09B5E;display:flex;align-items:center;gap:12px}
+header img{width:34px;height:34px;border-radius:8px}header b{font-size:20px;color:#E6CC86}header span{font-size:13px;opacity:.75}
+.tk{background:#0B1A11;border-bottom:1px solid rgba(201,168,92,.35)}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:0 0 4px}p.n{margin:0 0 16px;color:#5A6B60;font-size:14px}
+section{background:#FFFDF8;border:1px solid #E4DDCB;border-radius:14px;padding:16px;margin-bottom:18px}
+h2{font-size:18px;margin:0 0 10px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.g>div{border:1px solid #E4DDCB;border-radius:10px;overflow:hidden;min-height:126px}
+</style>
+</head>
+<body>
+<header><img src="../icons/logo-128.png" alt=""><b>Fund Hub</b><span>หน้าทดลองตัวเลขตลาดจาก TradingView ยังไม่ใช่หน้าเว็บจริง</span></header>
+<div class="tk" id="tape"></div>
+<main>
+<h1>ตัวเลขตลาด</h1>
+<p class="n">ข้อมูลจาก TradingView อัปเดตเอง บางรายการอาจล่าช้าประมาณ 15 นาทีตามเงื่อนไขของแต่ละตลาด</p>
+<section><h2>แบบการ์ดทีละตัว</h2><div class="g" id="cards"></div></section>
+<section><h2>แบบตารางรวม</h2><div id="quotes"></div></section>
+</main>
+<script>
+{
+  const S = [
+    ['SET:SET', 'SET'], ['SET:SET50', 'SET50'],
+    ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'],
+    ['TVC:NI225', 'Nikkei 225'], ['TVC:UKOIL', 'น้ำมันเบรนท์'],
+    ['OANDA:XAUUSD', 'ทองคำ'], ['FX_IDC:USDTHB', 'ดอลลาร์/บาท'],
+    ['TVC:US10Y', 'บอนด์สหรัฐฯ 10 ปี'], ['TVC:DXY', 'ดัชนีดอลลาร์']
+  ];
+  const W = (el, name, cfg) => {
+    const box = document.createElement('div'); box.className = 'tradingview-widget-container';
+    const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; box.appendChild(inner);
+    const s = document.createElement('script'); s.async = true;
+    s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${name}.js`;
+    s.textContent = JSON.stringify(cfg); box.appendChild(s); el.appendChild(box);
+  };
+  W(document.getElementById('tape'), 'ticker-tape', {
+    symbols: S.map(([proName, title]) => ({ proName, title })),
+    showSymbolLogo: false, isTransparent: true, displayMode: 'adaptive', colorTheme: 'dark', locale: 'th_TH'
+  });
+  const cards = document.getElementById('cards');
+  S.forEach(([symbol]) => { const d = document.createElement('div'); cards.appendChild(d);
+    W(d, 'single-quote', { symbol, width: '100%', isTransparent: true, colorTheme: 'light', locale: 'th_TH' }); });
+  W(document.getElementById('quotes'), 'market-quotes', {
+    width: '100%', height: 520, isTransparent: true, colorTheme: 'light', locale: 'th_TH', showSymbolLogo: false,
+    symbolsGroups: [
+      { name: 'หุ้น', symbols: S.slice(0, 5).map(([name, displayName]) => ({ name, displayName })) },
+      { name: 'สินค้าโภคภัณฑ์และค่าเงิน', symbols: S.slice(5).map(([name, displayName]) => ({ name, displayName })) }
+    ]
+  });
+}
+</script>
+</body>
+</html>
