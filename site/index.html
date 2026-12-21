@@ -404,6 +404,12 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .tk-i b{font-weight:600;color:#CFC6AA}.tk-i em{font-style:normal;font-weight:700;color:#fff}.tk-i i{font-style:normal;font-weight:700;font-size:12.5px}.tk-i i.up{color:#6EE7A0}.tk-i i.down{color:#FF8A80}.tk-i i.flat{color:#E5D39A}.tk-d{color:#C9A85C;font-weight:600}
 @keyframes tkm{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.tk-run{animation:none!important}.tk-vp{overflow-x:auto}}
+.hc{display:flex;flex-direction:column;min-width:0}.hc-vp{display:grid}.hc-s{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .5s,transform .5s,visibility .5s}.hc-s.on{opacity:1;visibility:visible;transform:none}
+.hc-k{display:inline-block;font-size:12.5px;font-weight:700;color:#10261A;background:var(--goldGrad);padding:2px 10px;border-radius:999px;margin-bottom:8px}
+.hc-f{margin:10px 0 0;padding:8px 12px;border-left:3px solid #C9A85C;background:rgba(255,255,255,.05);color:#E9E2CC;font-size:15px;line-height:1.6}.hc-f b{color:#E5D39A;margin-right:6px}
+.hc-nav{display:flex;align-items:center;gap:10px;margin-top:16px}.hc-b{width:34px;height:34px;border-radius:50%;border:1px solid rgba(201,168,92,.5);background:rgba(255,255,255,.06);color:#E5D39A;font-size:18px;cursor:pointer;line-height:1}.hc-b:hover{background:rgba(201,168,92,.2)}
+.hc-dots{display:flex;gap:6px}.hc-dots button{width:8px;height:8px;padding:0;border:none;border-radius:4px;background:rgba(255,255,255,.3);cursor:pointer;transition:width .3s,background .3s}.hc-dots button.on{width:26px;background:#C9A85C}
+.nw-hero .hc-s h1::after{content:'';display:block;width:64px;height:3px;margin-top:12px;border-radius:2px;background:var(--goldGrad)}
 </style>
 </head>
 <body>
@@ -1196,7 +1202,9 @@ async function renderNews() {
   const codes = (t) => t.split(/,\s*/).map((c) => byCode.has(c) ? `<a class="fl" href="#f=${encodeURIComponent(c)}">${esc(c)}</a>` : esc(c)).join(', ');
   const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
   v.innerHTML = `
-    <div class="nw-hero"><div><p class="nw-meta">ข่าววันนี้ · ${esc(dt)} · จัดทำ ${esc(n.made)} น. · ${esc(n.asof)}</p><h1>${esc(n.headline)}</h1><p class="lead">${esc(n.lead)}</p></div>
+    <div class="nw-hero"><div class="hc" id="heroCar" aria-roledescription="carousel" aria-label="ข่าวสำคัญวันนี้"><p class="nw-meta">ข่าววันนี้ · ${esc(dt)} · จัดทำ ${esc(n.made)} น. · ${esc(n.asof)}</p>
+      <div class="hc-vp">${[{ k: 'ภาพรวมวันนี้', t: n.headline, d: n.lead }, ...n.stories.map((x, i) => ({ k: `ข่าวสำคัญ ${i + 1}/${n.stories.length} · ผลกระทบ ${x[0]}/5`, t: x[1], d: x[2], f: x[3] }))].map((x, i) => `<div class="hc-s${i ? '' : ' on'}" role="group" aria-roledescription="slide" aria-label="${i + 1}"${i ? ' aria-hidden="true"' : ''}><span class="hc-k">${esc(x.k)}</span><h1>${esc(x.t)}</h1><p class="lead">${esc(x.d)}</p>${x.f ? `<p class="hc-f"><b>ผลต่อกองทุน</b> ${esc(x.f)}</p>` : ''}</div>`).join('')}</div>
+      <div class="hc-nav"><button type="button" class="hc-b" data-hc="-1" aria-label="ข่าวก่อนหน้า">‹</button><div class="hc-dots">${[0, ...n.stories.map((_, i) => i + 1)].map((i) => `<button type="button" data-hcd="${i}" aria-label="ข่าวที่ ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div><button type="button" class="hc-b" data-hc="1" aria-label="ข่าวถัดไป">›</button></div></div>
       <aside class="nw-stance"><span>มุมมองตลาดวันนี้</span><b>${esc(n.stance.label)}</b><div class="nw-dial">${lv.map((_, i) => `<i class="${i === n.stance.level ? 'on' : ''}"></i>`).join('')}</div><div class="nw-dl">${lv.map((x) => `<span>${x}</span>`).join('')}</div><p>${esc(n.stance.text)}</p><small>เป็นการประเมินเชิงวิจัย ไม่ใช่คำแนะนำซื้อขาย</small></aside></div>
     <section class="card panel"><h2>ตัวเลขตลาด</h2><div class="nw-figs">${n.figs.map((x) => { const c = cls(x), ar = c === 'up' ? '▲' : c === 'down' ? '▼' : '•'; return `<div class="nf ${c || 'flat'}"><span>${esc(x[0])}</span><b>${esc(x[1])}</b><em><i aria-hidden="true">${ar}</i>${esc(x[2])}</em></div>`; }).join('')}</div><p class="note">${esc(n.fignote)}</p></section>
     <section class="card panel"><h2>อ่าน 1 นาที</h2><ul class="nw-quick">${n.quick.map(([h, t]) => `<li><b>${esc(h)}</b> ${esc(t)}</li>`).join('')}</ul></section>
@@ -1205,6 +1213,21 @@ async function renderNews() {
     <section class="card panel"><h2>ปฏิทินที่ต้องจับตา</h2><div class="nw-steps">${n.steps.map((x) => `<div class="${x[0] ? 'hi' : ''}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join('')}</div><p class="note">เวลาประเทศไทย</p></section>
     <div class="nw-cta"><a class="btn pri dbtn" href="#news-full">อ่านรายงานฉบับเต็ม</a><a class="btn dbtn dbtn-web" href="${esc(safeUrl(n.archive))}" target="_blank" rel="noopener">ฉบับย้อนหลัง</a></div>
     <p class="note">แหล่งข้อมูล: ${n.sources.map(([t, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}<br>ข่าวสรุปนี้จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`;
+  startHeroCar();
+}
+
+let HC_T = null;
+function startHeroCar() {
+  clearInterval(HC_T); const car = $('heroCar'); if (!car) return;
+  const ss = [...car.querySelectorAll('.hc-s')], ds = [...car.querySelectorAll('.hc-dots button')]; let cur = 0, paused = false;
+  const show = (i) => { cur = (i + ss.length) % ss.length; ss.forEach((s, j) => { s.classList.toggle('on', j === cur); s.setAttribute('aria-hidden', j !== cur); }); ds.forEach((d, j) => d.classList.toggle('on', j === cur)); };
+  const tick = () => { if (!paused && !document.hidden && car.isConnected && !$('newsView').hidden) show(cur + 1); };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) HC_T = setInterval(tick, 6500);
+  car.onclick = (e) => { const b = e.target.closest('[data-hc]'), d = e.target.closest('[data-hcd]'); if (b) show(cur + +b.dataset.hc); if (d) show(+d.dataset.hcd); };
+  car.onmouseenter = () => (paused = true); car.onmouseleave = () => (paused = false);
+  car.onfocusin = () => (paused = true); car.onfocusout = () => (paused = false);
+  let x0 = null; car.ontouchstart = (e) => { x0 = e.touches[0].clientX; paused = true; };
+  car.ontouchend = (e) => { if (x0 != null) { const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1)); } x0 = null; paused = false; };
 }
 
 let NEWSF = null;
