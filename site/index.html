@@ -322,12 +322,26 @@ body.has-tray{padding-bottom:96px}
 .xp-add ul{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);list-style:none;margin:0;padding:4px;max-height:260px;overflow:auto}
 .xp-add li{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column}.xp-add li:hover{background:var(--accSoft)}.xp-add li small{color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xp-sub{color:var(--faint);font-size:12px;margin-top:4px}
+.nw-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}.nw-meta{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.nw-stance{background:var(--hdr);color:#fff;border-radius:14px;padding:20px;border-top:4px solid var(--gold)}.nw-stance>span{font-size:13px;opacity:.85}.nw-stance>b{display:block;font-size:30px;line-height:1.3;margin:4px 0 8px;color:#E5D39A}
+.nw-dial{display:flex;gap:4px}.nw-dial i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.25)}.nw-dial i.on{background:var(--gold)}.nw-dl{display:flex;justify-content:space-between;font-size:11.5px;opacity:.8;margin:4px 0 10px}.nw-stance p{margin:0;font-size:15px;line-height:1.6}.nw-stance small{display:block;margin-top:8px;font-size:12px;opacity:.75}
+.nw-figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 16px}.nw-figs div{padding:10px 0;border-bottom:1px solid var(--soft);display:flex;flex-direction:column}.nw-figs span{font-size:13px;color:var(--mute)}.nw-figs b{font-size:22px}.nw-figs em{font-style:normal;font-size:14px;font-weight:600}
+.nw-figs em.up{color:var(--up)}.nw-figs em.down{color:var(--down)}
+.nw-quick{list-style:none;margin:0;padding:0;display:grid;gap:8px}.nw-quick li{background:var(--soft);border-radius:10px;padding:12px 14px;line-height:1.6}.nw-quick b{color:var(--acc)}
+.nw-stories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}.nw-story{padding:18px;display:flex;flex-direction:column;gap:6px}.nw-story h3{margin:0;font-size:18px;line-height:1.4}.nw-story p{margin:0;color:var(--ink2);line-height:1.65}
+.nw-score{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.nw-score i{width:18px;height:6px;border-radius:3px;background:var(--line)}.nw-score i.on{background:var(--gold)}
+.nw-link{margin-top:6px;padding-top:10px;border-top:1px dashed var(--line);font-size:14.5px;line-height:1.6}.nw-link b{color:var(--acc);margin-right:4px}
+.nw-tag{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap}.nw-tag.g{background:light-dark(#DCEFE2,#163B24);color:light-dark(#14532D,#86EFAC)}.nw-tag.y{background:light-dark(#F3EEE0,#2E2814);color:light-dark(#6B5414,#E5D39A)}.nw-tag.r{background:light-dark(#F7E6E4,#3A1C1A);color:light-dark(#8A2A22,#F4B4AE)}
+.nw-ft td,.nw-ft th{vertical-align:top}
+.nw-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}.nw-steps div{border-left:3px solid var(--acc);padding:2px 0 2px 12px;display:flex;flex-direction:column}.nw-steps b{color:var(--acc)}.nw-steps .hi{border-left-color:var(--gold)}.nw-steps .hi b::after{content:" · สำคัญ";color:var(--down);font-size:12.5px}
+.nw-cta{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:760px){.nw-hero{grid-template-columns:minmax(0,1fr)}.nw-figs{grid-template-columns:1fr 1fr}.nw-figs b{font-size:19px}.nw-ft{min-width:0}.nw-ft thead{display:none}.nw-ft tr{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--soft)}.nw-ft tr>*{border:none;padding:0}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="#"><img class="logo-i" src="icons/logo-128.png" width="40" height="40" alt=""><span><b>Fund Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
-  <nav class="nav" aria-label="เมนู"><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca" hidden>จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
+  <nav class="nav" aria-label="เมนู"><a href="#" id="navList">ค้นหากองทุน</a><a href="#news" id="navNews">ข่าววันนี้</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca" hidden>จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
   <div id="jump" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" id="jumpQ" placeholder="ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN" aria-label="ค้นหากองทุนอื่นเพื่อดูสรุป" role="combobox" aria-expanded="false" aria-controls="jumpList" aria-autocomplete="list" autocomplete="off">
     <ul id="jumpList" role="listbox" hidden></ul></div>
@@ -411,6 +425,7 @@ body.has-tray{padding-bottom:96px}
 
 <main class="wrap" id="detailView" hidden></main>
 <main class="wrap" id="compareView" hidden></main>
+<main class="wrap" id="newsView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="aboutView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="taxView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="dcaView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
@@ -1100,6 +1115,30 @@ function fmtAum(v) {
   if (v >= 1e6) return (v / 1e6).toLocaleString('th-TH', { maximumFractionDigits: v >= 1e8 ? 0 : 1 }) + ' ล้านบาท';
   return Math.round(v).toLocaleString('th-TH') + ' บาท';
 }
+/* ---------- ข่าววันนี้ (ฉบับเน้นกองทุน) ---------- */
+let NEWS = null;
+async function renderNews() {
+  const v = $('newsView');
+  if (!NEWS) { v.innerHTML = `${backLink}<section class="card panel" role="status" aria-label="กำลังโหลดข่าว"><i class="sk" style="width:60%;height:30px"></i><i class="sk"></i><i class="sk" style="width:80%"></i></section>`;
+    try { NEWS = await (await fetch('news/latest.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); }
+    catch { v.innerHTML = `${backLink}<section class="card panel"><h2>ข่าววันนี้</h2><p class="note">โหลดข่าวไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>`; return; } }
+  const n = NEWS, d = new Date(n.date + 'T00:00:00');
+  const dt = d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const cls = (x) => x[2].startsWith('+') && x[3] !== 0 ? 'up' : x[2].startsWith('−') && x[3] === -1 ? 'down' : '';
+  const codes = (t) => t.split(/,\s*/).map((c) => byCode.has(c) ? `<a class="fl" href="#f=${encodeURIComponent(c)}">${esc(c)}</a>` : esc(c)).join(', ');
+  const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
+  v.innerHTML = `${backLink}
+    <div class="nw-hero"><div><p class="nw-meta">ข่าววันนี้ · ${esc(dt)} · จัดทำ ${esc(n.made)} น. · ${esc(n.asof)}</p><h1>${esc(n.headline)}</h1><p class="lead">${esc(n.lead)}</p></div>
+      <aside class="nw-stance"><span>มุมมองตลาดวันนี้</span><b>${esc(n.stance.label)}</b><div class="nw-dial">${lv.map((_, i) => `<i class="${i === n.stance.level ? 'on' : ''}"></i>`).join('')}</div><div class="nw-dl">${lv.map((x) => `<span>${x}</span>`).join('')}</div><p>${esc(n.stance.text)}</p><small>เป็นการประเมินเชิงวิจัย ไม่ใช่คำแนะนำซื้อขาย</small></aside></div>
+    <section class="card panel"><h2>ตัวเลขตลาด</h2><div class="nw-figs">${n.figs.map((x) => `<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b><em class="${cls(x)}">${esc(x[2])}</em></div>`).join('')}</div><p class="note">${esc(n.fignote)}</p></section>
+    <section class="card panel"><h2>อ่าน 1 นาที</h2><ul class="nw-quick">${n.quick.map(([h, t]) => `<li><b>${esc(h)}</b> ${esc(t)}</li>`).join('')}</ul></section>
+    <section><h2 style="margin:0 0 12px">5 ข่าวที่ต้องรู้</h2><div class="nw-stories">${n.stories.map((x) => `<article class="card nw-story"><div class="nw-score">ผลกระทบ ${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= x[0] ? 'on' : ''}"></i>`).join('')} ${x[0]}/5</div><h3>${esc(x[1])}</h3><p>${esc(x[2])}</p><div class="nw-link"><b>ผลต่อกองทุน</b> ${esc(x[3])}</div></article>`).join('')}</div></section>
+    <section class="card panel"><h2>ไอเดียกองทุนจากข่าววันนี้</h2><div class="txw"><table class="dt nw-ft"><thead><tr><th>ประเภทกองทุน</th><th>มุมมอง</th><th>เหตุผล</th><th>ตัวอย่างกองทุน</th></tr></thead><tbody>${n.funds.map((x) => `<tr><th scope="row" style="font-weight:600">${esc(x[0])}</th><td><span class="nw-tag ${x[1]}">${esc(x[2])}</span></td><td>${esc(x[3])}</td><td>${codes(x[4])}</td></tr>`).join('')}</tbody></table></div><p class="note">${esc(n.fundsNote)}</p></section>
+    <section class="card panel"><h2>ปฏิทินที่ต้องจับตา</h2><div class="nw-steps">${n.steps.map((x) => `<div class="${x[0] ? 'hi' : ''}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join('')}</div><p class="note">เวลาประเทศไทย</p></section>
+    <div class="nw-cta"><a class="btn pri dbtn" href="${esc(safeUrl(n.full))}" target="_blank" rel="noopener">อ่านรายงานฉบับเต็ม</a><a class="btn dbtn dbtn-web" href="${esc(safeUrl(n.archive))}" target="_blank" rel="noopener">ฉบับย้อนหลัง</a></div>
+    <p class="note">แหล่งข้อมูล: ${n.sources.map(([t, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}<br>ข่าวสรุปนี้จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`;
+}
+
 /* ---------- หน้าเกี่ยวกับข้อมูล ---------- */
 function renderAbout() {
   const when = META?.generated_at ? new Date(META.generated_at).toLocaleString('th-TH', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -2095,16 +2134,18 @@ async function route() {
   if (dm && META) { try { const list = decodeURIComponent(dm[1]).split(',').map((x) => x.trim()).filter((x) => byCode.has(x)).slice(0, 4); if (list.length) { DCAF = list; saveDcaf(); } } catch {} }
   if (!DCA_ON && /^#dca/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); }
   const dca = DCA_ON && /^#dca(=|$)/.test(location.hash) && !!META;
-  const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about';
-  if ((f || cmp || tax || about) && !$('listView').hidden) lastScroll = scrollY;
-  $('aboutView').hidden = !about;
-  $('listView').hidden = !!(f || cmp || tax || about); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
-  !(f || cmp || tax || about) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
+  const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news';
+  if ((f || cmp || tax || about || news) && !$('listView').hidden) lastScroll = scrollY;
+  $('aboutView').hidden = !about; $('newsView').hidden = !news;
+  $('listView').hidden = !!(f || cmp || tax || about || news); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
+  news ? $('navNews').setAttribute('aria-current', 'page') : $('navNews').removeAttribute('aria-current');
+  !(f || cmp || tax || about || news) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
   tax && !dca ? $('navTax').setAttribute('aria-current', 'page') : $('navTax').removeAttribute('aria-current');
   dca ? $('navDca').setAttribute('aria-current', 'page') : $('navDca').removeAttribute('aria-current');
   renderTray();
-  LISTV = !(f || cmp || tax || about); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
+  LISTV = !(f || cmp || tax || about || news); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
   if (about) { scrollTo(0, 0); renderAbout(); return; }
+  if (news) { scrollTo(0, 0); renderNews(); return; }
   if (dca) { scrollTo(0, 0); renderDcaView(); const bs = [...new Set(DCAF.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))]; await Promise.all(bs.map(loadHist)); if (seq === routeSeq) renderDcaView(); return; }
   if (tax) { scrollTo(0, 0); renderTax(); return; }
   if (f) {
