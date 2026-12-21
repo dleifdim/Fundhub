@@ -432,6 +432,8 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .tk.tv{height:auto;min-height:46px}.tk.tv .tk-vp{-webkit-mask-image:none;mask-image:none}.tk.tv .tradingview-widget-container{width:100%}
 .tvq{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.tvq-c{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);min-height:86px}
 .tvc-h{font-size:15px;margin:18px 0 10px}
+.tradingview-widget-container,.tradingview-widget-container iframe{color-scheme:light}
+.tvq-c{background:#fff!important}.tk.tv .tk-vp{background:#131722}
 </style>
 </head>
 <body>
@@ -1317,19 +1319,19 @@ async function fundNewsBox(f) {
 }
 
 /* ---------- TradingView (เฉพาะเว็บจริงบน GitHub Pages; artifact บล็อกสคริปต์ภายนอก) ---------- */
-const TV_ON = false; // ปิดไว้: วิดเจ็ตแสดงตัวเลขไม่ชัดบน iPhone โหมดมืด
+const TV_ON = /github\.io$/.test(location.hostname);
 const TV_SYM = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['OANDA:JP225USD', 'Nikkei 225'], ['OANDA:HK33HKD', 'Hang Seng'], ['OANDA:DE30EUR', 'DAX เยอรมนี'], ['TVC:UKOIL', 'น้ำมันเบรนท์'], ['OANDA:XAUUSD', 'ทองคำ'], ['FX_IDC:USDTHB', 'ดอลลาร์/บาท'], ['CAPITALCOM:DXY', 'ดัชนีดอลลาร์'], ['BITSTAMP:BTCUSD', 'Bitcoin']];
 const tvDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 function tvWidget(el, name, cfg, onerr) {
   const box = document.createElement('div'); box.className = 'tradingview-widget-container';
   const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; box.appendChild(inner);
   const sc = document.createElement('script'); sc.async = true; sc.src = `https://s3.tradingview.com/external-embedding/embed-widget-${name}.js`;
-  sc.textContent = JSON.stringify({ locale: 'th_TH', isTransparent: true, ...cfg }); if (onerr) sc.onerror = onerr;
+  sc.textContent = JSON.stringify({ locale: 'th_TH', ...cfg }); if (onerr) sc.onerror = onerr;
   box.appendChild(sc); el.appendChild(box);
 }
 function fillTvQuotes() {
   const el = $('tvQuotes'); if (!el || el.dataset.on) return; el.dataset.on = 1;
-  TV_SYM.forEach(([symbol]) => { const d = document.createElement('div'); d.className = 'tvq-c'; el.appendChild(d); tvWidget(d, 'single-quote', { symbol, width: '100%', colorTheme: tvDark() ? 'dark' : 'light' }); });
+  TV_SYM.forEach(([symbol]) => { const d = document.createElement('div'); d.className = 'tvq-c'; el.appendChild(d); tvWidget(d, 'single-quote', { symbol, width: '100%', colorTheme: 'light', isTransparent: false }); });
 }
 
 /* ---------- แถบตัวเลขตลาดวิ่ง (ticker) ---------- */
@@ -1348,7 +1350,7 @@ function fillTvQuotes() {
   if (TV_ON) {
     const vp = document.querySelector('#ticker .tk-vp'), keep = vp.innerHTML;
     $('ticker').classList.add('tv'); vp.innerHTML = '';
-    tvWidget(vp, 'ticker-tape', { symbols: TV_SYM.map(([proName, title]) => ({ proName, title })), showSymbolLogo: false, displayMode: 'compact', colorTheme: 'dark' },
+    tvWidget(vp, 'ticker-tape', { symbols: TV_SYM.map(([proName, title]) => ({ proName, title })), showSymbolLogo: false, displayMode: 'compact', colorTheme: 'dark', isTransparent: false },
       () => { $('ticker').classList.remove('tv'); vp.innerHTML = keep; });
     $('ticker').hidden = false;
   }
