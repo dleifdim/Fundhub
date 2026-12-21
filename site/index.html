@@ -436,6 +436,8 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .tvq-c{background:#fff!important}.tk.tv .tk-vp{background:#131722}
 .tvq-c{height:76px;min-height:0!important;overflow:hidden}.tvq-c .tradingview-widget-container{height:auto!important}
 @media (max-width:760px){.tvq{grid-template-columns:1fr;gap:8px}}
+.idl p{margin:2px 0 8px;font-size:15.5px;font-weight:600;color:var(--acc);line-height:1.55}
+.idl-t{display:flex;flex-wrap:wrap;gap:6px}.idl-t span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--accSoft);color:var(--acc);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
 </style>
 </head>
 <body>
@@ -1431,6 +1433,16 @@ document.addEventListener('click', async (e) => {
   setTimeout(() => { b.textContent = 'คัดลอก'; }, 2000);
 });
 const backLink = '<a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปหน้ารวมกองทุน</a>';
+function idLine(f) {
+  const d = detOf(f); if (!d) return '';
+  const idx = /อิงดัชนี/.test(d.style_th || '');
+  const sent = d.master ? `ลงทุนผ่านกองหลัก ${d.master}${idx ? ' เพื่อให้ผลตอบแทนใกล้เคียงดัชนีอ้างอิง' : ''}` : '';
+  const fx = f.region && f.region !== 'th' && d.hedge ? (/^ไม่ป้องกัน/.test(d.hedge) ? 'ไม่ป้องกันค่าเงิน' : /^ทั้งหมด/.test(d.hedge) ? 'ป้องกันค่าเงินเกือบทั้งหมด' : /^ดุลยพินิจ/.test(d.hedge) ? 'ป้องกันค่าเงินตามดุลยพินิจ' : '') : '';
+  const style = idx ? 'กองดัชนี' : /เชิงรุก/.test(d.style_th || '') ? 'บริหารเชิงรุก' : /Smart Beta/.test(d.style_th || '') ? 'Smart Beta' : '';
+  const tags = [f.region && f.region !== 'th' && REGION_LABEL[f.region], ...(f.themes || []).slice(0, 1).map((k) => THEME_LABEL[k]), style, fx].filter(Boolean).slice(0, 4);
+  if (!sent && !tags.length) return '';
+  return `<div class="idl">${sent ? `<p>${esc(sent)}</p>` : ''}${tags.length ? `<div class="idl-t">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`;
+}
 function renderDetail(f) {
   const d = detOf(f), r = f.risk, y = f.ret, t = f.ter, dv = f.div, pdf = f.pdf, au = amcUrlOf(f);
   const asof = fact(f, 'urls')[0]?.as_of_date;
@@ -1446,8 +1458,9 @@ function renderDetail(f) {
         <div class="chips"><span>${esc(TYPE_LABEL[f.type])}</span><span>${esc(amcShort(f.amc))}</span>${f.tax ? `<span>${esc(f.tax)}</span>` : ''}${f.ipo ? '<span>เปิดขายครั้งแรก (IPO)</span>' : ''}${d?.c ? `<span>ชนิดหน่วย ${esc(d.c)}</span>` : ''}</div>
         <h1 style="font-size:clamp(28px,4vw,36px);display:flex;align-items:center;gap:6px">${starBtn(f.code)}${esc(f.code)}</h1>
         ${f.name ? `<p style="margin:0;font-size:18px;color:var(--ink2)">${esc(f.name)}</p>` : ''}
-        <p class="note">${[f.en && esc(f.en), asofTh && 'ข้อมูล Factsheet ณ ' + asofTh].filter(Boolean).join(' · ')}</p>
+        ${idLine(f)}
         ${aumLine(f)}
+        <p class="note" style="margin:0">${[f.en && esc(f.en), asofTh && 'ข้อมูล Factsheet ณ ' + asofTh].filter(Boolean).join(' · ')}</p>
         ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดกองทุนไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'}</p>` : ''}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px">
