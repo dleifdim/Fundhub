@@ -395,6 +395,7 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 @media (max-width:760px){.nf-kv{grid-template-columns:minmax(0,1fr)}.nf-kv dt{margin-top:6px}}
 .fnb{padding:16px 20px;border-left:4px solid #C9A85C;display:flex;flex-direction:column;gap:6px}.fnb-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.fnb-h b{font-size:17px}.fnb-h small{color:var(--mute)}
 .fnb p{margin:0;line-height:1.65;font-size:15.5px}.fnb-l{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}.fnb-l a{font-weight:600}.fnb-n{color:var(--faint);font-size:12.5px}
+.nf-story{scroll-margin-top:170px;transition:box-shadow .3s}.nf-hit{box-shadow:0 0 0 3px #C9A85C,0 8px 24px rgba(169,138,69,.25)}
 </style>
 </head>
 <body>
@@ -1217,7 +1218,7 @@ async function renderNewsFull() {
     <nav class="nf-toc" aria-label="สารบัญ">${[['mk', 'ตัวเลขตลาด'], ['news', 'ข่าวสำคัญ'], ['flow', 'เงินไหลเข้าออกกองทุน'], ['ideas', 'ไอเดียกองทุน'], ['cal', 'ปฏิทิน'], ['talk', 'คุยกับลูกค้า'], ['src', 'แหล่งข้อมูล']].map(([k, l]) => `<a href="#news-full" data-nf="${k}">${l}</a>`).join('')}</nav>
     ${sec('mk', 'ตัวเลขตลาด', `<div class="txw"><table class="dt nf-t"><thead><tr><th>สินทรัพย์</th><th class="r">ล่าสุด</th><th class="r">1 วัน</th><th>แปลว่าอะไร</th></tr></thead><tbody>${n.markets.map((r) => `<tr><th scope="row" style="font-weight:600">${esc(r[0])}</th><td class="r" style="font-weight:600">${esc(r[1])}</td><td class="r ${sg(r[2])}" style="font-weight:600">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
       <h3 class="nf-h3">สัปดาห์ที่แล้วสินทรัพย์เชื่อมกันอย่างไร</h3>${n.chains.map((c) => `<div class="nf-chain">${c.map((x) => `<span>${esc(x)}</span>`).join('<i>→</i>')}</div>`).join('')}${easy(n.marketsEasy)}`)}
-    ${sec('news', `ข่าวสำคัญ ${n.stories.length} เรื่อง`, `<div class="nf-stories">${n.stories.map((x) => `<article class="nf-story"><div class="nw-score">ผลกระทบ ${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= x.s ? 'on' : ''}"></i>`).join('')} ${x.s}/5 · กรอบเวลา ${esc(x.tf)}</div><h3>${esc(x.t)}</h3>
+    ${sec('news', `ข่าวสำคัญ ${n.stories.length} เรื่อง`, `<div class="nf-stories">${n.stories.map((x) => `<article class="nf-story" id="nf-story-${n.stories.indexOf(x)}"><div class="nw-score">ผลกระทบ ${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= x.s ? 'on' : ''}"></i>`).join('')} ${x.s}/5 · กรอบเวลา ${esc(x.tf)}</div><h3>${esc(x.t)}</h3>
       <dl class="nf-kv"><dt>เกิดอะไรขึ้น</dt><dd>${esc(x.what)}</dd><dt>ทำไม</dt><dd>${esc(x.why)}</dd><dt class="up">กองที่อาจได้ประโยชน์</dt><dd>${esc(x.up)}</dd><dt class="down">กองที่ควรระวัง</dt><dd>${esc(x.down)}</dd><dt>ติดตาม</dt><dd>${esc(x.watch)}</dd></dl></article>`).join('')}</div>${easy(n.newsEasy)}`)}
     ${sec('flow', 'เงินไหลเข้าออกกองทุน', `<div class="txw"><table class="dt nf-t"><thead><tr><th>กลุ่ม</th><th>ทิศทาง</th><th>จำนวน</th></tr></thead><tbody>${n.flows.map((r) => `<tr><th scope="row" style="font-weight:600">${esc(r[0])}</th><td><span class="nw-tag ${tags[r[1]]}">${esc(r[2])}</span></td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div><p class="note">${esc(n.flowsNote)}</p>${easy(n.flowsEasy)}`)}
     ${sec('ideas', 'ไอเดียกองทุนจากข่าววันนี้', `<p class="lead" style="margin:0">${esc(n.ideasLead)}</p><div class="txw"><table class="dt nf-t nw-ft"><thead><tr><th>ประเภท</th><th>มุมมอง</th><th>ตัวอย่างกองทุน</th><th>เหตุผลจากข่าว</th><th>มุมมองจะเปลี่ยนเมื่อ</th></tr></thead><tbody>${n.funds.map((r) => `<tr><th scope="row" style="font-weight:600">${esc(r[0])}</th><td><span class="nw-tag ${tags[r[1]]}">${esc(r[2])}</span></td><td>${codes(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join('')}</tbody></table></div><p class="note">${esc(n.fundsNote)} · เป็นไอเดียสำหรับวิเคราะห์ต่อ ไม่ใช่คำแนะนำเฉพาะบุคคล</p>${easy(n.ideasEasy)}`)}
@@ -1226,6 +1227,7 @@ async function renderNewsFull() {
     ${sec('src', 'แหล่งข้อมูลและข้อจำกัด', `<ul class="nf-src">${n.sources.map(([t, u]) => `<li><a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul><p class="note"><b>ยืนยันไม่ได้วันนี้:</b> ${esc(n.unverified)}</p><p class="note">รายงานนี้จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`)}
     <div class="nw-cta"><a class="btn dbtn dbtn-exp" href="#news">กลับไปข่าวฉบับย่อ</a></div>`;
 }
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-gostory]'); if (g) window.__goStory = +g.dataset.gostory; });
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-nf]'); if (!a) return; e.preventDefault(); document.getElementById('nf-' + a.dataset.nf)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
 /* ---------- ข่าววันนี้กับกองนี้: จับคู่กองกับกลุ่มสินทรัพย์ ---------- */
@@ -1256,7 +1258,7 @@ async function fundNewsBox(f) {
   if (!vw) { el.innerHTML = `<div class="fnb-h"><b>ข่าววันนี้กับกองนี้</b><span class="nw-tag" style="background:var(--soft);color:var(--mute)">ไม่มีประเด็นเฉพาะ</span></div><p>ข่าววันที่ ${esc(dt)} ไม่มีประเด็นที่กระทบกองกลุ่มนี้โดยตรง <a href="#news">ดูข่าววันนี้ ›</a></p>`; return; }
   const [name, v, why, ids] = vw;
   el.innerHTML = `<div class="fnb-h"><b>ข่าววันนี้กับกองนี้</b><span class="nw-tag ${v}">${lab[v]}</span><small>กลุ่ม${esc(name)} · ${esc(dt)}</small></div>
-    <p>${esc(why)}</p>${ids.length ? `<div class="fnb-l">ข่าวที่เกี่ยวข้อง: ${ids.map((i) => NEWSF.stories[i]).filter(Boolean).map((x) => `<a href="#news-full">${esc(x.t)} ›</a>`).join('')}</div>` : ''}
+    <p>${esc(why)}</p>${ids.length ? `<div class="fnb-l">ข่าวที่เกี่ยวข้อง: ${ids.filter((i) => NEWSF.stories[i]).map((i) => `<a href="#news-full" data-gostory="${i}">${esc(NEWSF.stories[i].t)} ›</a>`).join('')}</div>` : ''}
     <small class="fnb-n">สรุปโดย AI จากข่าวของวันนั้น เป็นมุมมองระยะสั้นต่อกลุ่มสินทรัพย์ ไม่ใช่การคาดการณ์หรือคำแนะนำซื้อขายกองนี้</small>`;
 }
 
@@ -2269,7 +2271,7 @@ async function route() {
   LISTV = !(f || cmp || tax || about || news || newsF); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
   if (about) { scrollTo(0, 0); renderAbout(); return; }
   if (news) { scrollTo(0, 0); renderNews(); return; }
-  if (newsF) { scrollTo(0, 0); renderNewsFull(); return; }
+  if (newsF) { scrollTo(0, 0); renderNewsFull().then(() => { const i = window.__goStory; window.__goStory = null; const el = i != null && document.getElementById('nf-story-' + i); if (el) { requestAnimationFrame(() => { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('nf-hit'); setTimeout(() => el.classList.remove('nf-hit'), 2600); }); } }); return; }
   if (dca) { scrollTo(0, 0); renderDcaView(); const bs = [...new Set(DCAF.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))]; await Promise.all(bs.map(loadHist)); if (seq === routeSeq) renderDcaView(); return; }
   if (tax) { scrollTo(0, 0); renderTax(); return; }
   if (f) {
