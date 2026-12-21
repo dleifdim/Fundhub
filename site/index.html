@@ -285,6 +285,43 @@ body.has-tray{padding-bottom:96px}
 .dbtn-web{background:light-dark(#3A4540,#4A5650);border-color:light-dark(#3A4540,#4A5650);color:#fff}.dbtn-web:hover{background:light-dark(#2C3531,#56635C)}
 .dbtn-exp{background:light-dark(#1F4A2D,#2C6B42);border-color:light-dark(#1F4A2D,#2C6B42);color:#fff}.dbtn-exp:hover{background:light-dark(#173822,#347A4C)}
 @media (max-width:600px){.dbtn{flex:1 1 auto;justify-content:center;padding:0 14px;font-size:15px}}
+.xs-bd{display:grid!important;grid-template-columns:1.25fr 1fr .95fr;gap:28px;padding:26px 44px 14px;min-height:0}
+.xs-col{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden;position:relative}
+.xs-col .xs-h{margin:0 0 6px}.xs-col .xs-pl{margin-top:0}.xb-head{margin-bottom:4px}
+.xs-col .xs-top b{font-size:17px}
+.xp-main{flex:1;display:flex;min-height:0}
+.xp-side{width:330px;flex:none;background:var(--card);color:var(--ink);overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--line)}
+.xp-hint{margin:0;font-size:13px;color:var(--mute);line-height:1.6}
+.xp-grp{display:flex;flex-direction:column;gap:2px}.xp-grp>b{font-size:13px;color:var(--faint);margin-bottom:2px}
+.xp-it{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;border-radius:8px;background:var(--bg)}
+.xp-it label{display:flex;align-items:center;gap:8px;font-size:14px;flex:1;min-width:0;cursor:pointer}.xp-it small{color:var(--faint);font-size:11.5px}
+.xp-it.xp-na{opacity:.55}
+.xp-mv{display:flex;gap:2px;flex:none}.xp-mv button{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;cursor:pointer;padding:0}.xp-mv button:disabled{opacity:.3;cursor:default}
+.xp-empty{font-size:13px;color:var(--faint);padding:4px 6px}
+.xp-warn{margin:0;font-size:13px;color:var(--down);background:light-dark(#FDECEA,#3A1C1A);padding:8px 10px;border-radius:8px;line-height:1.5}
+.xs-edit .xb{position:relative;cursor:grab;outline:1px dashed transparent;outline-offset:4px;border-radius:4px}
+.xs-edit .xb:hover{outline-color:#B09B5E}.xs-edit .xb-drag{opacity:.35}
+.xb-tag{position:absolute;top:-14px;right:0;font-size:11px;background:#B09B5E;color:#fff;padding:1px 8px;border-radius:4px;opacity:0;pointer-events:none}.xs-edit .xb:hover .xb-tag{opacity:1}
+.xs-edit .xs-col{outline:1px dashed #D2DCD5;outline-offset:6px}.xs-edit .xs-col.xs-drop{outline:2px dashed #1F4A2D}.xs-edit .xs-col.xs-over{outline:2px solid #C62828}
+.xb-line{height:3px;background:#1F4A2D;border-radius:2px;flex:none}
+@media (max-width:760px){.xp-main{flex-direction:column}.xp-stage{flex:none;height:40vh;order:-1}.xp-side{width:auto;border-right:none;border-top:1px solid var(--line);flex:1}}
+.xs-nav{border:1px solid #E4EBE6;border-radius:8px;padding:8px 10px}.xs-navr{display:flex;align-items:baseline;gap:10px}.xs-navr b{font-size:18px}.xs-navr span{font-size:11.5px;color:#5F6F64}
+.xs-navs{width:100%;height:96px;display:block;margin:4px 0}.xs-navd{display:flex;justify-content:space-between;font-size:11px;color:#5F6F64}
+.xs-tb{font-size:12.5px}.xs-tb>div{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;padding:3px 0;border-bottom:1px solid #E4EBE6;text-align:right}.xs-tb>div>:first-child{text-align:left;color:#4A5B4F}.xs-tbh{font-weight:700;color:#16301F;font-size:11.5px}
+.xs-yr>div{display:grid;grid-template-columns:40px 1fr 62px;gap:8px;align-items:center;font-size:12.5px;padding:2px 0}.xs-yr i{position:relative;height:10px;background:#EEF2EF;border-radius:3px;display:block}.xs-yr em{position:absolute;top:0;bottom:0;border-radius:3px}.xs-yr b{text-align:right}
+.xs-kv>div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;border-bottom:1px solid #E4EBE6}.xs-kv span{color:#4A5B4F}.xs-kv b{font-weight:600;text-align:right}
+.xs-note{background:#F6F2E6;border-left:4px solid #B09B5E;padding:8px 12px;border-radius:0}.xs-note p{margin:0;font-size:13px;line-height:1.6;color:#18291E;white-space:normal}
+.xp-new{white-space:nowrap;background:light-dark(#F3EEE0,#2E2814);color:light-dark(#6B5414,#E5D39A);padding:0 6px;border-radius:4px;font-size:11px!important}
+.xp-nt{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--ink2)}.xp-nt textarea{font:inherit;font-weight:400;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.xp-pager{display:flex;align-items:center;justify-content:center;gap:12px;color:#fff;margin-bottom:10px;font-weight:600}.xp-pager:empty{display:none}.xp-pager small{font-weight:400;opacity:.8}
+.xp-pager button{width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-size:18px;cursor:pointer}.xp-pager button:disabled{opacity:.3;cursor:default}
+.xp-stage{flex-direction:column}
+.xp-funds{display:flex;flex-wrap:wrap;gap:6px}.xp-fc{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}.xp-fc.on{border-color:var(--acc);background:var(--accSoft)}
+.xp-fc button{border:none;background:none;color:var(--ink);font-size:13px;font-weight:600;padding:5px 8px;cursor:pointer}.xp-fc button+button{padding:5px 7px;color:var(--faint);border-left:1px solid var(--line)}.xp-fc button:disabled{opacity:.3}
+.xp-add{position:relative;margin-top:6px}.xp-add input{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.xp-add ul{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);list-style:none;margin:0;padding:4px;max-height:260px;overflow:auto}
+.xp-add li{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column}.xp-add li:hover{background:var(--accSoft)}.xp-add li small{color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xp-sub{color:var(--faint);font-size:12px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -382,6 +419,7 @@ body.has-tray{padding-bottom:96px}
   <div id="trayChips" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>
   <div style="display:flex;gap:8px;align-items:center">
     <button type="button" id="trayClear" style="background:none;border:none;color:#CBD5E1;font-size:15px;font-weight:600;min-height:44px;padding:0 10px;cursor:pointer">ล้างทั้งหมด</button>
+    <button type="button" class="go" id="trayExp" style="background:#B09B5E;color:#16301F;border:none;cursor:pointer">Export</button>
     <a class="go" id="trayGo" href="#compare">เปรียบเทียบ ›</a>
   </div>
 </div></div>
@@ -1182,7 +1220,17 @@ function renderDetail(f) {
 /* ---------- Export: สรุปกองทุน 1 หน้า (16:9) ---------- */
 const CTRY = { TH: 'ไทย', US: 'สหรัฐอเมริกา', CN: 'จีน', HK: 'ฮ่องกง', JP: 'ญี่ปุ่น', KR: 'เกาหลีใต้', TW: 'ไต้หวัน', SG: 'สิงคโปร์', MY: 'มาเลเซีย', ID: 'อินโดนีเซีย', PH: 'ฟิลิปปินส์', VN: 'เวียดนาม', IN: 'อินเดีย', AU: 'ออสเตรเลีย', NZ: 'นิวซีแลนด์', GB: 'สหราชอาณาจักร', IE: 'ไอร์แลนด์', LU: 'ลักเซมเบิร์ก', DE: 'เยอรมนี', FR: 'ฝรั่งเศส', NL: 'เนเธอร์แลนด์', CH: 'สวิตเซอร์แลนด์', SE: 'สวีเดน', DK: 'เดนมาร์ก', NO: 'นอร์เวย์', FI: 'ฟินแลนด์', ES: 'สเปน', IT: 'อิตาลี', BE: 'เบลเยียม', AT: 'ออสเตรีย', PT: 'โปรตุเกส', CA: 'แคนาดา', MX: 'เม็กซิโก', BR: 'บราซิล', CL: 'ชิลี', QA: 'กาตาร์', AE: 'สหรัฐอาหรับเอมิเรตส์', SA: 'ซาอุดีอาระเบีย', KW: 'คูเวต', BH: 'บาห์เรน', OM: 'โอมาน', IL: 'อิสราเอล', TR: 'ตุรกี', ZA: 'แอฟริกาใต้', KY: 'หมู่เกาะเคย์แมน', BM: 'เบอร์มิวดา', JE: 'เจอร์ซีย์', GG: 'เกิร์นซีย์', VG: 'หมู่เกาะบริติชเวอร์จิน', XS: 'ตราสารระหว่างประเทศ', '?': 'ไม่ระบุ' };
 const ctryName = (c) => CTRY[c] || CTRY[String(c).toUpperCase()] || String(c);
-function exportSlide(f) {
+/* ---------- ตัวจัดหน้า Export: เลือกส่วนที่จะใส่ และลากจัดตำแหน่ง ---------- */
+const XB = [['perf', 'ผลตอบแทนย้อนหลัง'], ['facts', 'รายละเอียดกองทุน'], ['alloc', 'สัดส่วนประเภททรัพย์สิน'], ['stats', 'ข้อมูลเชิงสถิติ'], ['top5', 'ทรัพย์สินที่ลงทุน 5 อันดับแรก'], ['ctry', 'การจัดสรรรายประเทศ'], ['aum', 'มูลค่าทรัพย์สินสุทธิ'],
+  ['nav', 'กราฟ NAV ย้อนหลัง 1 ปี'], ['bench', 'ผลตอบแทนเทียบตัวชี้วัด'], ['years', 'ผลตอบแทนรายปี'], ['fees', 'ค่าธรรมเนียม'], ['trade', 'การซื้อขาย'], ['div', 'การจ่ายปันผล'], ['codes', 'รหัสกองทุน (ISIN)'], ['note', 'ข้อความเพิ่มเติม']];
+const XB_EXTRA = ['nav', 'bench', 'years', 'fees', 'trade', 'div', 'codes', 'note'];
+let XNOTE = {}; try { XNOTE = JSON.parse(localStorage.getItem('fundhub-xnote') || '{}') || {}; } catch {}
+const XB_LABEL = Object.fromEntries(XB);
+const XL_DEF = () => ({ cols: [['perf', 'facts', 'note'], ['alloc', 'stats', 'nav', 'bench', 'years'], ['top5', 'ctry', 'aum', 'fees', 'trade', 'div', 'codes']], off: [...XB_EXTRA] });
+let XL = XL_DEF();
+try { const v = JSON.parse(localStorage.getItem('fundhub-xlayout') || 'null'); if (v && Array.isArray(v.cols) && v.cols.length === 3) { const known = new Set(XB.map(([k]) => k)); const seen = new Set(); v.cols = v.cols.map((c) => c.filter((k) => known.has(k) && !seen.has(k) && seen.add(k))); v.off = (v.off || []).filter((k) => known.has(k)); const df = XL_DEF(); XB.forEach(([k]) => { if (!seen.has(k)) { const c = df.cols.findIndex((x) => x.includes(k)); v.cols[c < 0 ? 2 : c].push(k); if (XB_EXTRA.includes(k)) v.off.push(k); } }); XL = v; } } catch {}
+const saveXL = () => { try { localStorage.setItem('fundhub-xlayout', JSON.stringify(XL)); } catch {} };
+function exportBlocks(f) {
   const d = detOf(f) || {};
   const th = (v) => v ? new Date(v + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const rows = [...fact(f, 'allocation')].sort((a, b) => (a.asset_seq || 0) - (b.asset_seq || 0));
@@ -1192,7 +1240,7 @@ function exportSlide(f) {
   let acc = 0;
   const segs = tot > 0 ? rows.map((r, i) => { const v = Math.max(0, num(r.asset_ratio) || 0); if (!v) return ''; const len = v / tot * 100, L = Math.max(0, len - (len > 1.2 ? 0.6 : 0)); const o = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${cols[i % cols.length]}" stroke-width="6" stroke-dasharray="${L} ${100 - L}" stroke-dashoffset="${25 - acc}"/>`; acc += len; return o; }).join('') : '';
   const neg = rows.some((r) => (num(r.asset_ratio) || 0) < 0);
-  const tr = terRow(f), au = aumData(f), asof = fact(f, 'urls')[0]?.as_of_date;
+  const tr = terRow(f), au = aumData(f);
   const ctr = (d.ctry?.rows || []).map(([c, v]) => [ctryName(c), +v]);
   const ct = ctr.length ? (ctr.length > 5 ? [...ctr.slice(0, 4), ['อื่นๆ', ctr.slice(4).reduce((t, x) => t + x[1], 0)]] : ctr) : null;
   const perf = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].map(([k, l]) => [l, perfVal(f, 'fund', k)]).filter(([, v]) => v != null);
@@ -1208,62 +1256,192 @@ function exportSlide(f) {
     ['กองทุนหลัก', d.master], ['ป้องกันความเสี่ยงค่าเงิน', d.hedge], ['สิทธิลดหย่อนภาษี', f.tax],
     ['นโยบายปันผล', f.div], ['ค่าใช้จ่ายรวมต่อปี', f.ter != null ? +f.ter.toFixed(3) + '%' + (tr && num(tr.rate) != null ? ` (เพดาน ${+num(tr.rate).toFixed(2)}%)` : '') : ''],
   ].filter(([, v]) => v);
-  const risk = fact(f, 'risk')[0]?.risk_spectrum_desc || '';
-  return `<div class="xs" id="xsSlide">
-    <div class="xs-hd"><div class="xs-tt">สรุปข้อมูลกองทุน</div><div class="xs-br"><img src="icons/logo-128.png" width="44" height="44" alt="">Fund Hub</div></div>
-    <div class="xs-bd">
-      <div class="xs-l">
-        <div class="xs-code">${esc(f.code)}</div>
+  const H = (t) => `<div class="xs-h">${t}</div>`;
+  return {
+    perf: perf.length ? `<div class="xs-pl">ผลตอบแทนย้อนหลัง</div><div class="xs-perf">${perf.map(([l, v]) => `<div><span>${l}</span><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}</div>` : '',
+    facts: facts.length ? `${H('รายละเอียดกองทุน')}<div class="xs-facts">${facts.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '',
+    alloc: rows.length ? `<div class="xs-m"><div class="xs-ch">สัดส่วนประเภททรัพย์สิน</div>
+        <div class="xs-dw">${segs ? `<svg viewBox="0 0 42 42" class="xs-dn"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="#EEF2EF" stroke-width="6"/>${segs}</svg>` : ''}
+        <div class="xs-lg">${rows.map((r, i) => `<div><i style="background:${cols[i % cols.length]}"></i><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}</div></div>
+        ${neg ? '<div class="xs-fn">กราฟแสดงเฉพาะรายการที่เป็นบวก</div>' : ''}</div>` : '',
+    stats: stats.length ? `<div class="xs-st">${H('ข้อมูลเชิงสถิติ')}${stats.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '',
+    top5: top.length ? `${H('ทรัพย์สินที่ลงทุน 5 อันดับแรก')}${top.map((r) => `<div class="xs-top"><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}` : '',
+    ctry: ct ? `${H('การจัดสรรการลงทุนรายประเทศ')}<div class="xs-ct"><div class="xs-cth"><span>ประเทศ</span><span>% NAV</span></div>${ct.map(([c, v]) => `<div><span>${esc(c)}</span><b>${v.toFixed(2)}</b></div>`).join('')}</div>${d.ctry.src === 'isin' ? '<div class="xs-fn">ตามประเทศของผู้ออกหลักทรัพย์</div>' : ''}` : '',
+    ...exportExtra(f, d, H, th),
+    aum: au ? `<div class="xs-aum"><span>มูลค่าทรัพย์สินสุทธิ</span><b>${au.v.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</b><small>ณ ${th(au.date)}</small></div>` : '',
+  };
+}
+function exportExtra(f, d, H, th) {
+  const out = {};
+  const s = navSeries(f);
+  if (s && s.v.length > 10) {
+    const end = s.t[s.t.length - 1], i0 = Math.max(0, s.t.findIndex((t) => t >= end - 365));
+    const t = s.t.slice(i0), v = s.v.slice(i0);
+    if (v.length > 5) {
+      const W = 360, Hh = 120, lo = Math.min(...v), hi = Math.max(...v), rg = hi - lo || 1;
+      const pts = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(Hh - (y - lo) / rg * Hh).toFixed(1)}`).join(' ');
+      const r = (v[v.length - 1] / v[0] - 1) * 100, c = r >= 0 ? '#1B7A3E' : '#C62828';
+      out.nav = `${H('กราฟ NAV ย้อนหลัง 1 ปี')}<div class="xs-nav"><div class="xs-navr"><b style="color:${c}">${signed(r)}</b><span>NAV ล่าสุด ${v[v.length - 1].toFixed(4)} บาท</span></div>
+        <svg viewBox="0 0 ${W} ${Hh + 4}" preserveAspectRatio="none" class="xs-navs"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+        <div class="xs-navd"><span>${dayStr(t[0])}</span><span>${dayStr(t[t.length - 1])}</span></div></div>`;
+    }
+  }
+  const ps = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].filter(([k]) => perfVal(f, 'fund', k) != null);
+  const fm = (x) => x == null ? '–' : (x < 0 ? '−' : '') + Math.abs(x).toFixed(2);
+  if (ps.length && ps.some(([k]) => perfVal(f, 'bench', k) != null || perfVal(f, 'peer', k) != null))
+    out.bench = `${H('ผลตอบแทนเทียบตัวชี้วัด (%)')}<div class="xs-tb"><div class="xs-tbh"><span></span><span>กองทุน</span><span>ตัวชี้วัด</span><span>ค่าเฉลี่ยกลุ่ม</span></div>${ps.map(([k, l]) => `<div><span>${l}</span><b>${fm(perfVal(f, 'fund', k))}</b><span>${fm(perfVal(f, 'bench', k))}</span><span>${fm(perfVal(f, 'peer', k))}</span></div>`).join('')}</div>`;
+  const ys = [...new Set(fact(f, 'performance').map((p) => periodKey(p.reference_period)).filter((p) => /^\d{4}$/.test(p)))].sort().slice(-5).map((y) => [y, perfVal(f, 'fund', y)]).filter(([, v]) => v != null);
+  if (ys.length) { const mx = Math.max(...ys.map(([, v]) => Math.abs(v)), 1);
+    out.years = `${H('ผลตอบแทนรายปี')}<div class="xs-yr">${ys.map(([y, v]) => `<div><span>${y}</span><i><em style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(v) / mx * 50}%;background:${v >= 0 ? '#1F4A2D' : '#C62828'}"></em></i><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}</div>`; }
+  const fee = (re) => { const r = fact(f, 'fees').find((x) => re.test(x.fee_type_desc || '')); const n = r ? num(r.actual_value ?? r.rate) : null; return n == null ? null : +n.toFixed(4) + '%'; };
+  const fees = [['ค่าธรรมเนียมการจัดการ', fee(/การจัดการ|management/i)], ['ค่าธรรมเนียมการขาย', fee(/การขายหน่วย|front/i)], ['ค่าธรรมเนียมรับซื้อคืน', fee(/รับซื้อคืน|back/i)], ['ค่าใช้จ่ายรวมทั้งหมด', fee(/รวมทั้งหมด|total/i)]].filter(([, v]) => v);
+  if (fees.length) out.fees = `${H('ค่าธรรมเนียม (% ที่เก็บจริง)')}<div class="xs-kv">${fees.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
+  const m = fact(f, 'minimums')[0], per = fact(f, 'periods');
+  const money = (v, c) => { const n = num(v); if (n == null) return null; const cur = String(c || '').trim(); return n.toLocaleString('th-TH') + ' ' + (!cur || cur === 'THB' ? 'บาท' : cur); };
+  const trade = [['ซื้อครั้งแรกขั้นต่ำ', m && money(m.minimum_sub_ipo, m.minimum_sub_ipo_cur)], ['ซื้อครั้งถัดไปขั้นต่ำ', m && money(m.minimum_sub, m.minimum_sub_cur)],
+    ...per.map((p) => [String(p.type || '').toLowerCase() === 'redemption' ? 'วันที่ขายคืนได้' : 'วันที่ซื้อได้', p.period]),
+    ...per.filter((p) => p.settlement_period).map((p) => ['ได้รับเงินค่าขายคืน', p.settlement_period])].filter(([, v]) => v);
+  if (trade.length) out.trade = `${H('การซื้อขาย')}<div class="xs-kv">${trade.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+  const dv = histOf(f)?.dv || [];
+  if (dv.length) { const last = Date.now() / 864e5 - 365, y12 = dv.filter(([dd]) => Date.parse(dd + 'T00:00:00Z') / 864e5 >= last).reduce((a, [, v]) => a + v, 0);
+    out.div = `${H('การจ่ายปันผล')}<div class="xs-kv"><div><span>รวม 12 เดือนล่าสุด</span><b>${y12 ? y12.toFixed(4) + ' บาท/หน่วย' : '–'}</b></div>${dv.slice(0, 3).map(([dd, v]) => `<div><span>${new Date(dd + 'T00:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span><b>${v.toFixed(4)} บาท</b></div>`).join('')}</div>`; }
+  else if (f.div === 'ไม่จ่าย') out.div = `${H('การจ่ายปันผล')}<div class="xs-kv"><div><span>นโยบายปันผล</span><b>ไม่จ่าย</b></div></div>`;
+  const okIsin = (v) => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(v || ''));
+  const codes = [['ISIN', f.isin || d.isin], ['ISIN กองทุนหลัก', okIsin(d.m_isin?.isin) ? d.m_isin.isin : ''], ['วันจดทะเบียน', d.init ? th(d.init) : '']].filter(([, v]) => v);
+  if (codes.length) out.codes = `${H('รหัสกองทุน')}<div class="xs-kv">${codes.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+  const nt = (XNOTE[f.code] || '').trim();
+  out.note = `<div class="xs-note">${H('หมายเหตุ')}<p>${nt ? esc(nt).replace(/\n/g, '<br>') : '<span style="color:#9AA39C">พิมพ์ข้อความในช่องด้านซ้าย</span>'}</p></div>`;
+  return out;
+}
+function exportSlide(f, L = XL, edit = false) {
+  const d = detOf(f) || {};
+  const th = (v) => v ? new Date(v + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const asof = fact(f, 'urls')[0]?.as_of_date, risk = fact(f, 'risk')[0]?.risk_spectrum_desc || '';
+  const B = exportBlocks(f), off = new Set(L.off);
+  if (!edit && !(XNOTE[f.code] || '').trim()) B.note = '';
+  const blk = (k) => !off.has(k) && B[k] ? `<div class="xb" data-b="${k}"${edit ? ' draggable="true"' : ''}>${edit ? `<span class="xb-tag">${XB_LABEL[k]}</span>` : ''}${B[k]}</div>` : '';
+  const head = `<div class="xb-head"><div class="xs-code">${esc(f.code)}</div>
         <div class="xs-name">${esc(f.name || '')}</div>
         <div class="xs-en">${[f.en && esc(f.en), esc(amcFull(f.amc))].filter(Boolean).join(' · ')}</div>
-        <div class="xs-risk"><span class="xs-rn">ความเสี่ยงระดับ ${f.risk ?? '–'}</span>${risk ? `<span>${esc(risk)}</span>` : ''}</div>
-        ${perf.length ? `<div class="xs-pl">ผลตอบแทนย้อนหลัง</div><div class="xs-perf">${perf.map(([l, v]) => `<div><span>${l}</span><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}</div>` : ''}
-        <div class="xs-h">รายละเอียดกองทุน</div>
-        <div class="xs-facts">${facts.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
-      </div>
-      <div class="xs-mc"><div class="xs-m">
-        <div class="xs-ch">สัดส่วนประเภททรัพย์สิน</div>
-        <div class="xs-dw">${segs ? `<svg viewBox="0 0 42 42" class="xs-dn"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="#EEF2EF" stroke-width="6"/>${segs}</svg>` : '<p class="xs-na">ไม่มีข้อมูล</p>'}
-        <div class="xs-lg">${rows.map((r, i) => `<div><i style="background:${cols[i % cols.length]}"></i><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}</div></div>
-        ${neg ? '<div class="xs-fn">กราฟแสดงเฉพาะรายการที่เป็นบวก</div>' : ''}
-      </div>${stats.length ? `<div class="xs-st"><div class="xs-h" style="margin-top:0">ข้อมูลเชิงสถิติ</div>${stats.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}</div>
-      <div class="xs-r${ct ? ' has-ct' : ''}">
-        <div class="xs-h" style="margin-top:0">ทรัพย์สินที่ลงทุน 5 อันดับแรก</div>
-        ${top.length ? top.map((r, i) => `<div class="xs-top"><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('') : '<p class="xs-na">ไม่มีข้อมูล</p>'}
-        ${ct ? `<div class="xs-h">การจัดสรรการลงทุนรายประเทศ</div><div class="xs-ct"><div class="xs-cth"><span>ประเทศ</span><span>% NAV</span></div>${ct.map(([c, v]) => `<div><span>${esc(c)}</span><b>${v.toFixed(2)}</b></div>`).join('')}</div>${d.ctry.src === 'isin' ? '<div class="xs-fn">ตามประเทศของผู้ออกหลักทรัพย์</div>' : ''}` : ''}
-        ${au ? `<div class="xs-aum"><span>มูลค่าทรัพย์สินสุทธิ</span><b>${au.v.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</b><small>ณ ${th(au.date)}</small></div>` : ''}
-      </div>
-    </div>
+        <div class="xs-risk"><span class="xs-rn">ความเสี่ยงระดับ ${f.risk ?? '–'}</span>${risk ? `<span>${esc(risk)}</span>` : ''}</div></div>`;
+  return `<div class="xs${edit ? ' xs-edit' : ''}" id="xsSlide">
+    <div class="xs-hd"><div class="xs-tt">สรุปข้อมูลกองทุน</div><div class="xs-br"><img src="icons/logo-128.png" width="44" height="44" alt="">Fund Hub</div></div>
+    <div class="xs-bd">${L.cols.map((c, i) => `<div class="xs-col" data-col="${i}">${i === 0 ? head : ''}${c.map(blk).join('')}</div>`).join('')}</div>
     <div class="xs-ft"><span>ที่มาข้อมูล: ก.ล.ต.${asof ? ' ข้อมูล Factsheet ณ ' + th(asof) : ''} ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต</span><span>${new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
   </div>`;
 }
-function openExport(f) {
+const COL_NAME = ['ซ้าย', 'กลาง', 'ขวา'];
+const XMAX = 30;
+async function ensureFund(f) {
+  if (!window.__DETAIL[bucketOf(f)]) await loadAmc(bucketOf(f));
+  if (!detOf(f)) await loadAmc(f.amc);
+  if (!window.__HIST[bucketOf(f)]) await loadHist(bucketOf(f));
+}
+function openExport(f, list) {
   const ov = $('expView');
-  ov.innerHTML = `<div class="xp-bar"><b>ตัวอย่างก่อน Export</b><div style="display:flex;gap:8px"><button type="button" class="btn pri" id="xpPrint">ดาวน์โหลด PDF</button><button type="button" class="btn" id="xpClose">ปิด</button></div></div><div class="xp-stage"><div class="xp-fit">${exportSlide(f)}</div></div>`;
+  let XF = (list && list.length ? list : [f.code]).filter((c) => byCode.has(c)).slice(0, XMAX), XI = 0, hits = [];
+  ov.innerHTML = `<div class="xp-bar"><b>จัดหน้าก่อน Export</b><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn pri" id="xpPrint">ดาวน์โหลด PDF</button><button type="button" class="btn dbtn-exp" id="xpPptx" style="color:#fff">ดาวน์โหลด PowerPoint</button><button type="button" class="btn" id="xpClose">ปิด</button></div></div>
+    <div class="xp-main"><aside class="xp-side" id="xpSide"></aside><div class="xp-stage"><div class="xp-pager" id="xpPager"></div><div class="xp-fit"></div></div></div>`;
   ov.hidden = false; document.body.classList.add('xp-on');
-  const fit = () => { const st = ov.querySelector('.xp-stage'), w = st.clientWidth - 32, h = st.clientHeight - 32, k = Math.min(1, w / 1280, h / 720); const el = ov.querySelector('.xp-fit'); el.style.transform = `scale(${k})`; el.style.width = 1280 * k + 'px'; el.style.height = 720 * k + 'px'; };
-  fit(); window.addEventListener('resize', fit); ov._fit = fit;
+  const cur = () => byCode.get(XF[XI]);
+  const fit = () => { const st = ov.querySelector('.xp-stage'), w = st.clientWidth - 32, h = st.clientHeight - 32 - (XF.length > 1 ? 44 : 0), k = Math.min(1, w / 1280, h / 720); const el = ov.querySelector('.xp-fit'); el.style.transform = `scale(${k})`; el.style.width = 1280 * k + 'px'; el.style.height = 720 * k + 'px'; };
+  const where = (k) => { for (let c = 0; c < 3; c++) { const i = XL.cols[c].indexOf(k); if (i >= 0) return [c, i]; } return [2, XL.cols[2].length]; };
+  const move = (k, c, i) => { const [c0, i0] = where(k); XL.cols[c0].splice(i0, 1); if (c === c0 && i > i0) i--; XL.cols[c].splice(Math.max(0, Math.min(i, XL.cols[c].length)), 0, k); };
+  let seq = 0;
+  const draw = async () => {
+    const my = ++seq, ff = cur();
+    if (!window.__HIST[bucketOf(ff)] || !detOf(ff)) { ov.querySelector('.xp-fit').innerHTML = '<div class="xs" style="display:grid;place-items:center;color:#5F6F64">กำลังโหลดข้อมูลกองทุน…</div>'; fit(); await ensureFund(ff); if (my !== seq) return; }
+    const B = exportBlocks(ff);
+    ov.querySelector('.xp-fit').innerHTML = exportSlide(ff, XL, true); fit();
+    $('xpPager').innerHTML = XF.length > 1 ? `<button type="button" data-xpg="-1" aria-label="กองก่อนหน้า"${XI === 0 ? ' disabled' : ''}>‹</button><span>${esc(ff.code)} <small>(${XI + 1}/${XF.length})</small></span><button type="button" data-xpg="1" aria-label="กองถัดไป"${XI === XF.length - 1 ? ' disabled' : ''}>›</button>` : '';
+    const over = [...ov.querySelectorAll('.xs-col')].filter((c) => c.scrollHeight > c.clientHeight + 2).map((c) => +c.dataset.col);
+    ov.querySelectorAll('.xs-col').forEach((c) => c.classList.toggle('xs-over', over.includes(+c.dataset.col)));
+    $('xpSide').innerHTML = `<div class="xp-grp"><b>กองทุนในไฟล์ (${XF.length})</b>
+        <div class="xp-funds">${XF.map((c, i) => `<span class="xp-fc${i === XI ? ' on' : ''}"><button type="button" data-xsel="${i}">${esc(c)}</button><button type="button" data-xrm="${i}" aria-label="เอา ${esc(c)} ออก"${XF.length === 1 ? ' disabled' : ''}>×</button></span>`).join('')}</div>
+        <div class="xp-add"><input type="search" id="xpAdd" placeholder="เพิ่มกองทุน: รหัสหรือชื่อ" autocomplete="off"${XF.length >= XMAX ? ' disabled' : ''}><ul id="xpAddList" hidden></ul></div>
+        <small class="xp-sub">กองละ 1 หน้า ทุกหน้าใช้การจัดวางเดียวกัน (สูงสุด ${XMAX} กอง)</small></div>
+      <p class="xp-hint">ติ๊กเลือกส่วนที่จะใส่ แล้วลากกล่องบนหน้าตัวอย่างเพื่อย้ายตำแหน่ง หรือใช้ปุ่มด้านล่าง</p>
+      ${XL.cols.map((col, c) => `<div class="xp-grp"><b>คอลัมน์${COL_NAME[c]}</b>${col.map((k, i) => { const has = !!B[k], on = !XL.off.includes(k);
+        return `<div class="xp-it${has ? '' : ' xp-na'}"><label><input type="checkbox" data-xon="${k}"${on && has ? ' checked' : ''}${has ? '' : ' disabled'}> ${XB_LABEL[k]}${has ? '' : ' <small>(กองนี้ไม่มีข้อมูล)</small>'}${XB_EXTRA.includes(k) ? ' <small class="xp-new">เพิ่มเติม</small>' : ''}</label>
+          <span class="xp-mv"><button type="button" data-xmv="${k}:up" aria-label="เลื่อนขึ้น"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" data-xmv="${k}:down" aria-label="เลื่อนลง"${i === col.length - 1 ? ' disabled' : ''}>↓</button><button type="button" data-xmv="${k}:left" aria-label="ย้ายไปคอลัมน์ซ้าย"${c === 0 ? ' disabled' : ''}>←</button><button type="button" data-xmv="${k}:right" aria-label="ย้ายไปคอลัมน์ขวา"${c === 2 ? ' disabled' : ''}>→</button></span></div>`; }).join('') || '<div class="xp-empty">ว่าง</div>'}</div>`).join('')}
+      ${!XL.off.includes('note') ? `<label class="xp-nt">ข้อความเพิ่มเติมสำหรับ ${esc(ff.code)}<textarea id="xpNote" rows="4" maxlength="400" placeholder="เช่น ความเห็นของผู้แนะนำ หรือเงื่อนไขที่ลูกค้าควรรู้">${esc(XNOTE[ff.code] || '')}</textarea></label>` : ''}
+      ${over.length ? `<p class="xp-warn">หน้า ${esc(ff.code)}: คอลัมน์${over.map((c) => COL_NAME[c]).join(' และ ')}ยาวเกินหน้า ข้อมูลส่วนล่างจะถูกตัด ลองเอาบางส่วนออกหรือย้ายไปคอลัมน์อื่น</p>` : ''}
+      <button type="button" class="link" id="xpReset">กลับเป็นแบบเริ่มต้น</button>`;
+  };
+  const renderAdd = () => { const ul = $('xpAddList'), v = $('xpAdd')?.value || ''; hits = v.trim() ? searchFunds(v).filter((x) => !XF.includes(x.code)).slice(0, 6) : [];
+    if (!ul) return; ul.hidden = !hits.length; ul.innerHTML = hits.map((x) => `<li data-xadd="${esc(x.code)}"><b>${esc(x.code)}</b><small>${esc(x.name || x.en)}</small></li>`).join(''); };
+  draw(); window.addEventListener('resize', fit); ov._fit = fit;
   const t0 = document.title;
-  $('xpPrint').onclick = () => savePdf(f, t0);
+  $('xpPrint').onclick = () => saveExport(XF, 'pdf', t0);
+  $('xpPptx').onclick = () => saveExport(XF, 'pptx', t0);
   $('xpClose').onclick = closeExport;
-  ov.onclick = (e) => { if (e.target === ov || e.target.classList.contains('xp-stage')) closeExport(); };
+  ov.onclick = (e) => {
+    if (e.target === ov || e.target.classList.contains('xp-stage')) return closeExport();
+    const pg = e.target.closest('[data-xpg]'); if (pg) { XI = Math.max(0, Math.min(XF.length - 1, XI + +pg.dataset.xpg)); draw(); return; }
+    const sl = e.target.closest('[data-xsel]'); if (sl) { XI = +sl.dataset.xsel; draw(); return; }
+    const rm = e.target.closest('[data-xrm]'); if (rm && XF.length > 1) { XF.splice(+rm.dataset.xrm, 1); XI = Math.min(XI, XF.length - 1); draw(); return; }
+    const m = e.target.closest('[data-xmv]'); if (m) { const [k, dir] = m.dataset.xmv.split(':'); const [c, i] = where(k);
+      if (dir === 'up') move(k, c, i - 1); else if (dir === 'down') move(k, c, i + 2); else move(k, c + (dir === 'left' ? -1 : 1), 99);
+      saveXL(); draw(); return; }
+    if (e.target.id === 'xpReset') { XL = XL_DEF(); saveXL(); draw(); }
+  };
+  ov.addEventListener('mousedown', (e) => { const li = e.target.closest('[data-xadd]'); if (!li) return; e.preventDefault(); if (XF.length < XMAX && !XF.includes(li.dataset.xadd)) { XF.push(li.dataset.xadd); XI = XF.length - 1; draw().then(() => $('xpAdd')?.focus()); } });
+  ov.addEventListener('keydown', (e) => { if (e.target.id === 'xpAdd' && e.key === 'Enter' && hits[0]) { e.preventDefault(); if (XF.length < XMAX) { XF.push(hits[0].code); XI = XF.length - 1; draw().then(() => $('xpAdd')?.focus()); } } });
+  ov.addEventListener('focusout', (e) => { if (e.target.id === 'xpAdd') setTimeout(() => { const ul = $('xpAddList'); if (ul) ul.hidden = true; }, 150); });
+  ov.oninput = (e) => {
+    if (e.target.id === 'xpAdd') return renderAdd();
+    if (e.target.id !== 'xpNote') return; const ff = cur(); XNOTE[ff.code] = e.target.value; try { localStorage.setItem('fundhub-xnote', JSON.stringify(XNOTE)); } catch {}
+    const nb = ov.querySelector('.xb[data-b="note"]'); if (nb) { nb.outerHTML = `<div class="xb" data-b="note" draggable="true"><span class="xb-tag">${XB_LABEL.note}</span>${exportBlocks(ff).note}</div>`; } };
+  ov.onchange = (e) => { const k = e.target.dataset?.xon; if (!k) return; XL.off = XL.off.filter((x) => x !== k); if (!e.target.checked) XL.off.push(k); saveXL(); draw(); };
+  /* ลากวางบนหน้าตัวอย่าง */
+  let dragK = null;
+  ov.addEventListener('dragstart', (e) => { const b = e.target.closest?.('.xb'); if (!b) return; dragK = b.dataset.b; b.classList.add('xb-drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragK); } catch {} });
+  ov.addEventListener('dragend', () => { dragK = null; ov.querySelectorAll('.xb-drag,.xs-drop').forEach((x) => x.classList.remove('xb-drag', 'xs-drop')); ov.querySelector('.xb-line')?.remove(); });
+  const slot = (col, y) => { const bs = [...col.querySelectorAll('.xb:not(.xb-drag)')]; let i = bs.findIndex((b) => { const r = b.getBoundingClientRect(); return y < r.top + r.height / 2; }); if (i < 0) i = bs.length; return [i, bs]; };
+  ov.addEventListener('dragover', (e) => { const col = e.target.closest?.('.xs-col'); if (!dragK || !col) return; e.preventDefault();
+    ov.querySelectorAll('.xs-drop').forEach((x) => x !== col && x.classList.remove('xs-drop')); col.classList.add('xs-drop');
+    const [i, bs] = slot(col, e.clientY); let ln = ov.querySelector('.xb-line'); if (!ln) { ln = document.createElement('div'); ln.className = 'xb-line'; }
+    if (bs[i]) col.insertBefore(ln, bs[i]); else col.appendChild(ln); });
+  ov.addEventListener('drop', (e) => { const col = e.target.closest?.('.xs-col'); if (!dragK || !col) return; e.preventDefault();
+    const c = +col.dataset.col, [i, bs] = slot(col, e.clientY);
+    const keys = bs.map((b) => b.dataset.b), visBefore = keys.slice(0, i), anchor = keys[i];
+    const k = dragK; const [c0, i0] = where(k); XL.cols[c0].splice(i0, 1);
+    const pos = anchor ? XL.cols[c].indexOf(anchor) : (visBefore.length ? XL.cols[c].indexOf(visBefore[visBefore.length - 1]) + 1 : XL.cols[c].length);
+    XL.cols[c].splice(pos < 0 ? XL.cols[c].length : pos, 0, k); saveXL(); dragK = null; draw(); });
 }
 const loadJs = (src) => new Promise((ok, no) => { if (document.querySelector(`script[data-src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.dataset.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); });
-async function savePdf(f, t0) {
-  const b = $('xpPrint'), lab = b.textContent; b.disabled = true; b.textContent = 'กำลังสร้างไฟล์…';
+async function saveExport(codes, kind, t0) {
+  const btn = $(kind === 'pdf' ? 'xpPrint' : 'xpPptx'), lab = btn.textContent; ['xpPrint', 'xpPptx'].forEach((id) => ($(id).disabled = true));
+  const fs = codes.map((c) => byCode.get(c)).filter(Boolean);
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1280px;height:720px;pointer-events:none';
+  const name = fs.length === 1 ? `${fs[0].code.replace(/[\\/:*?"<>|]/g, '-')} สรุปกองทุน` : `Fund Hub สรุปกองทุน ${fs.length} กอง`;
   try {
-    await Promise.all([loadJs('lib/html2canvas.min.js'), loadJs('lib/jspdf.umd.min.js')]);
-    host.innerHTML = exportSlide(f); host.firstElementChild.removeAttribute('id'); document.body.appendChild(host);
-    await document.fonts.ready;
-    const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: 1280, height: 720, windowWidth: 1280 });
-    const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], hotfixes: ['px_scaling'], compress: true });
-    pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 1280, 720);
-    pdf.save(`${f.code.replace(/[\\/:*?"<>|]/g, '-')} สรุปกองทุน.pdf`);
-    b.textContent = 'ดาวน์โหลดแล้ว ✓';
+    await Promise.all([loadJs('lib/html2canvas.min.js'), kind === 'pdf' ? loadJs('lib/jspdf.umd.min.js') : loadJs('lib/pptxgen.bundle.js')]);
+    document.body.appendChild(host); await document.fonts.ready;
+    const imgs = [];
+    for (let i = 0; i < fs.length; i++) {
+      btn.textContent = fs.length > 1 ? `กำลังสร้างหน้า ${i + 1}/${fs.length}…` : 'กำลังสร้างไฟล์…';
+      await ensureFund(fs[i]);
+      host.innerHTML = exportSlide(fs[i], XL, false); host.firstElementChild.removeAttribute('id');
+      await new Promise((r) => requestAnimationFrame(r));
+      const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: 1280, height: 720, windowWidth: 1280 });
+      imgs.push(cv.toDataURL('image/jpeg', 0.92));
+    }
+    if (kind === 'pdf') {
+      const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], hotfixes: ['px_scaling'], compress: true });
+      imgs.forEach((d, i) => { if (i) pdf.addPage([1280, 720], 'landscape'); pdf.addImage(d, 'JPEG', 0, 0, 1280, 720); });
+      pdf.save(name + '.pdf');
+    } else {
+      const pp = new window.PptxGenJS(); pp.layout = 'LAYOUT_WIDE'; pp.title = name;
+      imgs.forEach((d) => { const sl = pp.addSlide(); sl.addImage({ data: d, x: 0, y: 0, w: 13.333, h: 7.5 }); });
+      await pp.writeFile({ fileName: name + '.pptx' });
+    }
+    btn.textContent = 'ดาวน์โหลดแล้ว ✓';
   } catch (err) {
-    document.title = `${f.code} สรุปกองทุน`; window.print(); setTimeout(() => (document.title = t0), 1000); b.textContent = lab;
-  } finally { host.remove(); b.disabled = false; setTimeout(() => { const x = $('xpPrint'); if (x) x.textContent = lab; }, 2500); }
+    console.error(err);
+    if (kind === 'pdf') { document.title = name; window.print(); setTimeout(() => (document.title = t0), 1000); }
+    btn.textContent = 'สร้างไฟล์ไม่สำเร็จ';
+  } finally { host.remove(); ['xpPrint', 'xpPptx'].forEach((id) => { const x = $(id); if (x) x.disabled = false; }); setTimeout(() => { const x = kind === 'pdf' ? $('xpPrint') : $('xpPptx'); if (x) x.textContent = lab; }, 2500); }
 }
 function closeExport() { const ov = $('expView'); ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('xp-on'); if (ov._fit) window.removeEventListener('resize', ov._fit); }
 document.addEventListener('click', (e) => { if (e.target.closest('#expBtn')) { const f = byCode.get(decodeURIComponent((location.hash.match(/#f=([^&]+)/) || [])[1] || '')); if (f) openExport(f); } });
@@ -1278,6 +1456,7 @@ function toggleCmp(code) {
   else CMP = [...CMP, code];
   saveCmp(); renderTray(); return true;
 }
+document.addEventListener('click', (e) => { if (e.target.closest('#trayExp') && CMP.length) { const f = byCode.get(CMP[0]); if (f) openExport(f, CMP.slice()); } });
 function renderTray() {
   const show = CMP.length > 0 && !$('listView').hidden && !!META;
   $('tray').hidden = !show; document.body.classList.toggle('has-tray', show);
