@@ -259,7 +259,7 @@ body.has-tray{padding-bottom:96px}
 .xs-rq{background:#E7EEE9;color:#1F4A2D;font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:6px}
 .xs-risk .xs-rq+span{flex-basis:100%}
 .ab{gap:4px}.ab-i{padding:10px 0;border-bottom:1px solid var(--soft)}.ab-i:last-child{border-bottom:none}.ab-i b{font-size:16px;color:var(--ink)}.ab-i p{margin:4px 0 0;color:var(--ink2);font-size:15px;line-height:1.7}
-.tnote{margin:6px 0 0;padding-left:20px}.tnote li{margin:3px 0}
+.nav .nl{margin-right:-6px}.tnote{margin:6px 0 0;padding-left:20px}.tnote li{margin:3px 0}
 @media (max-width:600px){header .wrap{gap:8px 12px;padding-block:10px}.nav{flex-wrap:nowrap;width:100%;gap:2px;overflow-x:auto}.nav a{min-height:36px;padding:0 10px;font-size:14px;white-space:nowrap}.nav .nl{display:none}.logo small{display:none}#status{font-size:12.5px}}
 .txw{overflow-x:auto}.txt{min-width:760px}
 @media (max-width:600px){.txw{overflow:visible}.txt{min-width:0;display:block}.txt thead,.txt tbody{display:block}
@@ -278,6 +278,9 @@ body.has-tray{padding-bottom:96px}
 .cmp tr>th{grid-column:1/-1;width:auto!important;padding:10px 12px 2px;font-size:13px;border:none}.cmp tr>td{width:auto!important;padding:4px 12px 10px;font-size:14px;border:none}
 .cmp tr>td::before{content:'';display:block;width:18px;height:3px;border-radius:2px;margin-bottom:4px;background:var(--c)}
 .cmp tr>td:nth-of-type(1){--c:#0F766E}.cmp tr>td:nth-of-type(2){--c:#D97706}.cmp tr>td:nth-of-type(3){--c:#4F46E5}.cmp tr>td:nth-of-type(4){--c:#DB2777}.cmp .bt{display:none}.cmp .star{margin-left:4px;padding:0 6px}}
+.sk{display:block;height:14px;width:100%;border-radius:6px;background:linear-gradient(90deg,var(--soft) 25%,var(--line) 37%,var(--soft) 63%);background-size:400% 100%;animation:skm 1.4s ease infinite}
+.skw{display:flex;flex-direction:column;gap:14px}.skw .kpi{gap:10px}.panel .sk+.sk{margin-top:10px}
+@keyframes skm{0%{background-position:100% 50%}100%{background-position:0 50%}}
 </style>
 </head>
 <body>
@@ -966,7 +969,7 @@ function renderDcaResults() {
   const box = $('dcaRes'); if (!box) return;
   const fs = DCAF.map((c) => byCode.get(c)).filter(Boolean);
   if (!fs.length) { box.innerHTML = ''; return; }
-  if (fs.some((f) => !window.__HIST[bucketOf(f)])) { box.innerHTML = '<p class="card" style="margin:0;padding:20px;color:var(--mute)">กำลังโหลดข้อมูล NAV…</p>'; return; }
+  if (fs.some((f) => !window.__HIST[bucketOf(f)])) { box.innerHTML = '<div class="card" style="padding:20px" role="status" aria-label="กำลังโหลดข้อมูล NAV"><i class="sk" style="height:260px"></i></div>'; return; }
   const ok = fs.filter((f) => { const s = navSeries(f); return s && s.t.length >= 30; });
   const miss = fs.filter((f) => !ok.includes(f));
   const missNote = miss.length ? `<p class="note">ไม่มีข้อมูล NAV พอสำหรับจำลอง: ${miss.map((f) => esc(f.code)).join(', ')}</p>` : '';
@@ -1543,7 +1546,7 @@ document.addEventListener('click', (e) => {
 });
 function navPanel(f) {
   const s = navSeries(f);
-  if (!s) return window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">${f.ipo ? 'กองนี้อยู่ระหว่างเสนอขายครั้งแรก (IPO) จึงยังไม่มี NAV' : f._mixed ? 'ข้อมูล NAV ของกองนี้ยังไม่ครบถ้วน จะแสดงกราฟหลังอัปเดตรอบถัดไป' : 'ยังไม่มีข้อมูล NAV ของชนิดหน่วยนี้'}</p></section>` : `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">กำลังโหลดกราฟ…</p></section>`;
+  if (!s) return window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">${f.ipo ? 'กองนี้อยู่ระหว่างเสนอขายครั้งแรก (IPO) จึงยังไม่มี NAV' : f._mixed ? 'ข้อมูล NAV ของกองนี้ยังไม่ครบถ้วน จะแสดงกราฟหลังอัปเดตรอบถัดไป' : 'ยังไม่มีข้อมูล NAV ของชนิดหน่วยนี้'}</p></section>` : `<section class="card panel" role="status" aria-label="กำลังโหลดกราฟ"><h2>NAV ย้อนหลัง</h2><div style="display:flex;gap:8px">${'<i class="sk" style="width:56px;height:36px"></i>'.repeat(5)}</div><i class="sk" style="height:300px"></i></section>`;
   const lastT = s.t[s.t.length - 1], lastV = s.v[s.v.length - 1], prevV = s.v[s.v.length - 2];
   const chg = prevV ? (lastV / prevV - 1) * 100 : null;
   return `<section class="card panel"><div style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end"><h2>NAV ย้อนหลัง <span style="font-weight:400;font-size:15px;color:var(--faint)">· บาท/หน่วย</span></h2>
@@ -1567,7 +1570,7 @@ function divPanel(f) {
 function cmpNavSection(fs) {
   const ss = fs.map((f, i) => ({ f, s: navSeries(f), color: COLORS[i] })).filter((x) => x.s);
   const wait = fs.some((f) => !window.__HIST[bucketOf(f)]);
-  if (wait) return `<section class="card panel"><h2>ผลตอบแทนช่วงเวลาเดียวกัน</h2><p class="note">กำลังโหลดกราฟ…</p></section>`;
+  if (wait) return `<section class="card panel" role="status" aria-label="กำลังโหลดกราฟ"><h2>ผลตอบแทนช่วงเวลาเดียวกัน</h2><i class="sk" style="height:300px"></i></section>`;
   if (ss.length < 2) return '';
   const miss = fs.filter((f) => !navSeries(f)).map((f) => esc(f.code));
   return `<section class="card panel"><h2>ผลตอบแทนช่วงเวลาเดียวกัน <span style="font-weight:400;font-size:15px;color:var(--faint)">· ทุกกองเริ่มที่ 0% วันเดียวกัน แกนเดียวกันเป็น %</span></h2>
@@ -1891,7 +1894,13 @@ $('qList').addEventListener('mousedown', (e) => {
 
 /* ---------- routing ---------- */
 let lastScroll = 0, routeSeq = 0;
-const loading = (el) => { el.innerHTML = `${backLink}<p class="card" style="margin:0;padding:24px;color:var(--mute)">กำลังโหลดรายละเอียดกองทุน…</p>`; };
+const SKC = (h) => `<section class="card panel" aria-hidden="true"><i class="sk" style="width:40%;height:22px"></i>${Array.from({ length: h }, (_, i) => `<i class="sk" style="width:${[92, 80, 86, 70, 88][i % 5]}%"></i>`).join('')}</section>`;
+const loading = (el) => { el.innerHTML = `${backLink}<div class="skw" role="status" aria-label="กำลังโหลดรายละเอียดกองทุน">
+  <div style="display:flex;gap:8px"><i class="sk" style="width:90px;height:28px;border-radius:14px"></i><i class="sk" style="width:70px;height:28px;border-radius:14px"></i></div>
+  <i class="sk" style="width:min(320px,70%);height:40px"></i><i class="sk" style="width:min(420px,85%);height:20px"></i>
+  <div class="kpis">${'<div class="card kpi" aria-hidden="true"><i class="sk" style="width:60%"></i><i class="sk" style="width:45%;height:34px"></i><i class="sk" style="width:80%"></i></div>'.repeat(4)}</div>
+  <div class="cols"><div class="col-a" style="flex:999 1 560px;display:flex;flex-direction:column;gap:20px"><section class="card panel" aria-hidden="true"><i class="sk" style="width:30%;height:22px"></i><i class="sk" style="height:280px"></i></section>${SKC(5)}</div>
+  <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${SKC(4)}${SKC(5)}</div></div></div>`; };
 async function route() {
   const seq = ++routeSeq;
   const m = location.hash.match(/^#f=(.+)$/);
