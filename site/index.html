@@ -4,6 +4,10 @@
 <meta charset="utf-8"><meta name="theme-color" content="#16301F">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fund Hub กองทุนรวมไทย</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Fund Hub">
 <meta name="claude:search" content="Web app for searching every open mutual fund in Thailand using SEC Open API v2 data. Group funds by fund type or by asset management company, filter by AMC, type, tax-saving scheme (SSF, RMF, ThaiESG) and risk, sort by return and fees, open a plain-language summary or the official factsheet PDF, and compare up to 4 funds. Data is built by the fetch_all_funds.py script. Thai fund screener.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
@@ -24,7 +28,7 @@ a{color:var(--acc)}button,input,select{font:inherit;color:inherit}
 header{background:var(--hdr);border-bottom:3px solid var(--gold);position:sticky;top:0;z-index:25}
 header .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding-block:12px}
 .logo{display:flex;gap:12px;align-items:center;color:#fff;text-decoration:none;line-height:1.25}
-.logo i svg{stroke:var(--hdrDeep)}.logo i{width:38px;height:38px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none}
+.logo-i{width:40px;height:40px;border-radius:10px;flex:none;display:block;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 .logo b{display:block;font-size:18px}.logo small{font-size:13px;color:rgba(255,255,255,.88)}
 #status{font-size:14px;color:rgba(255,255,255,.9)}
 #jump{position:relative;flex:1 1 300px;max-width:460px}
@@ -224,7 +228,7 @@ body.has-tray{padding-bottom:96px}
 .xp-fit{transform-origin:top left;position:relative}.xp-fit>.xs{position:absolute;top:0;left:0}
 .xs{width:1280px;height:720px;background:#fff;color:#18291E;font-family:'Noto Sans Thai',sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact;color-scheme:light}
 .xs-hd{display:flex;align-items:center;justify-content:space-between;background:#16301F;color:#fff;padding:0 44px;height:84px;border-bottom:4px solid #B09B5E;flex:none}
-.xs-tt{font-size:34px;font-weight:700}.xs-br{font-size:22px;font-weight:700;color:#D9C894}
+.xs-tt{font-size:34px;font-weight:700}.xs-br{font-size:22px;font-weight:700;color:#D9C894;display:flex;align-items:center;gap:12px}.xs-br img{border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.2)}
 .xs-bd{flex:1;display:grid;grid-template-columns:1.25fr 1fr .95fr;gap:28px;padding:26px 44px 14px;min-height:0}
 .xs-code{font-size:40px;font-weight:700;line-height:1.1;color:#16301F}.xs-name{font-size:18px;margin-top:6px}.xs-en{font-size:13px;color:#5F6F64;margin-top:2px}
 .xs-risk{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:10px;font-size:13px;color:#4A5B4F}.xs-rn{background:#B09B5E;color:#fff;font-weight:700;font-size:14px;padding:3px 12px;border-radius:6px}
@@ -258,7 +262,7 @@ body.has-tray{padding-bottom:96px}
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></i><span><b>Fund Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
+  <a class="logo" href="#"><img class="logo-i" src="icons/logo-128.png" width="40" height="40" alt=""><span><b>Fund Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
   <nav class="nav" aria-label="เมนู"><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax">วางแผนลดหย่อนภาษี</a><a href="#dca" id="navDca" hidden>จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
   <div id="jump" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" id="jumpQ" placeholder="ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN" aria-label="ค้นหากองทุนอื่นเพื่อดูสรุป" role="combobox" aria-expanded="false" aria-controls="jumpList" aria-autocomplete="list" autocomplete="off">
@@ -1171,7 +1175,7 @@ function exportSlide(f) {
   ].filter(([, v]) => v);
   const risk = fact(f, 'risk')[0]?.risk_spectrum_desc || '';
   return `<div class="xs" id="xsSlide">
-    <div class="xs-hd"><div class="xs-tt">สรุปข้อมูลกองทุน</div><div class="xs-br">Fund Hub</div></div>
+    <div class="xs-hd"><div class="xs-tt">สรุปข้อมูลกองทุน</div><div class="xs-br"><img src="icons/logo-128.png" width="44" height="44" alt="">Fund Hub</div></div>
     <div class="xs-bd">
       <div class="xs-l">
         <div class="xs-code">${esc(f.code)}</div>
