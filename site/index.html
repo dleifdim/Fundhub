@@ -217,6 +217,30 @@ body.has-tray{padding-bottom:96px}
 .tx select{font-size:16px;padding:0 12px;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .callout{display:flex;gap:12px;align-items:flex-start;background:light-dark(#FFFBEB,#3A2A08);border:1px solid light-dark(#FDE68A,#78350F);border-radius:12px;padding:14px 16px;font-size:15px;color:light-dark(#78350F,#FDE68A)}
 .donut{position:relative;width:160px;height:160px;margin:4px auto 6px}.donut svg{width:100%;height:100%;display:block}.donut-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 38px}.donut-c b{font-size:24px;color:var(--ink);line-height:1.2}.donut-c span{font-size:12px;color:var(--mute);line-height:1.3;max-height:2.6em;overflow:hidden}
+#expView{position:fixed;inset:0;z-index:60;background:rgba(10,20,14,.72);display:flex;flex-direction:column}
+#expView[hidden]{display:none}body.xp-on{overflow:hidden}
+.xp-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--card);color:var(--ink)}
+.xp-stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:16px}
+.xp-fit{transform-origin:top left;position:relative}.xp-fit>.xs{position:absolute;top:0;left:0}
+.xs{width:1280px;height:720px;background:#fff;color:#18291E;font-family:'Noto Sans Thai',sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact;color-scheme:light}
+.xs-hd{display:flex;align-items:center;justify-content:space-between;background:#16301F;color:#fff;padding:0 44px;height:84px;border-bottom:4px solid #B09B5E;flex:none}
+.xs-tt{font-size:34px;font-weight:700}.xs-br{font-size:22px;font-weight:700;color:#D9C894}
+.xs-bd{flex:1;display:grid;grid-template-columns:1.25fr 1fr .95fr;gap:28px;padding:26px 44px 14px;min-height:0}
+.xs-code{font-size:40px;font-weight:700;line-height:1.1;color:#16301F}.xs-name{font-size:18px;margin-top:6px}.xs-en{font-size:13px;color:#5F6F64;margin-top:2px}
+.xs-risk{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:10px;font-size:13px;color:#4A5B4F}.xs-rn{background:#B09B5E;color:#fff;font-weight:700;font-size:14px;padding:3px 12px;border-radius:6px}
+.xs-pl{font-size:12px;color:#5F6F64;margin-top:12px}.xs-perf{display:flex;gap:8px;margin-top:4px}.xs-perf div{flex:1;background:#EEF2EF;border-radius:8px;padding:8px 10px}.xs-perf span{display:block;font-size:11px;color:#5F6F64}.xs-perf b{font-size:17px;white-space:nowrap}
+.xs-h{font-size:16px;font-weight:700;color:#16301F;margin:16px 0 6px;padding-bottom:4px;border-bottom:2px solid #B09B5E;display:inline-block}
+.xs-facts div{display:flex;gap:12px;font-size:12.5px;padding:3px 0;border-bottom:1px solid #E4EBE6}.xs-facts span{flex:0 0 132px;color:#5F6F64}.xs-facts b{font-weight:600;flex:1}
+.xs-m{border:1px solid #D2DCD5;border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;align-items:center;min-height:0;overflow:hidden}
+.xs-ch{font-size:16px;font-weight:700;color:#16301F;align-self:stretch;text-align:center;padding-bottom:8px;border-bottom:1px solid #E4EBE6}
+.xs-dn{width:210px;height:210px;margin:14px 0 10px;flex:none}
+.xs-lg{align-self:stretch}.xs-lg div{display:grid;grid-template-columns:12px 64px 1fr;gap:8px;align-items:start;font-size:12.5px;padding:3px 0}.xs-lg i{width:11px;height:11px;border-radius:50%;margin-top:4px}.xs-lg b{text-align:right}
+.xs-fn{font-size:11px;color:#5F6F64;align-self:flex-start;margin-top:6px}
+.xs-top{padding:6px 0;border-bottom:1px solid #E4EBE6}.xs-top b{display:block;font-size:19px;color:#16301F}.xs-top span{font-size:12.5px;color:#4A5B4F;line-height:1.35;display:block}
+.xs-aum{margin-top:16px;background:#16301F;color:#fff;border-radius:10px;padding:12px 14px}.xs-aum span{font-size:12px;color:#D9C894;display:block}.xs-aum b{font-size:20px;display:block}.xs-aum small{font-size:11px;opacity:.8}
+.xs-na{font-size:13px;color:#5F6F64}
+.xs-ft{display:flex;justify-content:space-between;gap:20px;background:#E4EBE6;color:#4A5B4F;font-size:11px;padding:10px 44px;flex:none}
+@media print{@page{size:13.333in 7.5in;margin:0}html,body{background:#fff!important;margin:0}body.xp-on>*:not(#expView){display:none!important}body.xp-on #expView{position:static;background:none;display:block}body.xp-on .xp-bar{display:none}body.xp-on .xp-stage{padding:0;display:block}body.xp-on .xp-fit{transform:none!important;width:auto!important;height:auto!important}body.xp-on .xp-fit>.xs{position:static}}
 </style>
 </head>
 <body>
@@ -303,6 +327,7 @@ body.has-tray{padding-bottom:96px}
 <main class="wrap" id="compareView" hidden></main>
 <main class="wrap" id="taxView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="dcaView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
+<div id="expView" hidden></div>
 <div id="tray" hidden><div class="wrap">
   <div id="trayChips" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>
   <div style="display:flex;gap:8px;align-items:center">
@@ -983,6 +1008,14 @@ function fmtAum(v) {
   if (v >= 1e6) return (v / 1e6).toLocaleString('th-TH', { maximumFractionDigits: v >= 1e8 ? 0 : 1 }) + ' ล้านบาท';
   return Math.round(v).toLocaleString('th-TH') + ' บาท';
 }
+function aumData(f) {
+  const a = window.__HIST[bucketOf(f)]?.[f.code]?.a; if (!a) return null;
+  const sib = funds.filter((x) => x.proj === f.proj);
+  let tot = 0; const vals = [];
+  sib.forEach((x) => { const h = window.__HIST[bucketOf(x)]?.[x.code]?.a; if (h) { tot += h[1]; vals.push(h[1]); } });
+  if (vals.length > 1 && Math.max(...vals) / Math.min(...vals) < 1.001) tot = a[1];
+  return { v: sib.length > 1 && tot > a[1] * 1.001 ? tot : a[1], date: a[0] };
+}
 function aumLine(f) {
   const a = window.__HIST[bucketOf(f)]?.[f.code]?.a; if (!a) return '';
   // รวมทุกชนิดหน่วยในโครงการเดียวกัน = ขนาดกองทั้งกอง
@@ -1034,6 +1067,7 @@ function renderDetail(f) {
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px">
         ${au ? `<a class="btn" style="min-height:52px;padding:0 18px;border-color:var(--line);color:var(--ink)" href="${esc(au)}" target="_blank" rel="noopener">เว็บไซต์ บลจ. ↗</a>` : ''}
+        ${hasFs ? `<button type="button" class="btn" id="expBtn" style="min-height:52px;padding:0 18px;border-color:var(--line);color:var(--ink)">Export หน้านี้</button>` : ''}
         ${pdf ? `<a class="btn pri" style="min-height:52px;padding:0 20px;font-size:16px" href="${esc(pdf)}" target="_blank" rel="noopener">${ICON_DOC}เปิด Factsheet (PDF)</a>` : ''}
       </div>
     </div>
@@ -1055,6 +1089,69 @@ function renderDetail(f) {
     </div>` : navPanel(f) + divPanel(f) + aboutPanel(f) + siblingsPanel(f)}
     <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ควรอ่าน Factsheet ฉบับเต็มก่อนตัดสินใจ</p>`;
 }
+
+/* ---------- Export: สรุปกองทุน 1 หน้า (16:9) ---------- */
+function exportSlide(f) {
+  const d = detOf(f) || {};
+  const th = (v) => v ? new Date(v + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const rows = [...fact(f, 'allocation')].sort((a, b) => (a.asset_seq || 0) - (b.asset_seq || 0));
+  const top = [...fact(f, 'top5')].sort((a, b) => (a.asset_seq || 0) - (b.asset_seq || 0)).slice(0, 5);
+  const cols = ['#1F4A2D', '#B09B5E', '#5B7FA6', '#7FA88B', '#C0705A', '#8A7BB0', '#3F8F9C', '#9AA39C'];
+  const tot = rows.reduce((t, r) => t + Math.max(0, num(r.asset_ratio) || 0), 0);
+  let acc = 0;
+  const segs = tot > 0 ? rows.map((r, i) => { const v = Math.max(0, num(r.asset_ratio) || 0); if (!v) return ''; const len = v / tot * 100, L = Math.max(0, len - (len > 1.2 ? 0.6 : 0)); const o = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${cols[i % cols.length]}" stroke-width="6" stroke-dasharray="${L} ${100 - L}" stroke-dashoffset="${25 - acc}"/>`; acc += len; return o; }).join('') : '';
+  const neg = rows.some((r) => (num(r.asset_ratio) || 0) < 0);
+  const tr = terRow(f), au = aumData(f), asof = fact(f, 'urls')[0]?.as_of_date;
+  const perf = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].map(([k, l]) => [l, perfVal(f, 'fund', k)]).filter(([, v]) => v != null);
+  const stat = fact(f, 'statistics')[0] || {};
+  const dd = num(stat.maximum_drawdown);
+  const facts = [
+    ['ประเภทกองทุน', TYPE_LABEL[f.type]], ['นโยบายการลงทุน', d.policy], ['รูปแบบการบริหาร', d.style_th],
+    ['กองทุนหลัก', d.master], ['ป้องกันความเสี่ยงค่าเงิน', d.hedge], ['สิทธิลดหย่อนภาษี', f.tax],
+    ['นโยบายปันผล', f.div], ['ค่าใช้จ่ายรวมต่อปี', f.ter != null ? +f.ter.toFixed(3) + '%' + (tr && num(tr.rate) != null ? ` (เพดาน ${+num(tr.rate).toFixed(2)}%)` : '') : ''],
+  ].filter(([, v]) => v);
+  const risk = fact(f, 'risk')[0]?.risk_spectrum_desc || '';
+  return `<div class="xs" id="xsSlide">
+    <div class="xs-hd"><div class="xs-tt">สรุปข้อมูลกองทุน</div><div class="xs-br">Fund Hub</div></div>
+    <div class="xs-bd">
+      <div class="xs-l">
+        <div class="xs-code">${esc(f.code)}</div>
+        <div class="xs-name">${esc(f.name || '')}</div>
+        <div class="xs-en">${[f.en && esc(f.en), esc(amcFull(f.amc))].filter(Boolean).join(' · ')}</div>
+        <div class="xs-risk"><span class="xs-rn">ความเสี่ยงระดับ ${f.risk ?? '–'}</span>${risk ? `<span>${esc(risk)}</span>` : ''}</div>
+        ${perf.length ? `<div class="xs-pl">ผลตอบแทนย้อนหลัง</div><div class="xs-perf">${perf.map(([l, v]) => `<div><span>${l}</span><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}${dd != null ? `<div><span>ขาดทุนสูงสุด</span><b style="color:#C62828">${signed(-Math.abs(dd))}</b></div>` : ''}</div>` : ''}
+        <div class="xs-h">รายละเอียดกองทุน</div>
+        <div class="xs-facts">${facts.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+      </div>
+      <div class="xs-m">
+        <div class="xs-ch">สัดส่วนประเภททรัพย์สิน</div>
+        ${segs ? `<svg viewBox="0 0 42 42" class="xs-dn"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="#EEF2EF" stroke-width="6"/>${segs}</svg>` : '<p class="xs-na">ไม่มีข้อมูล</p>'}
+        <div class="xs-lg">${rows.map((r, i) => `<div><i style="background:${cols[i % cols.length]}"></i><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}</div>
+        ${neg ? '<div class="xs-fn">กราฟแสดงเฉพาะรายการที่เป็นบวก</div>' : ''}
+      </div>
+      <div class="xs-r">
+        <div class="xs-h" style="margin-top:0">ทรัพย์สินที่ลงทุน 5 อันดับแรก</div>
+        ${top.length ? top.map((r, i) => `<div class="xs-top"><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('') : '<p class="xs-na">ไม่มีข้อมูล</p>'}
+        ${au ? `<div class="xs-aum"><span>มูลค่าทรัพย์สินสุทธิ</span><b>${au.v.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</b><small>ณ ${th(au.date)}</small></div>` : ''}
+      </div>
+    </div>
+    <div class="xs-ft"><span>ที่มาข้อมูล: ก.ล.ต.${asof ? ' ข้อมูล Factsheet ณ ' + th(asof) : ''} ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต</span><span>${new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+  </div>`;
+}
+function openExport(f) {
+  const ov = $('expView');
+  ov.innerHTML = `<div class="xp-bar"><b>ตัวอย่างก่อน Export</b><div style="display:flex;gap:8px"><button type="button" class="btn pri" id="xpPrint">บันทึกเป็น PDF</button><button type="button" class="btn" id="xpClose">ปิด</button></div></div><div class="xp-stage"><div class="xp-fit">${exportSlide(f)}</div></div>`;
+  ov.hidden = false; document.body.classList.add('xp-on');
+  const fit = () => { const st = ov.querySelector('.xp-stage'), w = st.clientWidth - 32, h = st.clientHeight - 32, k = Math.min(1, w / 1280, h / 720); const el = ov.querySelector('.xp-fit'); el.style.transform = `scale(${k})`; el.style.width = 1280 * k + 'px'; el.style.height = 720 * k + 'px'; };
+  fit(); window.addEventListener('resize', fit); ov._fit = fit;
+  const t0 = document.title;
+  $('xpPrint').onclick = () => { document.title = `${f.code} สรุปกองทุน`; window.print(); setTimeout(() => (document.title = t0), 1000); };
+  $('xpClose').onclick = closeExport;
+}
+function closeExport() { const ov = $('expView'); ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('xp-on'); if (ov._fit) window.removeEventListener('resize', ov._fit); }
+document.addEventListener('click', (e) => { if (e.target.closest('#expBtn')) { const f = byCode.get(decodeURIComponent((location.hash.match(/#f=([^&]+)/) || [])[1] || '')); if (f) openExport(f); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('expView').hidden) closeExport(); });
+window.addEventListener('hashchange', () => { if (!$('expView').hidden) closeExport(); });
 
 /* ---------- compare ---------- */
 const COLORS = ['#0F766E', '#D97706', '#4F46E5', '#DB2777'];
