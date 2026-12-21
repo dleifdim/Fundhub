@@ -423,6 +423,8 @@ def build(amcs, profiles, specs, fact, out):
     mi_path = os.path.join(BUILT.get("cache_root", ""), "master_isin.json")
     master_isin = json.load(open(mi_path, encoding="utf-8")) if os.path.exists(mi_path) else {}
     master_isin = fill_master_isin(master_isin, profiles)
+    ca_path = os.path.join(BUILT.get("cache_root", ""), "country_alloc.json")
+    country_alloc = json.load(open(ca_path, encoding="utf-8")) if os.path.exists(ca_path) else {}
     perf_types = []
     pt_idx = {}
     # ถ้าโครงการเดียวกันมีทั้ง IPO และ Registered ให้ใช้แถวแรก
@@ -507,7 +509,7 @@ def build(amcs, profiles, specs, fact, out):
             "p": pid, "c": "" if is_generic(cls) else cls, "en": prof.get("proj_name_en") or "", "abbr": prof.get("proj_abbr_name") or "",
             "policy": prof.get("policy_desc") or "", "style": prof.get("management_style") or "",
             "init": prof.get("init_date") or "", "status": prof.get("fund_status") or "",
-            "master": master, "perf_date": perf_date, "hedge": prof.get("exchange_rate_protection_policy") or "", "fee_notes": notes, "isin": prof.get("fund_class_isin_code") or "", "m_isin": master_isin.get(pid) or None,
+            "master": master, "perf_date": perf_date, "hedge": prof.get("exchange_rate_protection_policy") or "", "fee_notes": notes, "isin": prof.get("fund_class_isin_code") or "", "m_isin": master_isin.get(pid) or None, "ctry": (country_alloc.get(pid) or {}).get("rows") and country_alloc.get(pid) or None,
             "style_th": STYLE.get(prof.get("management_style") or "", ""), "regis": prof.get("regis_date") or "",
             "term_len": " ".join(f"{v} {u}" for v, u in ((prof.get("proj_term_year"), "ปี"), (prof.get("proj_term_month"), "เดือน"), (prof.get("proj_term_day"), "วัน")) if v) if term else "",
             "retail": rt, "country": str(prof.get("invest_country_flag") or ""),
@@ -802,6 +804,74 @@ def fetch_master_isin(api, cache, profiles):
     return got
 
 
+def fetch_country_alloc(api, cache, profiles):
+    """สัดส่วนการลงทุนรายประเทศ จากพอร์ตรายเดือนล่าสุด (/v2/fund/outstanding/portfolio)
+    ใช้ช่องประเทศถ้า ก.ล.ต. มีให้ ไม่อย่างนั้นใช้ 2 ตัวแรกของ ISIN (ประเทศของผู้ออกหลักทรัพย์)
+    เก็บไว้ใช้ซ้ำทั้งเดือน ดึงใหม่เมื่อขึ้นเดือนใหม่"""
+    path = cache.path("country_alloc")
+    got = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    month = date.today().strftime("%Y%m")
+    projs = sorted({p["proj_id"] for p in profiles if p.get("fund_status") != "IPO"})
+    todo = [p for p in projs if (got.get(p) or {}).get("m") != month]
+    if not todo:
+        return got
+    log(f"• ดึงสัดส่วนการลงทุนรายประเทศ ({len(todo):,} กอง)")
+    since = (date.today() - timedelta(days=150)).strftime("%Y%m")
+    lock = threading.Lock()
+    shown = [False]
+    isin_re = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
+
+    def one(pid):
+        try:
+            rows = list(api.pages("/v2/fund/outstanding/portfolio", {"proj_id": pid, "start_period": since}))
+        except ValueError:
+            rows = list(api.pages("/v2/fund/outstanding/portfolio", {"proj_id": pid}))
+        if not rows:
+            return pid, {"m": month, "rows": None}
+        if not shown[0]:
+            shown[0] = True
+            log("  ช่องข้อมูลในพอร์ต:", ", ".join(sorted(rows[0].keys())))
+        last = max(int(r.get("period") or 0) for r in rows)
+        cur = [r for r in rows if int(r.get("period") or 0) == last]
+        ckey = next((k for k in cur[0].keys() if "country" in k.lower() and any(str(r.get(k) or "").strip() for r in cur)), None)
+        agg, src = defaultdict(float), "field" if ckey else "isin"
+        for r in cur:
+            pct = num(r.get("percent_nav"))
+            if not pct or pct <= 0:
+                continue
+            if ckey:
+                c = str(r.get(ckey) or "").strip().upper() or "?"
+            else:
+                isin = str(r.get("isin_code") or "").strip().upper()
+                if isin_re.match(isin):
+                    c = isin[:2]
+                else:
+                    txt = " ".join(str(r.get(k) or "") for k in ("issuer", "issue_code", "asset_name", "security_name"))
+                    c = "TH" if re.search(r"[\u0E00-\u0E7F]", txt) else "?"
+            agg[c] += pct
+        out = sorted(([c, round(v, 2)] for c, v in agg.items()), key=lambda x: -x[1])
+        asof = cur[0].get("as_of_date") or str(last)
+        return pid, {"m": month, "asof": asof, "src": src, "rows": out[:12] or None}
+
+    done = 0
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for fu in as_completed([ex.submit(one, p) for p in todo]):
+            try:
+                pid, v = fu.result()
+            except Exception as e:
+                log(f"  ข้ามบางกอง ({e})")
+                continue
+            with lock:
+                got[pid] = v
+                done += 1
+                if done % 300 == 0:
+                    cache.save("country_alloc", got)
+                    log(f"    สัดส่วนรายประเทศ: {done:,}/{len(todo):,}")
+    cache.save("country_alloc", got)
+    log(f"  ได้สัดส่วนรายประเทศ {sum(1 for v in got.values() if v and v.get('rows')):,} กอง")
+    return got
+
+
 def fetch_dividends(api, cache, projs):
     rows = cache.load("dividend_history")
     if rows is None:
@@ -1012,6 +1082,10 @@ def main():
             fetch_master_isin(api, cache, profiles)
         except Exception as e:
             log(f"  ดึง ISIN กองทุนหลักไม่สำเร็จ ({e}) ข้ามไปก่อน")
+        try:
+            fetch_country_alloc(api, cache, profiles)
+        except Exception as e:
+            log(f"  ดึงสัดส่วนรายประเทศไม่สำเร็จ ({e}) ข้ามไปก่อน")
     build(amcs, profiles, specs, fact, args.out)
     if args.nav_years > 0:
         if api:

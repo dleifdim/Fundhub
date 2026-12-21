@@ -231,14 +231,14 @@ body.has-tray{padding-bottom:96px}
 .xs-pl{font-size:12px;color:#5F6F64;margin-top:12px}.xs-perf{display:flex;gap:8px;margin-top:4px}.xs-perf div{flex:1;background:#EEF2EF;border-radius:8px;padding:8px 10px}.xs-perf span{display:block;font-size:11px;color:#5F6F64}.xs-perf b{font-size:17px;white-space:nowrap}
 .xs-h{font-size:16px;font-weight:700;color:#16301F;margin:16px 0 6px;padding-bottom:4px;border-bottom:2px solid #B09B5E;display:inline-block}
 .xs-facts div{display:flex;gap:12px;font-size:12.5px;padding:3px 0;border-bottom:1px solid #E4EBE6}.xs-facts span{flex:0 0 132px;color:#5F6F64}.xs-facts b{font-weight:600;flex:1}
-.xs-m{border:1px solid #D2DCD5;border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;align-items:center;min-height:0;overflow:hidden}
+.xs-m{border:1px solid #D2DCD5;border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;align-items:center;min-height:0;overflow:hidden}
 .xs-ch{font-size:16px;font-weight:700;color:#16301F;align-self:stretch;text-align:center;padding-bottom:8px;border-bottom:1px solid #E4EBE6}
-.xs-dn{width:210px;height:210px;margin:14px 0 10px;flex:none}
-.xs-lg{align-self:stretch}.xs-lg div{display:grid;grid-template-columns:12px 64px 1fr;gap:8px;align-items:start;font-size:12.5px;padding:3px 0}.xs-lg i{width:11px;height:11px;border-radius:50%;margin-top:4px}.xs-lg b{text-align:right}
+.xs-dw{display:flex;gap:14px;align-items:center;align-self:stretch;margin-top:10px}.xs-dn{width:128px;height:128px;flex:none}
+.xs-lg{flex:1;min-width:0}.xs-lg div{display:grid;grid-template-columns:10px 50px 1fr;gap:6px;align-items:start;font-size:11.5px;line-height:1.35;padding:2px 0}.xs-lg i{width:10px;height:10px;border-radius:50%;margin-top:3px}.xs-lg b{text-align:right}
 .xs-fn{font-size:11px;color:#5F6F64;align-self:flex-start;margin-top:6px}
-.xs-top{padding:6px 0;border-bottom:1px solid #E4EBE6}.xs-top b{display:block;font-size:19px;color:#16301F}.xs-top span{font-size:12.5px;color:#4A5B4F;line-height:1.35;display:block}
-.xs-aum{margin-top:16px;background:#16301F;color:#fff;border-radius:10px;padding:12px 14px}.xs-aum span{font-size:12px;color:#D9C894;display:block}.xs-aum b{font-size:20px;display:block}.xs-aum small{font-size:11px;opacity:.8}
-.xs-na{font-size:13px;color:#5F6F64}
+.xs-top{padding:5px 0;border-bottom:1px solid #E4EBE6}.xs-top b{display:block;font-size:17px;color:#16301F}.xs-ct{font-size:12.5px}.xs-ct div{display:flex;justify-content:space-between;padding:3px 8px;border-bottom:1px solid #E4EBE6}.xs-ct .xs-cth{background:#EEF2EF;font-weight:700;color:#16301F;border-bottom:1px solid #B09B5E}.xs-top span{font-size:12.5px;color:#4A5B4F;line-height:1.35;display:block}
+.xs-aum{margin-top:14px;background:#16301F;color:#fff;border-radius:10px;padding:12px 14px}.xs-aum span{font-size:12px;color:#D9C894;display:block}.xs-aum b{font-size:20px;display:block}.xs-aum small{font-size:11px;opacity:.8}
+.xs-na{font-size:13px;color:#5F6F64}.xs-mc{display:flex;flex-direction:column;gap:12px;min-height:0}.xs-mc .xs-m{flex:none}.xs-st div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;border-bottom:1px solid #E4EBE6}.xs-st span{color:#4A5B4F}.xs-st b{font-weight:600;text-align:right}.xs-r{min-height:0;overflow:hidden}.xs-r.has-ct .xs-top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xs-ft{display:flex;justify-content:space-between;gap:20px;background:#E4EBE6;color:#4A5B4F;font-size:11px;padding:10px 44px;flex:none}
 @media print{@page{size:13.333in 7.5in;margin:0}html,body{background:#fff!important;margin:0}body.xp-on>*:not(#expView){display:none!important}body.xp-on #expView{position:static;background:none;display:block}body.xp-on .xp-bar{display:none}body.xp-on .xp-stage{padding:0;display:block}body.xp-on .xp-fit{transform:none!important;width:auto!important;height:auto!important}body.xp-on .xp-fit>.xs{position:static}}
 </style>
@@ -1091,6 +1091,8 @@ function renderDetail(f) {
 }
 
 /* ---------- Export: สรุปกองทุน 1 หน้า (16:9) ---------- */
+const CTRY = { TH: 'ไทย', US: 'สหรัฐอเมริกา', CN: 'จีน', HK: 'ฮ่องกง', JP: 'ญี่ปุ่น', KR: 'เกาหลีใต้', TW: 'ไต้หวัน', SG: 'สิงคโปร์', MY: 'มาเลเซีย', ID: 'อินโดนีเซีย', PH: 'ฟิลิปปินส์', VN: 'เวียดนาม', IN: 'อินเดีย', AU: 'ออสเตรเลีย', NZ: 'นิวซีแลนด์', GB: 'สหราชอาณาจักร', IE: 'ไอร์แลนด์', LU: 'ลักเซมเบิร์ก', DE: 'เยอรมนี', FR: 'ฝรั่งเศส', NL: 'เนเธอร์แลนด์', CH: 'สวิตเซอร์แลนด์', SE: 'สวีเดน', DK: 'เดนมาร์ก', NO: 'นอร์เวย์', FI: 'ฟินแลนด์', ES: 'สเปน', IT: 'อิตาลี', BE: 'เบลเยียม', AT: 'ออสเตรีย', PT: 'โปรตุเกส', CA: 'แคนาดา', MX: 'เม็กซิโก', BR: 'บราซิล', CL: 'ชิลี', QA: 'กาตาร์', AE: 'สหรัฐอาหรับเอมิเรตส์', SA: 'ซาอุดีอาระเบีย', KW: 'คูเวต', BH: 'บาห์เรน', OM: 'โอมาน', IL: 'อิสราเอล', TR: 'ตุรกี', ZA: 'แอฟริกาใต้', KY: 'หมู่เกาะเคย์แมน', BM: 'เบอร์มิวดา', JE: 'เจอร์ซีย์', GG: 'เกิร์นซีย์', VG: 'หมู่เกาะบริติชเวอร์จิน', XS: 'ตราสารระหว่างประเทศ', '?': 'ไม่ระบุ' };
+const ctryName = (c) => CTRY[c] || CTRY[String(c).toUpperCase()] || String(c);
 function exportSlide(f) {
   const d = detOf(f) || {};
   const th = (v) => v ? new Date(v + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -1102,9 +1104,16 @@ function exportSlide(f) {
   const segs = tot > 0 ? rows.map((r, i) => { const v = Math.max(0, num(r.asset_ratio) || 0); if (!v) return ''; const len = v / tot * 100, L = Math.max(0, len - (len > 1.2 ? 0.6 : 0)); const o = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${cols[i % cols.length]}" stroke-width="6" stroke-dasharray="${L} ${100 - L}" stroke-dashoffset="${25 - acc}"/>`; acc += len; return o; }).join('') : '';
   const neg = rows.some((r) => (num(r.asset_ratio) || 0) < 0);
   const tr = terRow(f), au = aumData(f), asof = fact(f, 'urls')[0]?.as_of_date;
+  const ctr = (d.ctry?.rows || []).map(([c, v]) => [ctryName(c), +v]);
+  const ct = ctr.length ? (ctr.length > 5 ? [...ctr.slice(0, 4), ['อื่นๆ', ctr.slice(4).reduce((t, x) => t + x[1], 0)]] : ctr) : null;
   const perf = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].map(([k, l]) => [l, perfVal(f, 'fund', k)]).filter(([, v]) => v != null);
   const stat = fact(f, 'statistics')[0] || {};
-  const dd = num(stat.maximum_drawdown);
+  const pv = (v, u = '%') => { const n = num(v); return n == null ? null : (n < 0 ? '−' : '') + Math.abs(n).toFixed(2) + u; };
+  const vol = perfVal(f, 'vol', '1Y');
+  const stats = [['Maximum Drawdown', pv(stat.maximum_drawdown)], ['Recovering Period', stat.recovering_period], ['ความผันผวน 1 ปี', vol == null ? null : vol.toFixed(2) + '%'],
+    ['Sharpe Ratio', stat.sharpe_ratio], ['FX Hedging', pv(stat.fx_hedging)], ['อัตราส่วนหมุนเวียนการลงทุน', pv(stat.portfolio_turnover_ratio, ' เท่า')],
+    ['อายุเฉลี่ยของตราสารหนี้', stat.portfolio_duration_period], ['Yield to Maturity', pv(stat.yield_to_maturity, '% ต่อปี')]]
+    .filter(([, v]) => v != null && String(v).trim() !== '');
   const facts = [
     ['ประเภทกองทุน', TYPE_LABEL[f.type]], ['นโยบายการลงทุน', d.policy], ['รูปแบบการบริหาร', d.style_th],
     ['กองทุนหลัก', d.master], ['ป้องกันความเสี่ยงค่าเงิน', d.hedge], ['สิทธิลดหย่อนภาษี', f.tax],
@@ -1119,19 +1128,20 @@ function exportSlide(f) {
         <div class="xs-name">${esc(f.name || '')}</div>
         <div class="xs-en">${[f.en && esc(f.en), esc(amcFull(f.amc))].filter(Boolean).join(' · ')}</div>
         <div class="xs-risk"><span class="xs-rn">ความเสี่ยงระดับ ${f.risk ?? '–'}</span>${risk ? `<span>${esc(risk)}</span>` : ''}</div>
-        ${perf.length ? `<div class="xs-pl">ผลตอบแทนย้อนหลัง</div><div class="xs-perf">${perf.map(([l, v]) => `<div><span>${l}</span><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}${dd != null ? `<div><span>ขาดทุนสูงสุด</span><b style="color:#C62828">${signed(-Math.abs(dd))}</b></div>` : ''}</div>` : ''}
+        ${perf.length ? `<div class="xs-pl">ผลตอบแทนย้อนหลัง</div><div class="xs-perf">${perf.map(([l, v]) => `<div><span>${l}</span><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}</div>` : ''}
         <div class="xs-h">รายละเอียดกองทุน</div>
         <div class="xs-facts">${facts.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
       </div>
-      <div class="xs-m">
+      <div class="xs-mc"><div class="xs-m">
         <div class="xs-ch">สัดส่วนประเภททรัพย์สิน</div>
-        ${segs ? `<svg viewBox="0 0 42 42" class="xs-dn"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="#EEF2EF" stroke-width="6"/>${segs}</svg>` : '<p class="xs-na">ไม่มีข้อมูล</p>'}
-        <div class="xs-lg">${rows.map((r, i) => `<div><i style="background:${cols[i % cols.length]}"></i><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}</div>
+        <div class="xs-dw">${segs ? `<svg viewBox="0 0 42 42" class="xs-dn"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="#EEF2EF" stroke-width="6"/>${segs}</svg>` : '<p class="xs-na">ไม่มีข้อมูล</p>'}
+        <div class="xs-lg">${rows.map((r, i) => `<div><i style="background:${cols[i % cols.length]}"></i><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}</div></div>
         ${neg ? '<div class="xs-fn">กราฟแสดงเฉพาะรายการที่เป็นบวก</div>' : ''}
-      </div>
-      <div class="xs-r">
+      </div>${stats.length ? `<div class="xs-st"><div class="xs-h" style="margin-top:0">ข้อมูลเชิงสถิติ</div>${stats.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : ''}</div>
+      <div class="xs-r${ct ? ' has-ct' : ''}">
         <div class="xs-h" style="margin-top:0">ทรัพย์สินที่ลงทุน 5 อันดับแรก</div>
         ${top.length ? top.map((r, i) => `<div class="xs-top"><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('') : '<p class="xs-na">ไม่มีข้อมูล</p>'}
+        ${ct ? `<div class="xs-h">การจัดสรรการลงทุนรายประเทศ</div><div class="xs-ct"><div class="xs-cth"><span>ประเทศ</span><span>% NAV</span></div>${ct.map(([c, v]) => `<div><span>${esc(c)}</span><b>${v.toFixed(2)}</b></div>`).join('')}</div>${d.ctry.src === 'isin' ? '<div class="xs-fn">ตามประเทศของผู้ออกหลักทรัพย์</div>' : ''}` : ''}
         ${au ? `<div class="xs-aum"><span>มูลค่าทรัพย์สินสุทธิ</span><b>${au.v.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</b><small>ณ ${th(au.date)}</small></div>` : ''}
       </div>
     </div>
