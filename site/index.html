@@ -1880,7 +1880,19 @@ $('qList').addEventListener('mousedown', (e) => {
 });
 
 /* ---------- routing ---------- */
-let lastScroll = 0, routeSeq = 0;
+let lastScroll = 0, routeSeq = 0, LISTV = true, qInView = true;
+/* หน้าค้นหา: ช่องค้นหาหลักเลื่อนพ้นใต้หัวเว็บเมื่อไหร่ ให้ช่องค้นหาบนหัวเว็บขึ้นมาแทน
+   ใช้ 2 ระดับ (ซ่อนเมื่อกลับมาห่างพอ) เพราะบนมือถือหัวเว็บสูงขึ้นตอนช่องค้นหาโผล่ จะได้ไม่กะพริบสลับไปมา */
+function syncJump() {
+  if (!META) return;
+  $('jumpQ').placeholder = LISTV ? 'ค้นหากองทุน: รหัส ชื่อ หรือ ISIN' : 'ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN';
+  if (!LISTV) { $('jump').hidden = false; return; }
+  const box = document.querySelector('#ui .search'); if (!box) return;
+  const hb = document.querySelector('header').getBoundingClientRect().bottom, bb = box.getBoundingClientRect().bottom;
+  if (qInView && bb < hb) qInView = false; else if (!qInView && bb > hb + 90) qInView = true;
+  const hid = qInView; if ($('jump').hidden !== hid) { $('jump').hidden = hid; if (hid) closeJump(); }
+}
+{ let tk = false; addEventListener('scroll', () => { if (!tk) { tk = true; requestAnimationFrame(() => { tk = false; syncJump(); }); } }, { passive: true }); addEventListener('resize', syncJump); }
 const SKC = (h) => `<section class="card panel" aria-hidden="true"><i class="sk" style="width:40%;height:22px"></i>${Array.from({ length: h }, (_, i) => `<i class="sk" style="width:${[92, 80, 86, 70, 88][i % 5]}%"></i>`).join('')}</section>`;
 const loading = (el) => { el.innerHTML = `${backLink}<div class="skw" role="status" aria-label="กำลังโหลดรายละเอียดกองทุน">
   <div style="display:flex;gap:8px"><i class="sk" style="width:90px;height:28px;border-radius:14px"></i><i class="sk" style="width:70px;height:28px;border-radius:14px"></i></div>
@@ -1906,7 +1918,7 @@ async function route() {
   tax && !dca ? $('navTax').setAttribute('aria-current', 'page') : $('navTax').removeAttribute('aria-current');
   dca ? $('navDca').setAttribute('aria-current', 'page') : $('navDca').removeAttribute('aria-current');
   renderTray();
-  $('jump').hidden = !META || !(f || cmp || tax || about); closeJump();
+  LISTV = !(f || cmp || tax || about); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
   if (about) { scrollTo(0, 0); renderAbout(); return; }
   if (dca) { scrollTo(0, 0); renderDcaView(); const bs = [...new Set(DCAF.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))]; await Promise.all(bs.map(loadHist)); if (seq === routeSeq) renderDcaView(); return; }
   if (tax) { scrollTo(0, 0); renderTax(); return; }
