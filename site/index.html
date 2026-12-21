@@ -1317,7 +1317,7 @@ async function fundNewsBox(f) {
 }
 
 /* ---------- TradingView (เฉพาะเว็บจริงบน GitHub Pages; artifact บล็อกสคริปต์ภายนอก) ---------- */
-const TV_ON = /github\.io$/.test(location.hostname);
+const TV_ON = false; // ปิดไว้: วิดเจ็ตแสดงตัวเลขไม่ชัดบน iPhone โหมดมืด
 const TV_SYM = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['OANDA:JP225USD', 'Nikkei 225'], ['OANDA:HK33HKD', 'Hang Seng'], ['OANDA:DE30EUR', 'DAX เยอรมนี'], ['TVC:UKOIL', 'น้ำมันเบรนท์'], ['OANDA:XAUUSD', 'ทองคำ'], ['FX_IDC:USDTHB', 'ดอลลาร์/บาท'], ['CAPITALCOM:DXY', 'ดัชนีดอลลาร์'], ['BITSTAMP:BTCUSD', 'Bitcoin']];
 const tvDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 function tvWidget(el, name, cfg, onerr) {
