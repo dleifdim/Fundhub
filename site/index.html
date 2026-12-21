@@ -1233,13 +1233,31 @@ function exportSlide(f) {
 }
 function openExport(f) {
   const ov = $('expView');
-  ov.innerHTML = `<div class="xp-bar"><b>ตัวอย่างก่อน Export</b><div style="display:flex;gap:8px"><button type="button" class="btn pri" id="xpPrint">บันทึกเป็น PDF</button><button type="button" class="btn" id="xpClose">ปิด</button></div></div><div class="xp-stage"><div class="xp-fit">${exportSlide(f)}</div></div>`;
+  ov.innerHTML = `<div class="xp-bar"><b>ตัวอย่างก่อน Export</b><div style="display:flex;gap:8px"><button type="button" class="btn pri" id="xpPrint">ดาวน์โหลด PDF</button><button type="button" class="btn" id="xpClose">ปิด</button></div></div><div class="xp-stage"><div class="xp-fit">${exportSlide(f)}</div></div>`;
   ov.hidden = false; document.body.classList.add('xp-on');
   const fit = () => { const st = ov.querySelector('.xp-stage'), w = st.clientWidth - 32, h = st.clientHeight - 32, k = Math.min(1, w / 1280, h / 720); const el = ov.querySelector('.xp-fit'); el.style.transform = `scale(${k})`; el.style.width = 1280 * k + 'px'; el.style.height = 720 * k + 'px'; };
   fit(); window.addEventListener('resize', fit); ov._fit = fit;
   const t0 = document.title;
-  $('xpPrint').onclick = () => { document.title = `${f.code} สรุปกองทุน`; window.print(); setTimeout(() => (document.title = t0), 1000); };
+  $('xpPrint').onclick = () => savePdf(f, t0);
   $('xpClose').onclick = closeExport;
+  ov.onclick = (e) => { if (e.target === ov || e.target.classList.contains('xp-stage')) closeExport(); };
+}
+const loadJs = (src) => new Promise((ok, no) => { if (document.querySelector(`script[data-src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.dataset.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); });
+async function savePdf(f, t0) {
+  const b = $('xpPrint'), lab = b.textContent; b.disabled = true; b.textContent = 'กำลังสร้างไฟล์…';
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1280px;height:720px;pointer-events:none';
+  try {
+    await Promise.all([loadJs('lib/html2canvas.min.js'), loadJs('lib/jspdf.umd.min.js')]);
+    host.innerHTML = exportSlide(f); host.firstElementChild.removeAttribute('id'); document.body.appendChild(host);
+    await document.fonts.ready;
+    const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: 1280, height: 720, windowWidth: 1280 });
+    const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], hotfixes: ['px_scaling'], compress: true });
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 1280, 720);
+    pdf.save(`${f.code.replace(/[\\/:*?"<>|]/g, '-')} สรุปกองทุน.pdf`);
+    b.textContent = 'ดาวน์โหลดแล้ว ✓';
+  } catch (err) {
+    document.title = `${f.code} สรุปกองทุน`; window.print(); setTimeout(() => (document.title = t0), 1000); b.textContent = lab;
+  } finally { host.remove(); b.disabled = false; setTimeout(() => { const x = $('xpPrint'); if (x) x.textContent = lab; }, 2500); }
 }
 function closeExport() { const ov = $('expView'); ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('xp-on'); if (ov._fit) window.removeEventListener('resize', ov._fit); }
 document.addEventListener('click', (e) => { if (e.target.closest('#expBtn')) { const f = byCode.get(decodeURIComponent((location.hash.match(/#f=([^&]+)/) || [])[1] || '')); if (f) openExport(f); } });
@@ -1853,7 +1871,7 @@ $('q').addEventListener('keydown', (e) => {
     document.querySelectorAll('#qList li[data-qgo]').forEach((li, i) => li.setAttribute('aria-selected', i === qSel));
     $('q').setAttribute('aria-activedescendant', 'qo' + qSel); $('qo' + qSel)?.scrollIntoView({ block: 'nearest' });
   }
-  if (e.key === 'Enter') { e.preventDefault(); if (qSel >= 0) { closeQ(); location.hash = 'f=' + encodeURIComponent(qHits[qSel].code); } else { closeQ(); $('q').blur(); $('count').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+  if (e.key === 'Enter') { e.preventDefault(); if (qSel >= 0) { const c = qHits[qSel].code; closeQ(); location.hash = 'f=' + encodeURIComponent(c); } else { closeQ(); $('q').blur(); $('count').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
 });
 $('qList').addEventListener('mousedown', (e) => {
   const li = e.target.closest('[data-qgo]'); const all = e.target.closest('[data-qall]');
