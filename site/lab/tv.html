@@ -33,11 +33,11 @@ h2{font-size:18px;margin:0 0 10px}
 <script>
 {
   const S = [
-    ['SET:SET', 'SET'], ['SET:SET50', 'SET50'],
     ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'],
-    ['TVC:NI225', 'Nikkei 225'], ['TVC:UKOIL', 'น้ำมันเบรนท์'],
-    ['OANDA:XAUUSD', 'ทองคำ'], ['FX_IDC:USDTHB', 'ดอลลาร์/บาท'],
-    ['TVC:US10Y', 'บอนด์สหรัฐฯ 10 ปี'], ['TVC:DXY', 'ดัชนีดอลลาร์']
+    ['OANDA:JP225USD', 'Nikkei 225'], ['OANDA:HK33HKD', 'Hang Seng'], ['OANDA:DE30EUR', 'DAX เยอรมนี'],
+    ['TVC:UKOIL', 'น้ำมันเบรนท์'], ['OANDA:XAUUSD', 'ทองคำ'], ['FX_IDC:USDTHB', 'ดอลลาร์/บาท'],
+    ['CAPITALCOM:DXY', 'ดัชนีดอลลาร์'], ['OANDA:USB10YUSD', 'บอนด์สหรัฐฯ 10 ปี (ราคา)'],
+    ['SET:SET', 'SET'], ['BITSTAMP:BTCUSD', 'Bitcoin']
   ];
   const W = (el, name, cfg) => {
     const box = document.createElement('div'); box.className = 'tradingview-widget-container';
@@ -56,8 +56,8 @@ h2{font-size:18px;margin:0 0 10px}
   W(document.getElementById('quotes'), 'market-quotes', {
     width: '100%', height: 520, isTransparent: true, colorTheme: 'light', locale: 'th_TH', showSymbolLogo: false,
     symbolsGroups: [
-      { name: 'หุ้น', symbols: S.slice(0, 5).map(([name, displayName]) => ({ name, displayName })) },
-      { name: 'สินค้าโภคภัณฑ์และค่าเงิน', symbols: S.slice(5).map(([name, displayName]) => ({ name, displayName })) }
+      { name: 'หุ้น', symbols: S.slice(0, 5).concat([S[10]]).map(([name, displayName]) => ({ name, displayName })) },
+      { name: 'สินค้าโภคภัณฑ์และค่าเงิน', symbols: S.slice(5, 10).map(([name, displayName]) => ({ name, displayName })) }
     ]
   });
 }
