@@ -393,6 +393,8 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .nf-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.nf-cards>div{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--soft)}.nf-cards b{color:var(--acc)}.nf-cards p{margin:4px 0 0;line-height:1.6}
 .nf-src{margin:0;padding-left:18px;line-height:1.8}
 @media (max-width:760px){.nf-kv{grid-template-columns:minmax(0,1fr)}.nf-kv dt{margin-top:6px}}
+.fnb{padding:16px 20px;border-left:4px solid #C9A85C;display:flex;flex-direction:column;gap:6px}.fnb-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.fnb-h b{font-size:17px}.fnb-h small{color:var(--mute)}
+.fnb p{margin:0;line-height:1.65;font-size:15.5px}.fnb-l{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}.fnb-l a{font-weight:600}.fnb-n{color:var(--faint);font-size:12.5px}
 </style>
 </head>
 <body>
@@ -1226,6 +1228,38 @@ async function renderNewsFull() {
 }
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-nf]'); if (!a) return; e.preventDefault(); document.getElementById('nf-' + a.dataset.nf)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
+/* ---------- ข่าววันนี้กับกองนี้: จับคู่กองกับกลุ่มสินทรัพย์ ---------- */
+function assetOf(f) {
+  const th = f.themes || [], r = f.region, txt = (f.code + ' ' + f.name + ' ' + f.en).toUpperCase();
+  if (f.type === 'mm') return 'mm';
+  if (f.type === 'bond_th') return /ABF|LONG|ระยะยาว|(?<![A-Z])LT(?![A-Z])/.test(txt) ? 'bond_l' : /SHORT|ระยะสั้น|(?<![A-Z])ST(?![A-Z])|SF/.test(txt) ? 'bond_s' : 'bond_m';
+  if (f.type === 'bond_fif') return 'bond_g';
+  if (f.type === 'eq_th') return 'th_eq';
+  if (f.type === 'prop' || th.includes('reit')) return 'reit';
+  if (f.type === 'cmdty') return th.includes('gold') ? 'gold' : th.includes('energy') ? 'energy' : 'cmdty';
+  if (f.type === 'mixed') return 'mixed';
+  if (f.type === 'eq_fif') {
+    if (th.some((t) => ['semi', 'ndq', 'ai', 'tech'].includes(t))) return 'us_tech';
+    if (th.includes('energy')) return 'energy';
+    if (th.includes('health')) return 'health';
+    if (th.includes('sp500') || r === 'us') return 'us_eq';
+    if (r === 'jp' || r === 'krtw') return 'jp_kr';
+    return { cn: 'cn', vn: 'vn', in: 'in', eu: 'eu', em: 'em', asean: 'em', asia: 'em', global: 'global_eq' }[r] || 'other';
+  }
+  return 'other';
+}
+async function fundNewsBox(f) {
+  const el = document.getElementById('fundNews'); if (!el) return;
+  if (!NEWSF) { try { NEWSF = await (await fetch('news/full.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); } catch { el.remove(); return; } }
+  const vw = NEWSF.views?.[assetOf(f)], dt = new Date(NEWSF.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+  const lab = { g: 'บวก', y: 'กลาง', r: 'ระวัง' };
+  if (!vw) { el.innerHTML = `<div class="fnb-h"><b>ข่าววันนี้กับกองนี้</b><span class="nw-tag" style="background:var(--soft);color:var(--mute)">ไม่มีประเด็นเฉพาะ</span></div><p>ข่าววันที่ ${esc(dt)} ไม่มีประเด็นที่กระทบกองกลุ่มนี้โดยตรง <a href="#news">ดูข่าววันนี้ ›</a></p>`; return; }
+  const [name, v, why, ids] = vw;
+  el.innerHTML = `<div class="fnb-h"><b>ข่าววันนี้กับกองนี้</b><span class="nw-tag ${v}">${lab[v]}</span><small>กลุ่ม${esc(name)} · ${esc(dt)}</small></div>
+    <p>${esc(why)}</p>${ids.length ? `<div class="fnb-l">ข่าวที่เกี่ยวข้อง: ${ids.map((i) => NEWSF.stories[i]).filter(Boolean).map((x) => `<a href="#news-full">${esc(x.t)} ›</a>`).join('')}</div>` : ''}
+    <small class="fnb-n">สรุปโดย AI จากข่าวของวันนั้น เป็นมุมมองระยะสั้นต่อกลุ่มสินทรัพย์ ไม่ใช่การคาดการณ์หรือคำแนะนำซื้อขายกองนี้</small>`;
+}
+
 /* ---------- หน้าเกี่ยวกับข้อมูล ---------- */
 function renderAbout() {
   const when = META?.generated_at ? new Date(META.generated_at).toLocaleString('th-TH', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
@@ -1330,6 +1364,7 @@ function renderDetail(f) {
       ${kpi('ค่าใช้จ่ายรวมต่อปี', t == null ? '–' : +t.toFixed(3) + '%', tr && num(tr.rate) != null ? 'เพดานตามโครงการ ' + +num(tr.rate).toFixed(2) + '%' : '')}
       ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + num(m.minimum_sub_ipo).toLocaleString('th-TH') + ' บาท', sub?.period && esc(sub.period)].filter(Boolean).join(' · '))}
     </div>
+    <section class="card fnb" id="fundNews" aria-live="polite"><i class="sk" style="width:40%;height:20px"></i><i class="sk" style="margin-top:10px"></i></section>
     ${hasFs ? `<div class="cols">
       <div class="col-a" style="flex:999 1 560px;display:flex;flex-direction:column;gap:20px">
         ${navPanel(f)}
@@ -2242,8 +2277,8 @@ async function route() {
     if (!window.__DETAIL[bucketOf(f)]) loading($('detailView'));
     await loadAmc(bucketOf(f));
     if (!detOf(f)) await loadAmc(f.amc);   // ไฟล์ข้อมูลรุ่นเก่า (แยกตาม บลจ.)
-    if (seq === routeSeq) renderDetail(f);
-    { await loadHist(bucketOf(f)); if (seq === routeSeq) { renderDetail(f); mountCharts(); } }
+    if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); }
+    { await loadHist(bucketOf(f)); if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); mountCharts(); } }
   } else if (cmp) {
     scrollTo(0, 0);
     const need = [...new Set(CMP.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))];
