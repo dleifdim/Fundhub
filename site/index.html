@@ -241,6 +241,15 @@ body.has-tray{padding-bottom:96px}
 .xs-na{font-size:13px;color:#5F6F64}.xs-mc{display:flex;flex-direction:column;gap:12px;min-height:0}.xs-mc .xs-m{flex:none}.xs-st div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;border-bottom:1px solid #E4EBE6}.xs-st span{color:#4A5B4F}.xs-st b{font-weight:600;text-align:right}.xs-r{min-height:0;overflow:hidden}.xs-r.has-ct .xs-top span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xs-ft{display:flex;justify-content:space-between;gap:20px;background:#E4EBE6;color:#4A5B4F;font-size:11px;padding:10px 44px;flex:none}
 @media print{@page{size:13.333in 7.5in;margin:0}html,body{background:#fff!important;margin:0}body.xp-on>*:not(#expView){display:none!important}body.xp-on #expView{position:static;background:none;display:block}body.xp-on .xp-bar{display:none}body.xp-on .xp-stage{padding:0;display:block}body.xp-on .xp-fit{transform:none!important;width:auto!important;height:auto!important}body.xp-on .xp-fit>.xs{position:static}}
+.ftool{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.ftog{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-color:var(--line);color:var(--ink);background:var(--card)}
+.ftog[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}.ftog[aria-expanded=true] .fchev{transform:rotate(180deg)}.fchev{font-size:12px;transition:transform .15s}
+.fn{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acc);color:var(--accInk);font-size:13px;display:inline-grid;place-items:center}
+.fsort{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:14px;font-weight:600;color:var(--ink2)}
+.fsort select{font-size:16px;padding:0 12px;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);max-width:62vw}
+#fpanel{display:flex;flex-direction:column;gap:14px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:14px}#fpanel[hidden]{display:none}
+#fpanel .filters select{background:var(--bg)}
+@media (max-width:600px){.fsort{margin-left:0;flex:1}.fsort span{display:none}.fsort select{flex:1;max-width:none}}
 </style>
 </head>
 <body>
@@ -280,17 +289,10 @@ body.has-tray{padding-bottom:96px}
   </label><ul id="qList" role="listbox" hidden></ul></div>
 
 
-  <div class="filters">
-    <label>บลจ.<select id="amc"></select></label>
-    <label>ประเภทกองทุน<select id="type"></select></label>
-    <label>ลดหย่อนภาษี<select id="tax"></select></label>
-    <label>ธีม<select id="theme"><option value="">ทุกธีม</option></select></label>
-    <label>ภูมิภาคที่ลงทุน<select id="region"><option value="">ทุกภูมิภาค</option></select></label>
-    <label>ความเสี่ยง<select id="risk"><option value="">ทุกระดับ</option></select></label>
-    <label>ค่าใช้จ่ายรวม/ปี<select id="terMax"><option value="">ทั้งหมด</option><option value="0.5">ไม่เกิน 0.5%</option><option value="1">ไม่เกิน 1%</option><option value="1.5">ไม่เกิน 1.5%</option><option value="2">ไม่เกิน 2%</option></select></label>
-    <label>รูปแบบการบริหาร<select id="style"><option value="">ทั้งหมด</option><option value="idx">อิงดัชนี</option><option value="act">เชิงรุก</option></select></label>
-    <label>ป้องกันความเสี่ยงค่าเงิน<select id="hedge"><option value="">ทั้งหมด</option><option value="full">ป้องกันทั้งหมด</option><option value="dyn">ตามดุลยพินิจ</option><option value="none">ไม่ป้องกัน</option></select></label>
-    <label>เรียงตาม<select id="sort">
+  <div class="ftool">
+    <button type="button" class="btn ftog" id="fToggle" aria-expanded="false" aria-controls="fpanel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>ตัวกรอง<span id="fN" class="fn" hidden></span><span class="fchev" aria-hidden="true">▾</span></button>
+    <button type="button" class="link" id="clear" hidden>ล้างตัวกรอง</button>
+    <label class="fsort"><span>เรียงตาม</span><select id="sort">
       <option value="ret:desc">ผลตอบแทน 1 ปี มาก → น้อย</option>
       <option value="ret:asc">ผลตอบแทน 1 ปี น้อย → มาก</option>
       <option value="ytd:desc">ผลตอบแทน YTD มาก → น้อย</option>
@@ -301,13 +303,25 @@ body.has-tray{padding-bottom:96px}
       <option value="risk:desc">ความเสี่ยง มาก → น้อย</option>
       <option value="code:asc">รหัสกองทุน A → Z</option>
       <option value="code:desc">รหัสกองทุน Z → A</option>
-    </select></label>
-    <button type="button" class="link" id="clear">ล้างตัวกรอง</button>
+</select></label>
+  </div>
+  <div id="fpanel" hidden>
+  <div class="filters">
+    <label>บลจ.<select id="amc"></select></label>
+    <label>ประเภทกองทุน<select id="type"></select></label>
+    <label>ลดหย่อนภาษี<select id="tax"></select></label>
+    <label>ธีม<select id="theme"><option value="">ทุกธีม</option></select></label>
+    <label>ภูมิภาคที่ลงทุน<select id="region"><option value="">ทุกภูมิภาค</option></select></label>
+    <label>ความเสี่ยง<select id="risk"><option value="">ทุกระดับ</option></select></label>
+    <label>ค่าใช้จ่ายรวม/ปี<select id="terMax"><option value="">ทั้งหมด</option><option value="0.5">ไม่เกิน 0.5%</option><option value="1">ไม่เกิน 1%</option><option value="1.5">ไม่เกิน 1.5%</option><option value="2">ไม่เกิน 2%</option></select></label>
+    <label>รูปแบบการบริหาร<select id="style"><option value="">ทั้งหมด</option><option value="idx">อิงดัชนี</option><option value="act">เชิงรุก</option></select></label>
+    <label>ป้องกันความเสี่ยงค่าเงิน<select id="hedge"><option value="">ทั้งหมด</option><option value="full">ป้องกันทั้งหมด</option><option value="dyn">ตามดุลยพินิจ</option><option value="none">ไม่ป้องกัน</option></select></label>
   </div>
   <div style="display:flex;flex-wrap:wrap;gap:0 28px">
     <label class="tick"><input type="checkbox" id="starOnly"> เฉพาะกองที่ติดดาว</label>
     <label class="tick" id="nofsWrap"><input type="checkbox" id="nofs" checked> ซ่อนชนิดหน่วยที่ไม่มี Factsheet <span id="nofsN" style="color:var(--faint)"></span></label>
     <label class="tick" id="instWrap"><input type="checkbox" id="inst" checked> ซ่อนกองสำหรับนักลงทุนสถาบันและรายใหญ่ <span id="instN" style="color:var(--faint)"></span></label>
+  </div>
   </div>
 
   <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between">
@@ -593,6 +607,8 @@ function renderList() {
   st.by = st.type ? 'amc' : st.theme && !st.region ? 'region' : 'type';   // เลือกประเภทแล้ว → แบ่งตาม บลจ. นอกนั้นแบ่งตามประเภท
   const all = filtered();
   const groups = groupsOf(all);
+  { const nAct = ['amc', 'type', 'theme', 'region', 'tax', 'risk', 'terMax', 'style', 'hedge'].filter((k) => st[k]).length + (st.starOnly ? 1 : 0) + (st.inst ? 0 : 1) + (st.nofs ? 0 : 1);
+    $('fN').hidden = !nAct; $('fN').textContent = nAct; $('clear').hidden = !nAct && !st.q; }
   $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : st.by === 'region' ? 'ภูมิภาค' : 'บลจ.'}` : ''}`;
   if (!all.length) { $('sections').innerHTML = '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
   const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 30)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 12, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:23%">Factsheet</th></tr></thead>`;
@@ -1908,6 +1924,9 @@ $('inst').addEventListener('change', () => { st.inst = $('inst').checked; render
 $('nofs').addEventListener('change', () => { st.nofs = $('nofs').checked; renderList(); });
 $('starOnly').addEventListener('change', () => { st.starOnly = $('starOnly').checked; renderList(); });
 $('navStar').addEventListener('click', (e) => { e.preventDefault(); st.starOnly = true; $('starOnly').checked = true; if (location.hash) location.hash = ''; else route(); });
+{ const setF = (o) => { $('fpanel').hidden = !o; $('fToggle').setAttribute('aria-expanded', o); try { localStorage.setItem('fundhub-fopen', o ? '1' : ''); } catch {} };
+  let o0 = false; try { o0 = localStorage.getItem('fundhub-fopen') === '1'; } catch {}
+  setF(o0); $('fToggle').addEventListener('click', () => setF($('fpanel').hidden)); }
 $('clear').addEventListener('click', () => { ['q', 'amc', 'type', 'theme', 'region', 'tax', 'risk', 'terMax', 'style', 'hedge'].forEach((id) => { $(id).value = ''; st[id] = ''; }); st.starOnly = false; $('starOnly').checked = false; st.inst = true; $('inst').checked = true; st.nofs = true; $('nofs').checked = true; st.sort = 'ret'; st.dir = 'desc'; $('sort').value = 'ret:desc'; renderList(); });
 const onPick = async (e) => { try { $('loadMsg').textContent = 'กำลังอ่านไฟล์…'; await loadFiles(e.target.files); $('loadMsg').textContent = ''; } catch (err) { $('loadMsg').textContent = 'อ่านไฟล์ไม่ได้: ' + err.message; } };
 $('dirIn').addEventListener('change', onPick); $('fileIn').addEventListener('change', onPick);
