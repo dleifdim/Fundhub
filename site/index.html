@@ -10,9 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="Fund Hub">
 <meta name="claude:search" content="Web app for searching every open mutual fund in Thailand using SEC Open API v2 data. Group funds by fund type or by asset management company, filter by AMC, type, tax-saving scheme (SSF, RMF, ThaiESG) and risk, sort by return and fees, open a plain-language summary or the official factsheet PDF, and compare up to 4 funds. Data is built by the fetch_all_funds.py script. Thai fund screener.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#E4EBE6,#0B130E);--card:light-dark(#fff,#121C16);--ink:light-dark(#18291E,#E3ECE5);--ink2:light-dark(#334538,#C3D1C7);--mute:light-dark(#4A5B4F,#9AAB9F);--faint:light-dark(#5F6F64,#87988C);--line:light-dark(#D2DCD5,#223328);--soft:light-dark(#EEF2EF,#18251D);--acc:light-dark(#1F4A2D,#86C99B);--accInk:light-dark(#fff,#0B1F12);--accSoft:light-dark(#E7EEE9,#16291D);--up:light-dark(#1B7A3E,#4ADE80);--down:light-dark(#C62828,#F87171);--hdr:light-dark(#16301F,#0F2216);--hdrDeep:#16301F;--gold:#B09B5E;--goldBtn:light-dark(#86743E,#C8B273);--goldInk:light-dark(#fff,#1A160A)}
+:root{color-scheme:light dark;--bg:light-dark(#F4F1E8,#0B130E);--card:light-dark(#FFFDF8,#121C16);--ink:light-dark(#18291E,#E3ECE5);--ink2:light-dark(#334538,#C3D1C7);--mute:light-dark(#4A5B4F,#9AAB9F);--faint:light-dark(#5F6F64,#87988C);--line:light-dark(#E2DCCB,#223328);--soft:light-dark(#F3EFE4,#18251D);--acc:light-dark(#1F4A2D,#86C99B);--accInk:light-dark(#fff,#0B1F12);--accSoft:light-dark(#E6EEE6,#16291D);--up:light-dark(#1B7A3E,#4ADE80);--down:light-dark(#C62828,#F87171);--hdr:light-dark(#16301F,#0F2216);--hdrDeep:#16301F;--gold:#B09B5E;--goldBtn:light-dark(#86743E,#C8B273);--goldInk:light-dark(#fff,#1A160A)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans Thai',system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -344,6 +344,44 @@ body.has-tray{padding-bottom:96px}
 .nw-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}.nw-steps div{border-left:3px solid var(--acc);padding:2px 0 2px 12px;display:flex;flex-direction:column}.nw-steps b{color:var(--acc)}.nw-steps .hi{border-left-color:var(--gold)}.nw-steps .hi b::after{content:" · สำคัญ";color:var(--down);font-size:12.5px}
 .nw-cta{display:flex;gap:10px;flex-wrap:wrap}
 @media (max-width:760px){.nw-hero{grid-template-columns:minmax(0,1fr)}.nw-figs{grid-template-columns:1fr 1fr;gap:8px}.nf b{font-size:19px}.nf{padding:12px 12px 10px}.nw-ft{min-width:0}.nw-ft thead{display:none}.nw-ft tr{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--soft)}.nw-ft tr>*{border:none;padding:0}}
+
+/* ===== Premium: dark-luxe header, gold accents, ivory content ===== */
+:root{--gold1:#F1DFA6;--gold2:#C9A85C;--gold3:#8F7334;--goldGrad:linear-gradient(135deg,#F3E3AE 0%,#D4B46A 45%,#A98A45 75%,#E7D08F 100%);--lux:linear-gradient(135deg,#08140D 0%,#10261A 45%,#183B27 100%);
+  --luxPat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23C9A85C' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M28 0L56 28L28 56L0 28Z'/%3E%3Cpath d='M28 12L44 28L28 44L12 28Z'/%3E%3C/g%3E%3C/svg%3E")}
+header{background:var(--luxPat),var(--lux)!important;border-bottom:0!important;box-shadow:0 1px 0 rgba(201,168,92,.55),0 8px 24px rgba(8,20,13,.18)}
+header::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--goldGrad)}
+.logo b{background:var(--goldGrad);-webkit-background-clip:text;background-clip:text;color:transparent;font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-size:19px;letter-spacing:.01em}
+.logo-i{box-shadow:0 0 0 1px rgba(201,168,92,.6)}
+.nav a[aria-current=page]{background:var(--goldGrad)!important;color:#10261A!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+#jump input{border:1px solid rgba(201,168,92,.45)!important}
+h1{font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-weight:700;color:light-dark(#10261A,#F1DFA6);letter-spacing:-.005em}
+main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{content:'';display:block;width:64px;height:3px;margin-top:10px;border-radius:2px;background:var(--goldGrad)}
+#detailView h1,#compareView .fl{font-family:'Noto Sans Thai',sans-serif!important}
+.panel h2{font-family:'Noto Serif Thai','Noto Sans Thai',serif;display:flex;align-items:center;gap:10px;color:light-dark(#10261A,#EAD9A4)}
+.panel h2::before{content:'';width:8px;height:8px;flex:none;transform:rotate(45deg);background:var(--goldGrad);border-radius:1px}
+.card{box-shadow:0 1px 0 rgba(201,168,92,.12),0 6px 18px light-dark(rgba(60,48,20,.06),rgba(0,0,0,.25))}
+.panel{border-top:2px solid light-dark(#E8DAB0,#3B3320)}
+.btn.pri{background:var(--goldGrad)!important;border-color:#B8964F!important;color:#10261A!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 8px rgba(169,138,69,.25)}
+.btn.pri:hover{filter:brightness(1.05)}
+.dbtn-exp{background:var(--lux)!important;border-color:#2C5A3D!important}
+.dbtn-web{background:linear-gradient(135deg,#2B3430,#45514B)!important}
+#stale{background:linear-gradient(90deg,light-dark(#FFF6DA,#2E2610),light-dark(#FBEFC8,#3A3014))!important}
+/* News: dark-luxe hero */
+.nw-hero{background:var(--luxPat),var(--lux);border-radius:18px;padding:28px;color:#EDE6D2;position:relative;overflow:hidden;border:1px solid rgba(201,168,92,.45)}
+.nw-hero h1{background:var(--goldGrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nw-hero h1::after{content:'';display:block;width:64px;height:3px;margin-top:12px;border-radius:2px;background:var(--goldGrad)}
+.nw-hero .lead{color:#D9D2BD}.nw-hero .nw-meta{color:#BFB69A}
+.nw-stance{background:rgba(255,255,255,.04)!important;border:1px solid rgba(201,168,92,.5);border-top:3px solid #C9A85C}
+#newsView>section>h2,.nw-pill{display:inline-block;align-self:flex-start;background:var(--goldGrad);color:#10261A;font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-size:19px;padding:4px 18px;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.nw-story{border-top:2px solid #C9A85C}
+.nw-score i.on{background:var(--goldGrad)}
+/* Export slide */
+.xs-hd{background:var(--luxPat),var(--lux)!important;border-bottom:4px solid #C9A85C!important}
+.xs-tt{color:#EAD59A;font-family:'Noto Serif Thai','Noto Sans Thai',serif}
+.xs-br{color:#E7D08F!important}
+.xs-rn{background:var(--goldGrad)!important;color:#10261A!important}
+.xs-h{border-bottom-color:#C9A85C!important}
+.xs-aum{background:var(--lux)!important}
 </style>
 </head>
 <body>
