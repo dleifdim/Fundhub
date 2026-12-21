@@ -258,6 +258,7 @@ body.has-tray{padding-bottom:96px}
 .qb{font-size:14px;font-weight:700;padding:2px 10px;border-radius:6px}.qb.q1{background:light-dark(#DCEFE2,#163B24);color:light-dark(#14532D,#86EFAC)}.qb.q2{background:light-dark(#E7EEE9,#1B2A21);color:light-dark(#1F4A2D,#B7DCC2)}.qb.q3{background:light-dark(#F3EEE0,#2E2814);color:light-dark(#6B5414,#E5D39A)}.qb.q4{background:light-dark(#F7E6E4,#3A1C1A);color:light-dark(#8A2A22,#F4B4AE)}
 .xs-rq{background:#E7EEE9;color:#1F4A2D;font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:6px}
 .xs-risk .xs-rq+span{flex-basis:100%}
+.ab{gap:4px}.ab-i{padding:10px 0;border-bottom:1px solid var(--soft)}.ab-i:last-child{border-bottom:none}.ab-i b{font-size:16px;color:var(--ink)}.ab-i p{margin:4px 0 0;color:var(--ink2);font-size:15px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -343,11 +344,12 @@ body.has-tray{padding-bottom:96px}
 
   <div id="sections" style="display:flex;flex-direction:column;gap:30px"></div>
   </div>
-  <p style="margin:0;font-size:14px;color:var(--faint)">ที่มาข้อมูล: ก.ล.ต. (SEC Open API) ประเภทกองทุนจัดกลุ่มจากนโยบายการลงทุนที่ ก.ล.ต. ระบุ ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน</p>
+  <p style="margin:0;font-size:14px;color:var(--faint)">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน <a href="#about">เกี่ยวกับข้อมูลและวิธีคำนวณ</a></p>
 </main>
 
 <main class="wrap" id="detailView" hidden></main>
 <main class="wrap" id="compareView" hidden></main>
+<main class="wrap" id="aboutView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="taxView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="dcaView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <div id="expView" hidden></div>
@@ -1033,6 +1035,42 @@ function fmtAum(v) {
   if (v >= 1e6) return (v / 1e6).toLocaleString('th-TH', { maximumFractionDigits: v >= 1e8 ? 0 : 1 }) + ' ล้านบาท';
   return Math.round(v).toLocaleString('th-TH') + ' บาท';
 }
+/* ---------- หน้าเกี่ยวกับข้อมูล ---------- */
+function renderAbout() {
+  const when = META?.generated_at ? new Date(META.generated_at).toLocaleString('th-TH', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const sec = (h, items) => `<section class="card panel ab"><h2>${h}</h2>${items.map(([k, v]) => `<div class="ab-i"><b>${k}</b><p>${v}</p></div>`).join('')}</section>`;
+  $('aboutView').innerHTML = `${backLink}
+    <div><h1>เกี่ยวกับข้อมูล</h1><p class="lead">ที่มาของข้อมูล วิธีคำนวณ และข้อจำกัดที่ควรทราบก่อนใช้งาน</p></div>
+    ${sec('ที่มาข้อมูล', [
+      ['สำนักงาน ก.ล.ต.', 'ข้อมูลทั้งหมดดึงจากระบบ SEC Open API ของสำนักงานคณะกรรมการกำกับหลักทรัพย์และตลาดหลักทรัพย์ (ก.ล.ต.) ซึ่งรวบรวมจากรายงานที่บริษัทหลักทรัพย์จัดการกองทุน (บลจ.) ส่งให้ ก.ล.ต.'],
+      ['ข้อมูลที่ใช้', 'ข้อมูลทั่วไปของกองทุน ข้อมูลใน Factsheet (ผลตอบแทน ค่าธรรมเนียม สัดส่วนการลงทุน ค่าสถิติ) มูลค่าหน่วยลงทุน (NAV) และมูลค่าทรัพย์สินสุทธิรายวัน ประวัติการจ่ายปันผล และรายละเอียดพอร์ตการลงทุนรายเดือน'],
+    ])}
+    ${sec('รอบการอัปเดต', [
+      ['NAV และขนาดกองทุน', 'อัปเดตวันละ 2 รอบ เวลาประมาณ 08:30 และ 19:00 น.' + (when ? ` อัปเดตล่าสุดเมื่อ ${esc(when)}` : '')],
+      ['ข้อมูลใน Factsheet', 'ดึงใหม่ทุกวันจันทร์ ตัวเลขในหน้าสรุปจึงเป็นข้อมูล ณ วันที่ที่ระบุใน Factsheet ของ บลจ. ซึ่งมักเป็นสิ้นเดือนก่อนหน้า'],
+      ['สัดส่วนการลงทุนรายประเทศ', 'ดึงใหม่เดือนละครั้ง จากรายงานพอร์ตรายเดือนล่าสุดที่ บลจ. ส่ง ก.ล.ต.'],
+    ])}
+    ${sec('วิธีคำนวณ', [
+      ['ผลตอบแทนตาม Factsheet', 'ตัวเลขที่ บลจ. รายงานใน Factsheet เป็นผลตอบแทนหลังหักค่าใช้จ่ายแล้ว ช่วง 3 ปีขึ้นไปแสดงเป็นอัตราเฉลี่ยต่อปี'],
+      ['ผลตอบแทนจาก NAV', 'คำนวณจากการเปลี่ยนแปลงของ NAV ถึงวันล่าสุด ไม่รวมเงินปันผลที่จ่ายออก จึงอาจต่างจากตัวเลขใน Factsheet ทั้งจากวันที่ที่ต่างกันและจากปันผล ข้อมูลก่อน 13 เดือนล่าสุดเก็บสัปดาห์ละ 1 จุด'],
+      ['ค่าใช้จ่ายรวมต่อปี', 'ค่าธรรมเนียมและค่าใช้จ่ายรวมทั้งหมดที่เรียกเก็บจริงตาม Factsheet ส่วนเพดานคืออัตราสูงสุดที่โครงการกำหนดไว้'],
+      ['ขนาดกองทุน (AUM)', 'มูลค่าทรัพย์สินสุทธิของทุกชนิดหน่วยในโครงการเดียวกันรวมกัน ณ วันที่ระบุ'],
+      ['อันดับในกลุ่ม', 'เทียบผลตอบแทน 3 ปี (ต่อปี) กับกองประเภทเดียวกันที่ลงทุนในภูมิภาคเดียวกัน ถ้ากลุ่มมีน้อยกว่า 8 กองจะเทียบกับทั้งประเภท นับโครงการละ 1 ค่า และไม่นับกองสำหรับผู้ลงทุนสถาบัน ชนิดหน่วยเฉพาะ และกองที่ไม่มี Factsheet กองที่อายุไม่ถึง 3 ปีจะไม่มีอันดับ'],
+      ['กองที่โดดเด่นในกลุ่ม', 'เทียบกองที่ลงทุนในกองทุนหลักเดียวกัน แยกตามการป้องกันความเสี่ยงค่าเงิน ค่าที่ต่างจากค่ากลางของกลุ่มเกิน 5 จุดจะไม่นำมาจัดอันดับ เพราะอาจเป็นข้อมูลที่รายงานผิดพลาด'],
+      ['สัดส่วนรายประเทศ', 'รวมสัดส่วนต่อ NAV ตามประเทศของหลักทรัพย์ในพอร์ตล่าสุด ถ้ารายงานไม่ระบุประเทศ จะใช้ประเทศของผู้ออกหลักทรัพย์จากรหัส ISIN กองที่ลงทุนผ่านกองทุนหลักจึงอาจแสดงเป็นประเทศที่กองทุนหลักจดทะเบียน'],
+    ])}
+    ${sec('การจัดกลุ่มและป้ายกำกับ', [
+      ['ประเภทกองทุน', 'จัดกลุ่มอัตโนมัติจากนโยบายการลงทุนและลักษณะพิเศษที่ ก.ล.ต. ระบุ'],
+      ['ธีมและภูมิภาค', 'จัดกลุ่มอัตโนมัติจากชื่อกองทุน ชื่อภาษาอังกฤษ และชื่อกองทุนหลัก อาจคลาดเคลื่อนได้ในบางกอง'],
+      ['ป้ายชนิดหน่วย', '“ซื้อผ่านออนไลน์” และ “ชนิดหน่วยเฉพาะ” ประเมินจากตัวอักษรท้ายชื่อชนิดหน่วย เนื่องจาก ก.ล.ต. ไม่มีข้อมูลช่องทางขายโดยตรง ควรตรวจกับหนังสือชี้ชวนก่อนซื้อ'],
+    ])}
+    ${sec('ข้อจำกัดและข้อสงวนสิทธิ์', [
+      ['ความถูกต้องของข้อมูล', 'ข้อมูลอาจล่าช้าหรือคลาดเคลื่อนจากต้นทาง ควรตรวจสอบกับ Factsheet และหนังสือชี้ชวนฉบับเต็มของ บลจ. ก่อนตัดสินใจลงทุน'],
+      ['ไม่ใช่คำแนะนำการลงทุน', 'Fund Hub เป็นเครื่องมือรวบรวมและเปรียบเทียบข้อมูล ไม่ได้แนะนำให้ซื้อหรือขายกองทุนใด ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต'],
+      ['ความเป็นอิสระ', 'Fund Hub ไม่มีความเกี่ยวข้องกับ ก.ล.ต. หรือ บลจ. ใด และไม่ได้รับค่าตอบแทนจากการแสดงข้อมูลกองทุน'],
+    ])}`;
+}
+
 /* ---------- อันดับในกลุ่ม (quartile) ----------
    เทียบผลตอบแทน 3 ปี (ต่อปี) กับกองประเภทเดียวกันที่ลงทุนภูมิภาคเดียวกัน
    นับโครงการละ 1 ค่า (ชนิดหน่วยที่ผลตอบแทนสูงสุด) เพื่อไม่ให้กองที่มีหลายชนิดหน่วยถูกนับซ้ำ
@@ -1141,7 +1179,7 @@ function renderDetail(f) {
       </div>
       <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${divPanel(f)}${riskPanel(f)}${tradePanel(f)}${aboutPanel(f)}</div>
     </div>` : navPanel(f) + divPanel(f) + aboutPanel(f) + siblingsPanel(f)}
-    <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ควรอ่าน Factsheet ฉบับเต็มก่อนตัดสินใจ</p>`;
+    <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ควรอ่าน Factsheet ฉบับเต็มก่อนตัดสินใจ <a href="#about">เกี่ยวกับข้อมูลและวิธีคำนวณ</a></p>`;
 }
 
 /* ---------- Export: สรุปกองทุน 1 หน้า (16:9) ---------- */
@@ -1332,7 +1370,7 @@ function renderCompare() {
       ${cards}
     </div></div>
     ${calls}${cmpNavSection(fs)}${tbl}${years}
-    <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต</p>`;
+    <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต <a href="#about">เกี่ยวกับข้อมูลและวิธีคำนวณ</a></p>`;
   $('cmpShare').onclick = async () => {
     const url = location.href.split('#')[0] + '#compare=' + encodeURIComponent(fs.map((x) => x.code).join(','));
     const b = $('cmpShare');
@@ -1845,14 +1883,16 @@ async function route() {
   if (dm && META) { try { const list = decodeURIComponent(dm[1]).split(',').map((x) => x.trim()).filter((x) => byCode.has(x)).slice(0, 4); if (list.length) { DCAF = list; saveDcaf(); } } catch {} }
   if (!DCA_ON && /^#dca/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); }
   const dca = DCA_ON && /^#dca(=|$)/.test(location.hash) && !!META;
-  const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, tax = (location.hash === '#tax' || dca) && !!META;
-  if ((f || cmp || tax) && !$('listView').hidden) lastScroll = scrollY;
-  $('listView').hidden = !!(f || cmp || tax); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
-  !(f || cmp || tax) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
+  const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about';
+  if ((f || cmp || tax || about) && !$('listView').hidden) lastScroll = scrollY;
+  $('aboutView').hidden = !about;
+  $('listView').hidden = !!(f || cmp || tax || about); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
+  !(f || cmp || tax || about) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
   tax && !dca ? $('navTax').setAttribute('aria-current', 'page') : $('navTax').removeAttribute('aria-current');
   dca ? $('navDca').setAttribute('aria-current', 'page') : $('navDca').removeAttribute('aria-current');
   renderTray();
-  $('jump').hidden = !META || !(f || cmp || tax); closeJump();
+  $('jump').hidden = !META || !(f || cmp || tax || about); closeJump();
+  if (about) { scrollTo(0, 0); renderAbout(); return; }
   if (dca) { scrollTo(0, 0); renderDcaView(); const bs = [...new Set(DCAF.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))]; await Promise.all(bs.map(loadHist)); if (seq === routeSeq) renderDcaView(); return; }
   if (tax) { scrollTo(0, 0); renderTax(); return; }
   if (f) {
@@ -1907,7 +1947,7 @@ function setData(d) {
     const age = (Date.now() - new Date(META.generated_at).getTime()) / 864e5;
     if (age > 2) { $('stale').hidden = false; $('stale').innerHTML = `<div class="wrap">ข้อมูลอัปเดตล่าสุด <b>${when}</b> ตัวเลข NAV และผลตอบแทนอาจยังไม่เป็นปัจจุบัน</div>`; }
   }
-  $('status').textContent = `${funds.length.toLocaleString('th-TH')} กองทุน · ข้อมูลจาก ก.ล.ต.${when ? ' อัปเดต ' + when : ''}`;
+  $('status').innerHTML = `${funds.length.toLocaleString('th-TH')} กองทุน · <a href="#about" style="color:inherit">ข้อมูลจาก ก.ล.ต.</a>${when ? ' อัปเดต ' + when : ''}`;
   $('loadBox').hidden = true; $('ui').hidden = false;
   const opts = (list, all) => `<option value="">${all}</option>` + list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
   const cnt = (key) => { const c = {}; funds.forEach((f) => (c[f[key]] = (c[f[key]] || 0) + 1)); return c; };
