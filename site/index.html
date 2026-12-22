@@ -438,7 +438,31 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 @media (max-width:760px){.tvq{grid-template-columns:1fr;gap:8px}}
 .idl p{margin:2px 0 8px;font-size:15.5px;font-weight:600;color:var(--acc);line-height:1.55}
 .idl-t{display:flex;flex-wrap:wrap;gap:6px}.idl-t span{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--accSoft);color:var(--acc);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.rng.ctype{margin-bottom:-4px}.rng.ctype button{font-size:13px}
+.tvc{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:visible}
+.tvc:fullscreen{padding:12px;overflow:auto}.tvc:fullscreen .tvc-c{height:calc(100vh - 160px)!important}
+.tvc-top{position:relative;z-index:10;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tvc-g{display:flex;gap:2px}.tvc-r{margin-left:auto}
+.tvc-top button,.tvc-ind summary,.tvc-rng button{white-space:nowrap;min-height:32px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--ink2);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+.tvc-top button:hover,.tvc-ind summary:hover,.tvc-rng button:hover{background:var(--soft)}
+.tvc-top button[aria-pressed=true],.tvc-rng button[aria-pressed=true]{background:var(--accSoft);color:var(--acc)}
+.tvc-ind{position:relative}.tvc-ind summary{list-style:none;display:flex;align-items:center;gap:6px}.tvc-ind summary::-webkit-details-marker{display:none}
+.tvc-ind summary i{font-style:italic;font-family:Georgia,serif}.tvc-ind summary span{background:var(--acc);color:#fff;border-radius:999px;padding:1px 7px;font-size:11px}
+.tvc-menu{position:absolute;z-index:30;top:38px;left:0;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:6px}
+.tvc-menu label{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;font-size:14px;cursor:pointer}.tvc-menu label:hover{background:var(--soft)}
+.tvc-menu i{width:12px;height:3px;border-radius:2px}
+.tvc-wrap{position:relative;z-index:1}.tvc-c{height:380px}
+.tvc-leg{position:absolute;z-index:3;top:6px;left:10px;right:80px;pointer-events:none;font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.tvc-l1 b{color:var(--ink)}.tvc-ohlc{margin-left:10px;white-space:nowrap}.tvc-ohlc b{margin:0 6px 0 2px;font-weight:600}.tvc-ohlc .up{color:#1E8449}.tvc-ohlc .down{color:#C0392B}
+.tvc-l2{display:flex;flex-wrap:wrap;gap:2px 12px}.tvc-l2 b{font-weight:600}
+.tvc-rng{display:flex;flex-wrap:wrap;gap:2px;padding:6px 8px;border-top:1px solid var(--line);margin:0}
+@media (max-width:600px){.tvc-ohlc{display:block;margin:0;white-space:normal}.tvc-leg{position:static;padding:6px 10px 0;font-size:11.5px}.tvc-r{margin-left:0}.tvc-top{gap:4px}.tvc-top button,.tvc-ind summary,.tvc-rng button{padding:0 7px;font-size:12.5px}.tvc-rng{flex-wrap:nowrap;overflow-x:auto}}
+.tvc-simple{justify-content:space-between}.tvc-hint{font-size:13px;color:var(--faint)}
+.tvc-top .tvc-pro{display:inline-flex;align-items:center;gap:6px;background:var(--acc);color:#fff;padding:0 12px}.tvc-top .tvc-pro:hover{background:var(--acc);filter:brightness(1.15)}
+.tvc-top .tvc-pro.on{margin-left:auto;background:var(--soft);color:var(--ink2)}
+@media (max-width:600px){.tvc-hint{display:none}.tvc-simple{justify-content:flex-end}}
 </style>
+<script src="lib/lwc.js"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -1888,7 +1912,7 @@ function navSeries(f) {
   if (w.length >= 60 && (rev / w.length >= 0.08 || lowVol && big / w.length >= 0.1)) { f._mixed = true; return null; }
   return { t, v: vals };
 }
-const RANGES = [['YTD', 'ytd', 'ตั้งแต่ต้นปี (YTD)'], ['6M', 182, '6 เดือน'], ['1Y', 365, '1 ปี'], ['3Y', 1095, '3 ปี'], ['5Y', 1826, '5 ปี'], ['MAX', Infinity, 'ทั้งหมด']];
+const RANGES = [['1M', 30, '1 เดือน'], ['3M', 91, '3 เดือน'], ['YTD', 'ytd', 'ตั้งแต่ต้นปี (YTD)'], ['6M', 182, '6 เดือน'], ['1Y', 365, '1 ปี'], ['3Y', 1095, '3 ปี'], ['5Y', 1826, '5 ปี'], ['MAX', Infinity, 'ทั้งหมด']];
 const dayStr = (d, opt = { day: 'numeric', month: 'short', year: '2-digit' }) => new Date(d * 864e5).toLocaleDateString('th-TH', { ...opt, timeZone: 'UTC' });
 const CHARTS = {};
 function chartBlock(id, series, mode) {
@@ -1898,9 +1922,12 @@ function chartBlock(id, series, mode) {
   const opts = RANGES.filter(([, d]) => d === Infinity || (d === 'ytd' ? lo < ytd0 && hi > ytd0 : d <= span + 20));
   const prev = CHARTS[id]?.range;
   const range = opts.some(([k]) => k === prev) ? prev : (opts.find(([k]) => k === '1Y') || opts[opts.length - 1])[0];
-  const view = CHARTS[id]?.view || 'ret';
-  CHARTS[id] = { series, mode, lo, hi, range, view };
+  const view = CHARTS[id]?.view || 'ret', ctype = CHARTS[id]?.ctype || (() => { try { return localStorage.getItem('fundhub-ctype') || 'area'; } catch { return 'area'; } })();
+  CHARTS[id] = { series, mode, lo, hi, range, view, ctype };
   const views = mode === 'rebase' ? `<div class="rng" data-view="${id}" role="group" aria-label="มุมมองกราฟ">${[['ret', 'ผลตอบแทนสะสม'], ['dd', 'ลดลงจากจุดสูงสุด']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === view}">${l}</button>`).join('')}</div>` : '';
+  if (mode === 'nav' && window.LightweightCharts) return `<div data-sum="${id}" class="psum" aria-live="polite"></div>
+    <div class="tvc">${tvBar(id)}<div class="tvc-wrap"><div class="tvc-leg"></div><div class="chart tvc-c" data-chart="${id}" role="img" aria-label="กราฟ NAV"></div></div>
+    <div class="rng tvc-rng" data-rng="${id}" role="group" aria-label="ช่วงเวลา">${opts.map(([k]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${k === 'MAX' ? 'ทั้งหมด' : k}</button>`).join('')}</div></div>`;
   return `${views}<div class="rng" data-rng="${id}" role="group" aria-label="ช่วงเวลา">${opts.map(([k, , l]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${l}</button>`).join('')}</div>
     <div data-sum="${id}" class="psum" aria-live="polite"></div>
     <div class="chart" data-chart="${id}" role="img" aria-label="กราฟ${mode === 'nav' ? ' NAV' : 'เปรียบเทียบผลตอบแทน'}"></div>`;
@@ -1920,6 +1947,130 @@ function windowOf(c) {
     return { ...s, t, v };
   });
 }
+/* ---------- กราฟ NAV แบบ TradingView (Lightweight Charts v5) ---------- */
+const TVI = [['sma20', 'MA 20', '#C9A227'], ['sma50', 'MA 50', '#2F6FED'], ['sma200', 'MA 200', '#8E44AD'], ['ema20', 'EMA 20', '#E67E22'], ['bb', 'Bollinger Bands 20, 2', '#5B8DB8'], ['rsi', 'RSI 14', '#7E57C2'], ['macd', 'MACD 12, 26, 9', '#2F6FED']];
+const tvLoad = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
+const tvSave = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const TVS = { pro: false, iv: tvLoad('fundhub-tv-iv', 'D'), scale: tvLoad('fundhub-tv-scale', 'n'), ind: tvLoad('fundhub-tv-ind', ['sma20']) };
+function tvBars(s, iv) {
+  // กองทุนมี NAV วันละค่าเดียว: แท่งเปิด = NAV ปิดของช่วงก่อน ปิด = NAV สุดท้ายของช่วง สูง/ต่ำ = NAV สูงสุด/ต่ำสุดในช่วง
+  const key = (t) => iv === 'W' ? Math.floor((t + 3) / 7) : iv === 'M' ? (() => { const d = new Date(t * 864e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); })() : t;
+  const out = [];
+  for (let i = 1; i < s.t.length; i++) {
+    const k = key(s.t[i]), v = s.v[i], last = out[out.length - 1];
+    if (last && last.k === k) { last.close = v; last.high = Math.max(last.high, v); last.low = Math.min(last.low, v); last.time = Math.round(s.t[i] * 86400); continue; }
+    const o = s.v[i - 1];
+    out.push({ k, time: Math.round(s.t[i] * 86400), open: o, high: Math.max(o, v), low: Math.min(o, v), close: v });
+  }
+  return out;
+}
+function tvHA(b) { let po, pc; return b.map((x, i) => { const c = (x.open + x.high + x.low + x.close) / 4, o = i ? (po + pc) / 2 : (x.open + x.close) / 2; po = o; pc = c; return { time: x.time, open: o, close: c, high: Math.max(x.high, o, c), low: Math.min(x.low, o, c) }; }); }
+const tvSMA = (v, n) => v.map((_, i) => { if (i < n - 1) return null; let s = 0; for (let j = i - n + 1; j <= i; j++) s += v[j]; return s / n; });
+const tvEMA = (v, n) => { const k = 2 / (n + 1); let e = null; return v.map((x, i) => (e = e == null ? x : x * k + e * (1 - k), i < n - 1 ? null : e)); };
+function tvRSI(v, n = 14) { let g = 0, l = 0; return v.map((x, i) => { if (!i) return null; const d = x - v[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= n) { g += up / n; l += dn / n; return i < n ? null : (l ? 100 - 100 / (1 + g / l) : 100); } g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; return l ? 100 - 100 / (1 + g / l) : 100; }); }
+function tvBB(v, n = 20, k = 2) { const m = tvSMA(v, n); return v.map((_, i) => { if (m[i] == null) return null; let s = 0; for (let j = i - n + 1; j <= i; j++) s += (v[j] - m[i]) ** 2; const sd = Math.sqrt(s / n); return [m[i], m[i] + k * sd, m[i] - k * sd]; }); }
+function tvMACD(v) { const a = tvEMA(v, 12), b = tvEMA(v, 26); const m = v.map((_, i) => a[i] != null && b[i] != null ? a[i] - b[i] : null); const f = m.findIndex((x) => x != null); const sg = f < 0 ? m : [...m.slice(0, f).map(() => null), ...tvEMA(m.slice(f), 9)]; return m.map((x, i) => x == null || sg[i] == null ? null : [x, sg[i], x - sg[i]]); }
+function tvTheme() { const th = document.documentElement.dataset.theme; return th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); }
+function tvInit(el) {
+  const L = LightweightCharts, dark = tvTheme(), ln = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.07)';
+  el.innerHTML = '';
+  const ch = L.createChart(el, {
+    autoSize: true,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: dark ? '#B9C2B6' : '#5C6B61', fontFamily: '"Noto Sans Thai", Tahoma, sans-serif', fontSize: 12, panes: { separatorColor: ln, separatorHoverColor: 'rgba(176,155,94,.35)', enableResize: true } },
+    grid: { vertLines: { color: ln }, horzLines: { color: ln } },
+    rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.08 } },
+    timeScale: { borderVisible: false, rightOffset: 4, tickMarkFormatter: (t, k) => { const d = t / 86400; return k === 0 ? String(new Date(t * 1000).getUTCFullYear() + 543) : k === 1 ? dayStr(d, { month: 'short', year: '2-digit' }) : dayStr(d, { day: 'numeric', month: 'short' }); } },
+    crosshair: { mode: 0, vertLine: { color: dark ? '#8A9488' : '#9AA59C', labelBackgroundColor: '#183B27' }, horzLine: { color: dark ? '#8A9488' : '#9AA59C', labelBackgroundColor: '#183B27' } },
+    handleScroll: { vertTouchDrag: false },
+    localization: { locale: 'th-TH', priceFormatter: (v) => (Math.abs(v) >= 1000 ? v.toFixed(2) : v.toFixed(4)), timeFormatter: (t) => dayStr(t / 86400, { day: 'numeric', month: 'short', year: 'numeric' }) }
+  });
+  return { ch, main: null, mainType: null, ind: [], legend: null };
+}
+function tvRender(el, c) {
+  const L = LightweightCharts, s = c.series[0], st = el._tv || (el._tv = tvInit(el));
+  const E = TVS.pro ? { ctype: 'candle', iv: TVS.iv, ind: TVS.ind, scale: TVS.scale } : { ctype: 'area', iv: 'D', ind: [], scale: 'n' };
+  const raw = tvBars(s, E.iv), closes = raw.map((b) => b.close), times = raw.map((b) => b.time);
+  if (st.main && st.mainType !== E.ctype) { st.ch.removeSeries(st.main); st.main = null; }
+  const UP = '#1E8449', DN = '#C0392B';
+  if (!st.main) {
+    st.main = E.ctype === 'area' ? st.ch.addSeries(L.AreaSeries, { lineWidth: 2, priceLineVisible: true, priceLineStyle: 2 })
+      : E.ctype === 'line' ? st.ch.addSeries(L.LineSeries, { lineWidth: 2, color: '#1F4A2D', priceLineStyle: 2 })
+      : st.ch.addSeries(L.CandlestickSeries, { upColor: UP, downColor: DN, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN, priceLineStyle: 2 });
+    st.mainType = E.ctype;
+  }
+  const lineData = raw.map((b) => ({ time: b.time, value: b.close }));
+  st.main.setData(E.ctype === 'area' || E.ctype === 'line' ? lineData : E.ctype === 'ha' ? tvHA(raw) : raw.map(({ k, ...b }) => b));
+  if (E.ctype === 'area') { const up = closes[closes.length - 1] >= closes[0]; st.main.applyOptions({ lineColor: up ? UP : DN, topColor: up ? 'rgba(30,132,73,.28)' : 'rgba(192,57,43,.24)', bottomColor: 'rgba(255,255,255,0)' }); }
+  // indicators
+  st.ind.forEach((x) => { try { st.ch.removeSeries(x.s); } catch {} }); st.ind = [];
+  const pts = (arr, f = (x) => x) => arr.map((x, i) => (x == null ? { time: times[i] } : { time: times[i], value: f(x) }));
+  let pane = 0;
+  for (const [id, name, col] of TVI) {
+    if (!E.ind.includes(id)) continue;
+    const add = (type, opts, data, p = 0, nm = name) => { const se = st.ch.addSeries(type, { lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, ...opts }, p); se.setData(data); st.ind.push({ id, s: se, name: nm, col: opts.color || col }); return se; };
+    if (id.startsWith('sma')) add(L.LineSeries, { color: col }, pts(tvSMA(closes, +id.slice(3))));
+    else if (id === 'ema20') add(L.LineSeries, { color: col }, pts(tvEMA(closes, 20)));
+    else if (id === 'bb') { const b = tvBB(closes); add(L.LineSeries, { color: col, lineStyle: 2 }, pts(b, (x) => x[0]), 0, 'BB กลาง'); add(L.LineSeries, { color: col }, pts(b, (x) => x[1]), 0, 'BB บน'); add(L.LineSeries, { color: col }, pts(b, (x) => x[2]), 0, 'BB ล่าง'); }
+    else if (id === 'rsi') { pane++; const se = add(L.LineSeries, { color: col, lastValueVisible: true }, pts(tvRSI(closes)), pane); [70, 30].forEach((v) => se.createPriceLine({ price: v, color: '#9AA59C', lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: '' })); }
+    else if (id === 'macd') { pane++; const m = tvMACD(closes); add(L.HistogramSeries, { color: '#9AA59C' }, m.map((x, i) => (x == null ? { time: times[i] } : { time: times[i], value: x[2], color: x[2] >= 0 ? 'rgba(30,132,73,.55)' : 'rgba(192,57,43,.55)' })), pane, 'Histogram'); add(L.LineSeries, { color: '#2F6FED' }, pts(m, (x) => x[0]), pane, 'MACD'); add(L.LineSeries, { color: '#E67E22' }, pts(m, (x) => x[1]), pane, 'Signal'); }
+  }
+  el.style.height = 380 + pane * 120 + 'px';
+  try { const ps = st.ch.panes(); for (let i = ps.length - 1; i > pane; i--) st.ch.removePane(i); } catch {}
+  requestAnimationFrame(() => { try { const ps = st.ch.panes(), H = el.clientHeight - 28; ps.forEach((p, i) => p.setHeight(i ? 110 : H - 110 * (ps.length - 1))); } catch {} });
+  st.ch.priceScale('right').applyOptions({ mode: E.scale === 'log' ? L.PriceScaleMode.Logarithmic : E.scale === 'pct' ? L.PriceScaleMode.Percentage : L.PriceScaleMode.Normal });
+  // ช่วงเวลาที่มองเห็น (ข้อมูลทั้งหมดยังโหลดไว้ เพื่อให้เส้นค่าเฉลี่ยคำนวณครบตั้งแต่ขอบซ้าย)
+  const days = RANGES.find(([k]) => k === c.range)[1], end = s.t[s.t.length - 1];
+  const start = days === Infinity ? null : days === 'ytd' ? Date.UTC(new Date(end * 864e5).getUTCFullYear(), 0, 1) / 864e5 : end - days;
+  requestAnimationFrame(() => { try { start == null ? st.ch.timeScale().fitContent() : st.ch.timeScale().setVisibleRange({ from: Math.round(start * 86400), to: Math.round(end * 86400) }); } catch {} });
+  // legend แบบ TradingView
+  const lg = el.parentElement.querySelector('.tvc-leg'); if (!lg) return;
+  const byTime = new Map(raw.map((b, i) => [b.time, i]));
+  const f4 = (v) => (v == null || isNaN(v) ? '–' : Math.abs(v) >= 1000 ? v.toFixed(2) : v.toFixed(4));
+  const ivl = { D: '1D', W: '1W', M: '1M' }[E.iv], tl = { candle: 'แท่งเทียน', ha: 'Heikin Ashi', line: 'เส้น', area: 'พื้นที่' }[E.ctype];
+  const show = (i) => {
+    if (i == null || i < 0) i = raw.length - 1;
+    const b = raw[i], ch = b.close - b.open, pc = b.open ? (ch / b.open) * 100 : 0, cl = ch >= 0 ? 'up' : 'down';
+    const vals = st.ind.map((x) => { const d = x.s.dataByIndex ? x.s.dataByIndex(i) : null; return `<span style="color:${x.col}">${esc(x.name)} <b>${d && d.value != null ? (x.id === 'rsi' ? d.value.toFixed(2) : f4(d.value)) : '–'}</b></span>`; });
+    if (!TVS.pro) { lg.innerHTML = `<div class="tvc-l1"><b>${esc(s.name)}</b> · ${dayStr(b.time / 86400, { day: 'numeric', month: 'short', year: 'numeric' })}<span class="tvc-ohlc">NAV <b class="${cl}">${f4(b.close)}</b> <b class="${cl}">${ch >= 0 ? '+' : ''}${pc.toFixed(2)}%</b></span></div>`; return; }
+    lg.innerHTML = `<div class="tvc-l1"><b>${esc(s.name)}</b> · ${ivl} · ${tl}<span class="tvc-ohlc">O<b class="${cl}">${f4(b.open)}</b> H<b class="${cl}">${f4(b.high)}</b> L<b class="${cl}">${f4(b.low)}</b> C<b class="${cl}">${f4(b.close)}</b> <b class="${cl}">${ch >= 0 ? '+' : ''}${f4(ch)} (${pc >= 0 ? '+' : ''}${pc.toFixed(2)}%)</b></span></div>${vals.length ? `<div class="tvc-l2">${vals.join('')}</div>` : ''}`;
+  };
+  show();
+  if (st.legend) st.ch.unsubscribeCrosshairMove(st.legend);
+  st.legend = (p) => show(p.time != null ? byTime.get(p.time) : null);
+  st.ch.subscribeCrosshairMove(st.legend);
+}
+function tvBar(id) {
+  const btn = (k, v, l, cur, t = '') => `<button type="button" data-tv="${k}" data-v="${v}" aria-pressed="${cur === v}"${t ? ` title="${t}"` : ''}>${l}</button>`;
+  if (!TVS.pro) return `<div class="tvc-top tvc-simple" data-tvbar="${id}"><span class="tvc-hint">ชี้หรือแตะกราฟเพื่อดู NAV แต่ละวัน</span><button type="button" class="tvc-pro" data-tvpro><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4 2v3M4 11v3M12 2v2M12 10v4" stroke="currentColor" stroke-width="1.5"/><rect x="2.5" y="5" width="3" height="6" rx=".5" fill="currentColor"/><rect x="10.5" y="4" width="3" height="6" rx=".5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>กราฟเทคนิค</button></div>`;
+  return `<div class="tvc-top" data-tvbar="${id}">
+    <div class="tvc-g">${[['D', '1D', 'รายวัน'], ['W', '1W', 'รายสัปดาห์'], ['M', '1M', 'รายเดือน']].map(([v, l, t]) => btn('iv', v, l, TVS.iv, t)).join('')}</div>
+    <details class="tvc-ind"><summary><i>ƒx</i> อินดิเคเตอร์${TVS.ind.length ? ` <span>${TVS.ind.length}</span>` : ''}</summary><div class="tvc-menu">${TVI.map(([k, n, col]) => `<label><input type="checkbox" data-tvi="${k}"${TVS.ind.includes(k) ? ' checked' : ''}><i style="background:${col}"></i>${n}</label>`).join('')}</div></details>
+    <div class="tvc-g">${btn('scale', 'pct', '%', TVS.scale, 'สเกลเปอร์เซ็นต์')}${btn('scale', 'log', 'log', TVS.scale, 'สเกลลอการิทึม')}<button type="button" data-tvfs title="เต็มจอ">⛶</button></div>
+    <button type="button" class="tvc-pro on" data-tvpro title="กลับเป็นกราฟเส้น">กราฟเส้น <span aria-hidden="true">✕</span></button>
+  </div>`;
+}
+function tvRedraw(id) { const el = document.querySelector(`[data-chart="${id}"]`); if (el) drawChart(el); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tv]');
+  if (b) {
+    const k = b.dataset.tv, v = b.dataset.v, id = b.closest('[data-tvbar]').dataset.tvbar;
+    TVS[k] = k === 'scale' && TVS.scale === v ? 'n' : v; tvSave('fundhub-tv-' + k, TVS[k]);
+    b.parentElement.querySelectorAll('[data-tv]').forEach((x) => x.setAttribute('aria-pressed', TVS[k] === x.dataset.v)); tvRedraw(id); return;
+  }
+  const pr = e.target.closest('[data-tvpro]');
+  if (pr) { const bar = pr.closest('[data-tvbar]'), id = bar.dataset.tvbar; TVS.pro = !TVS.pro; bar.outerHTML = tvBar(id); tvRedraw(id); return; }
+  const fs = e.target.closest('[data-tvfs]');
+  if (fs) { const w = fs.closest('.tvc'); try { document.fullscreenElement ? document.exitFullscreen() : w.requestFullscreen(); } catch {} }
+});
+document.addEventListener('change', (e) => {
+  const c = e.target.closest('[data-tvi]'); if (!c) return;
+  const k = c.dataset.tvi; TVS.ind = c.checked ? [...new Set([...TVS.ind, k])] : TVS.ind.filter((x) => x !== k); tvSave('fundhub-tv-ind', TVS.ind);
+  const sp = c.closest('details').querySelector('summary span'), sm = c.closest('details').querySelector('summary');
+  sm.innerHTML = `<i>ƒx</i> อินดิเคเตอร์${TVS.ind.length ? ` <span>${TVS.ind.length}</span>` : ''}`;
+  tvRedraw(c.closest('[data-tvbar]').dataset.tvbar);
+});
+document.addEventListener('click', (e) => { document.querySelectorAll('.tvc-ind[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
+
 function drawChart(el) {
   const id = el.dataset.chart, c = CHARTS[id]; if (!c) return;
   const W = el.clientWidth, H = el.clientHeight; if (!W) return;
@@ -1927,6 +2078,7 @@ function drawChart(el) {
   if (!ser.length) { el.innerHTML = '<p class="note" style="padding:20px">ข้อมูลไม่พอสำหรับช่วงนี้</p>'; return; }
   const pad = { l: 52, r: 14, t: 12, b: 28 };
   const t0 = Math.min(...ser.map((s) => s.t[0])), t1 = Math.max(...ser.map((s) => s.t[s.t.length - 1]));
+  const LW = c.mode === 'nav' && window.LightweightCharts; if (LW) tvRender(el, c); else {
   let y0 = Math.min(...ser.map((s) => Math.min(...s.v))), y1 = Math.max(...ser.map((s) => Math.max(...s.v)));
   const py = (y1 - y0) * 0.08 || 1; y0 -= py; y1 += py;
   if (c.mode === 'rebase' && c.view === 'dd') y1 = 100 + py * 0.3;
@@ -1960,6 +2112,7 @@ function drawChart(el) {
     const left = X(tx) + 12; tip.style.left = (left + tip.offsetWidth > W ? X(tx) - tip.offsetWidth - 12 : left) + 'px';
   };
   svg.onpointermove = move; svg.onpointerdown = move; svg.onpointerleave = () => { hov.style.display = 'none'; tip.hidden = true; };
+  }
   const sum = document.querySelector(`[data-sum="${id}"]`);
   if (!sum) return;
   const rlab = RANGES.find(([k]) => k === c.range)[2];
