@@ -54,17 +54,18 @@ jobs:
       - name: ดึงข้อมูลจาก ก.ล.ต.
         shell: cmd
         env:
-          SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
           PYTHONIOENCODING: utf-8
           REFRESH: ${{ inputs.refresh }}
           EVENT: ${{ github.event_name }}
         run: |
-          if "%SEC_API_KEY%"=="" ( echo ::error::ยังไม่ได้ตั้ง secret SEC_API_KEY & exit /b 1 )
+          rem อ่าน key จากไฟล์ในเครื่อง แทน GitHub secret (runner รุ่นใหม่ล่มตอนซ่อน secret บางค่า)
+          set "KEYFILE=C:\actions-runner\sec_api_key.txt"
+          if not exist "%KEYFILE%" ( echo ::error::ไม่พบไฟล์ %KEYFILE% ให้คัดลอก sec_api_key.txt มาวางที่นี่ & exit /b 1 )
           set "EXTRA="
           if /i "%REFRESH%"=="true" set "EXTRA=--refresh"
           for /f %%d in ('powershell -NoProfile -Command "(Get-Date).DayOfWeek.value__*100+(Get-Date).Hour"') do set DH=%%d
           if "%EVENT%"=="schedule" if %DH% GEQ 100 if %DH% LSS 112 set "EXTRA=--refresh"
-          "%USERPROFILE%\fundhub-python\python.exe" fetch_all_funds.py --out site\data --cache "%USERPROFILE%\fundhub-cache" %EXTRA%
+          "%USERPROFILE%\fundhub-python\python.exe" fetch_all_funds.py --key-file "%KEYFILE%" --out site\data --cache "%USERPROFILE%\fundhub-cache" %EXTRA%
 
       - uses: actions/upload-artifact@v4
         with:
