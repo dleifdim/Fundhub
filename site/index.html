@@ -464,6 +464,7 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .tvc-auto{position:absolute;z-index:4;right:6px;bottom:34px;width:26px;height:24px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font:700 12px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .tvc-auto:hover{background:var(--soft)}.tvc-auto[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .xs-ct2{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}.xs-ct2 .xs-cth{grid-column:1/-1}
+.xp-font{font-size:13px;text-decoration:none}
 </style>
 <script src="lib/lwc.js"></script>
 </head>
@@ -1649,7 +1650,7 @@ function openExport(f, list) {
   XL = XL_DEF(ctryRows(detOf(f)).length > 0);
   const ov = $('expView');
   let XF = (list && list.length ? list : [f.code]).filter((c) => byCode.has(c)).slice(0, XMAX), XI = 0, hits = [];
-  ov.innerHTML = `<div class="xp-bar"><b>จัดหน้าก่อน Export</b><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn pri" id="xpPrint">ดาวน์โหลด PDF</button><button type="button" class="btn dbtn-exp" id="xpPptx" style="color:#fff">ดาวน์โหลด PowerPoint</button><button type="button" class="btn" id="xpClose">ปิด</button></div></div>
+  ov.innerHTML = `<div class="xp-bar"><b>จัดหน้าก่อน Export</b><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn pri" id="xpPrint">ดาวน์โหลด PDF</button><button type="button" class="btn dbtn-exp" id="xpPptx" style="color:#fff" title="ข้อความ ตาราง และการ์ดแก้ไขได้ใน PowerPoint ส่วนกราฟเป็นรูป">ดาวน์โหลด PowerPoint (แก้ไขได้)</button><a class="btn xp-font" href="fonts/NotoSansThai.zip" download title="ติดตั้งฟอนต์นี้ในเครื่อง ตัวอักษรใน PowerPoint จะตรงกับในเว็บ">ฟอนต์ Noto Sans Thai</a><button type="button" class="btn" id="xpClose">ปิด</button></div></div>
     <div class="xp-main"><aside class="xp-side" id="xpSide"></aside><div class="xp-stage"><div class="xp-pager" id="xpPager"></div><div class="xp-fit"></div></div></div>`;
   ov.hidden = false; document.body.classList.add('xp-on');
   const cur = () => byCode.get(XF[XI]);
@@ -1719,6 +1720,97 @@ function openExport(f, list) {
     XL.cols[c].splice(pos < 0 ? XL.cols[c].length : pos, 0, k); saveXL(); dragK = null; draw(); });
 }
 const loadJs = (src) => new Promise((ok, no) => { if (document.querySelector(`script[data-src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.dataset.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); });
+/* ---------- PowerPoint แบบแก้ไขได้: แปลงหน้าสไลด์ (DOM) เป็นวัตถุ PowerPoint ---------- */
+const PPT_FONT = 'Noto Sans Thai';
+function pptColor(c) {
+  const m = String(c || '').match(/rgba?\(([^)]+)\)/); if (!m) return null;
+  const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); const a = p.length > 3 ? p[3] : 1;
+  if (!(a > 0)) return null;
+  return { color: p.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(), transparency: Math.round((1 - a) * 100) };
+}
+async function pptxSlide(pp, el) {
+  const K = 13.333 / 1280, R0 = el.getBoundingClientRect(), sl = pp.addSlide();
+  const P = (r) => ({ x: (r.left - R0.left) * K, y: (r.top - R0.top) * K, w: Math.max(r.width, 1) * K, h: Math.max(r.height, 1) * K });
+  const inSkip = (n) => n.closest && n.closest('svg, canvas');
+  // 1) แถบหัวสไลด์เป็นรูป (ลายพื้นหลังและโลโก้) ส่วนหัวเรื่องเป็นข้อความแก้ได้
+  const hd = el.querySelector('.xs-hd'), tt = hd?.querySelector('.xs-tt');
+  if (hd) {
+    if (tt) tt.style.visibility = 'hidden';
+    const c = await window.html2canvas(hd, { scale: 2, backgroundColor: null, logging: false });
+    if (tt) tt.style.visibility = '';
+    sl.addImage({ data: c.toDataURL('image/png'), ...P(hd.getBoundingClientRect()) });
+  }
+  const body = [...el.querySelectorAll('.xs-bd, .xs-bd *, .xs-ft, .xs-ft *')].filter((e) => !inSkip(e) || e.matches('svg, canvas'));
+  // 2) พื้นหลังและเส้นขอบ
+  for (const e of body) {
+    if (e.matches('svg, canvas, img')) continue;
+    const cs = getComputedStyle(e), r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || cs.visibility === 'hidden') continue;
+    let fill = pptColor(cs.backgroundColor);
+    if (!fill && /gradient/.test(cs.backgroundImage)) fill = pptColor((cs.backgroundImage.match(/rgba?\([^)]+\)/) || [])[0]);
+    const bw = ['Top', 'Right', 'Bottom', 'Left'].map((s) => (cs[`border${s}Style`] !== 'none' ? parseFloat(cs[`border${s}Width`]) || 0 : 0));
+    const bc = ['Top', 'Right', 'Bottom', 'Left'].map((s) => pptColor(cs[`border${s}Color`]));
+    const box = bw.every((w) => w > 0) && bw.every((w) => w === bw[0]) && bc.every((c) => c && c.color === bc[0].color);
+    const rad = parseFloat(cs.borderTopLeftRadius) || 0;
+    if (fill || box) {
+      sl.addShape(rad > 1 ? pp.ShapeType.roundRect : pp.ShapeType.rect, { ...P(r), rectRadius: rad > 1 ? Math.min(0.5, rad / Math.min(r.width, r.height)) : undefined, fill: fill || { type: 'none' }, line: box ? { color: bc[0].color, transparency: bc[0].transparency, width: bw[0] * 0.75 } : { type: 'none' } });
+    }
+    if (!box) bw.forEach((w, i) => {
+      if (!w || !bc[i]) return;
+      const L = (r.left - R0.left) * K, T = (r.top - R0.top) * K, W = r.width * K, H = r.height * K, t = w * K;
+      const g = [[L, T, W, t], [L + W - t, T, t, H], [L, T + H - t, W, t], [L, T, t, H]][i];
+      sl.addShape(pp.ShapeType.rect, { x: g[0], y: g[1], w: g[2], h: g[3], fill: bc[i], line: { type: 'none' } });
+    });
+  }
+  // 3) กราฟและรูปเป็นภาพ
+  for (const g of body.filter((e) => e.matches('svg, canvas, img'))) {
+    const r = g.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+    try { const c = await window.html2canvas(g.tagName === 'svg' ? g.parentElement : g, { scale: 2, backgroundColor: null, logging: false, ignoreElements: (n) => g.tagName === 'svg' && n !== g && !g.contains(n) && n.parentElement === g.parentElement });
+      const pr = (g.tagName === 'svg' ? g.parentElement : g).getBoundingClientRect();
+      sl.addImage({ data: c.toDataURL('image/png'), ...P(g.tagName === 'svg' ? pr : r) }); } catch {}
+  }
+  // 4) ข้อความ: กล่องข้อความแก้ไขได้ ตำแหน่งและขนาดตามหน้าจอ
+  const isInline = (n) => n.nodeType === 3 || getComputedStyle(n).display === 'inline';
+  const runsOf = (node, out = []) => {
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { const t = c.textContent.replace(/\s+/g, ' '); if (t.trim()) { const cs = getComputedStyle(c.parentElement), col = pptColor(cs.color); out.push({ text: t, options: { bold: +cs.fontWeight >= 600, color: col ? col.color : '18291E', fontSize: Math.round(parseFloat(cs.fontSize) * 0.75 * 2) / 2, fontFace: PPT_FONT } }); } }
+      else if (c.nodeType === 1 && c.tagName === 'BR') out.push({ text: '', options: { breakLine: true } });
+      else if (c.nodeType === 1 && !c.matches('svg, canvas, img') && getComputedStyle(c).display !== 'none') runsOf(c, out);
+    }
+    return out;
+  };
+  const done = new Set(), items = tt ? [tt, ...body] : body;
+  for (const e of items) {
+    if (e.nodeType !== 1 || done.has(e) || e.matches('svg, canvas, img') || inSkip(e)) continue;
+    const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.display === 'inline') continue;
+    const kids = [...e.childNodes].filter((n) => n.nodeType === 1 || n.textContent.trim());
+    const hasText = kids.some((n) => n.nodeType === 3);
+    const leaf = kids.length && kids.every((n) => n.nodeType === 3 || (isInline(n) && !n.querySelector('div, p, table')));
+    const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+    const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+    let runs, box;
+    if (leaf) { runs = runsOf(e); e.querySelectorAll('*').forEach((x) => done.add(x)); box = { left: r.left + pl, top: r.top + pt, width: r.width - pl - pr, height: r.height - pt - pb }; }
+    else { // กล่องที่มีทั้งข้อความและกล่องย่อย: รวมข้อความ/ตัวอักษรแบบ inline ที่อยู่ติดกันเป็นกล่องข้อความเดียว
+      const groups = []; let g = [];
+      for (const n of kids) { if (isInline(n)) g.push(n); else { if (g.length) groups.push(g); g = []; } }
+      if (g.length) groups.push(g);
+      for (const grp of groups) {
+        const rg = document.createRange(); rg.setStartBefore(grp[0]); rg.setEndAfter(grp[grp.length - 1]); const rr = rg.getBoundingClientRect(); if (rr.width < 1) continue;
+        const frag = document.createElement('div'); const rs = [];
+        grp.forEach((n) => { if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, ' '); if (t.trim()) { const col = pptColor(cs.color); rs.push({ text: t, options: { bold: +cs.fontWeight >= 600, color: col ? col.color : '18291E', fontSize: Math.round(parseFloat(cs.fontSize) * 0.75 * 2) / 2, fontFace: PPT_FONT } }); } } else { rs.push(...runsOf({ childNodes: [n] })); n.querySelectorAll('*').forEach((x) => done.add(x)); } });
+        if (rs.length) { rs[0].text = rs[0].text.replace(/^\s+/, ''); rs[rs.length - 1].text = rs[rs.length - 1].text.replace(/\s+$/, ''); }
+        if (rs.some((x) => x.text.trim())) sl.addText(rs, { ...P({ left: rr.left, top: rr.top, width: rr.width + 6, height: rr.height }), margin: 0, valign: 'top', fit: 'none', lineSpacingMultiple: 1.2 });
+      }
+      continue;
+    }
+    if (!runs.length) continue;
+    const fs = parseFloat(cs.fontSize) || 14, lh = parseFloat(cs.lineHeight);
+    const al = cs.textAlign === 'right' || cs.textAlign === 'end' ? 'right' : cs.textAlign === 'center' ? 'center' : 'left';
+    const one = box.height < (lh > 0 ? lh : fs * 1.2) * 1.5, extra = one ? 6 : Math.max(6, box.width * 0.03);
+    sl.addText(runs, { ...P({ left: al === 'right' ? box.left - extra : al === 'center' ? box.left - extra / 2 : box.left, top: box.top, width: box.width + extra, height: box.height }), margin: 0, valign: cs.display.includes('flex') && cs.alignItems === 'center' ? 'middle' : 'top', align: al, fit: 'none', wrap: !one, lineSpacingMultiple: lh > 0 ? Math.max(0.9, Math.min(2, lh / fs)) : 1.2 });
+  }
+  return sl;
+}
+
 async function saveExport(codes, kind, t0) {
   const btn = $(kind === 'pdf' ? 'xpPrint' : 'xpPptx'), lab = btn.textContent; ['xpPrint', 'xpPptx'].forEach((id) => ($(id).disabled = true));
   const fs = codes.map((c) => byCode.get(c)).filter(Boolean);
@@ -1728,12 +1820,15 @@ async function saveExport(codes, kind, t0) {
     await Promise.all([loadJs('lib/html2canvas.min.js'), kind === 'pdf' ? loadJs('lib/jspdf.umd.min.js') : loadJs('lib/pptxgen.bundle.js')]);
     document.body.appendChild(host); await document.fonts.ready;
     const imgs = [];
+    const pp = kind === 'pptx' ? new window.PptxGenJS() : null; if (pp) { pp.layout = 'LAYOUT_WIDE'; pp.title = name; pp.theme = { headFontFace: PPT_FONT, bodyFontFace: PPT_FONT }; }
     for (let i = 0; i < fs.length; i++) {
       btn.textContent = fs.length > 1 ? `กำลังสร้างหน้า ${i + 1}/${fs.length}…` : 'กำลังสร้างไฟล์…';
       await ensureFund(fs[i]);
       host.innerHTML = exportSlide(fs[i], XL, false); host.firstElementChild.removeAttribute('id');
       await new Promise((r) => requestAnimationFrame(r));
+      if (kind === 'pptx') { try { await pptxSlide(pp, host.firstElementChild); continue; } catch (e) { console.error(e); } }
       const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: 1280, height: 720, windowWidth: 1280 });
+      if (kind === 'pptx') { pp.addSlide().addImage({ data: cv.toDataURL('image/jpeg', 0.92), x: 0, y: 0, w: 13.333, h: 7.5 }); continue; }
       imgs.push(cv.toDataURL('image/jpeg', 0.92));
     }
     if (kind === 'pdf') {
@@ -1741,8 +1836,6 @@ async function saveExport(codes, kind, t0) {
       imgs.forEach((d, i) => { if (i) pdf.addPage([1280, 720], 'landscape'); pdf.addImage(d, 'JPEG', 0, 0, 1280, 720); });
       pdf.save(name + '.pdf');
     } else {
-      const pp = new window.PptxGenJS(); pp.layout = 'LAYOUT_WIDE'; pp.title = name;
-      imgs.forEach((d) => { const sl = pp.addSlide(); sl.addImage({ data: d, x: 0, y: 0, w: 13.333, h: 7.5 }); });
       await pp.writeFile({ fileName: name + '.pptx' });
     }
     btn.textContent = 'ดาวน์โหลดแล้ว ✓';
