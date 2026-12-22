@@ -1,0 +1,49 @@
+name: อัปเดตพอร์ตของกองทุนหลัก (กอง feeder)
+
+# อ่าน factsheet ของกอง feeder และไฟล์รายการหลักทรัพย์ของ ETF ต่างประเทศ -> site/master/master.json
+# รันบนเครื่องของ GitHub (ไม่ใช้คีย์ ก.ล.ต. ไม่ต้องเปิดคอม) ทุกวันอาทิตย์ 09:13 เวลาไทย
+on:
+  schedule:
+    - cron: "13 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "ทดสอบเฉพาะบางโครงการ (proj id คั่นด้วย ,) เว้นว่าง = ทั้งหมด"
+        default: ""
+  push:
+    branches: [main]
+    paths: ["build_master.py", "master_factsheet.py"]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: master-holdings
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q pdfplumber openpyxl
+      - name: สร้างข้อมูลพอร์ตกองทุนหลัก
+        env:
+          ONLY: ${{ inputs.only }}
+          PYTHONIOENCODING: utf-8
+        run: python build_master.py
+      - name: บันทึกและเผยแพร่
+        if: ${{ inputs.only == '' || inputs.only == null }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "dleifdim"; git config user.email "dleifdim@users.noreply.github.com"
+          git add site/master/master.json
+          if git diff --cached --quiet; then echo "ไม่มีอะไรเปลี่ยน"; exit 0; fi
+          git commit -qm "อัปเดตพอร์ตของกองทุนหลัก"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 8; done
+          gh workflow run deploy-ui.yml --ref main
