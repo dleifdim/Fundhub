@@ -463,6 +463,7 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 @media (max-width:600px){.tvc-hint{display:none}.tvc-simple{justify-content:flex-end}}
 .tvc-auto{position:absolute;z-index:4;right:6px;bottom:34px;width:26px;height:24px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font:700 12px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .tvc-auto:hover{background:var(--soft)}.tvc-auto[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.xs-ct2{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}.xs-ct2 .xs-cth{grid-column:1/-1}
 </style>
 <script src="lib/lwc.js"></script>
 </head>
@@ -1516,7 +1517,14 @@ function renderDetail(f) {
 }
 
 /* ---------- Export: สรุปกองทุน 1 หน้า (16:9) ---------- */
-const CTRY = { TH: 'ไทย', US: 'สหรัฐอเมริกา', CN: 'จีน', HK: 'ฮ่องกง', JP: 'ญี่ปุ่น', KR: 'เกาหลีใต้', TW: 'ไต้หวัน', SG: 'สิงคโปร์', MY: 'มาเลเซีย', ID: 'อินโดนีเซีย', PH: 'ฟิลิปปินส์', VN: 'เวียดนาม', IN: 'อินเดีย', AU: 'ออสเตรเลีย', NZ: 'นิวซีแลนด์', GB: 'สหราชอาณาจักร', IE: 'ไอร์แลนด์', LU: 'ลักเซมเบิร์ก', DE: 'เยอรมนี', FR: 'ฝรั่งเศส', NL: 'เนเธอร์แลนด์', CH: 'สวิตเซอร์แลนด์', SE: 'สวีเดน', DK: 'เดนมาร์ก', NO: 'นอร์เวย์', FI: 'ฟินแลนด์', ES: 'สเปน', IT: 'อิตาลี', BE: 'เบลเยียม', AT: 'ออสเตรีย', PT: 'โปรตุเกส', CA: 'แคนาดา', MX: 'เม็กซิโก', BR: 'บราซิล', CL: 'ชิลี', QA: 'กาตาร์', AE: 'สหรัฐอาหรับเอมิเรตส์', SA: 'ซาอุดีอาระเบีย', KW: 'คูเวต', BH: 'บาห์เรน', OM: 'โอมาน', IL: 'อิสราเอล', TR: 'ตุรกี', ZA: 'แอฟริกาใต้', KY: 'หมู่เกาะเคย์แมน', BM: 'เบอร์มิวดา', JE: 'เจอร์ซีย์', GG: 'เกิร์นซีย์', VG: 'หมู่เกาะบริติชเวอร์จิน', XS: 'ตราสารระหว่างประเทศ', '?': 'ไม่ระบุ' };
+const CTRY = { TH: 'ไทย', US: 'สหรัฐอเมริกา', CN: 'จีน', HK: 'ฮ่องกง', JP: 'ญี่ปุ่น', KR: 'เกาหลีใต้', TW: 'ไต้หวัน', SG: 'สิงคโปร์', MY: 'มาเลเซีย', ID: 'อินโดนีเซีย', PH: 'ฟิลิปปินส์', VN: 'เวียดนาม', IN: 'อินเดีย', AU: 'ออสเตรเลีย', NZ: 'นิวซีแลนด์', GB: 'สหราชอาณาจักร', IE: 'ไอร์แลนด์', LU: 'ลักเซมเบิร์ก', DE: 'เยอรมนี', FR: 'ฝรั่งเศส', NL: 'เนเธอร์แลนด์', CH: 'สวิตเซอร์แลนด์', SE: 'สวีเดน', DK: 'เดนมาร์ก', NO: 'นอร์เวย์', FI: 'ฟินแลนด์', ES: 'สเปน', IT: 'อิตาลี', BE: 'เบลเยียม', AT: 'ออสเตรีย', PT: 'โปรตุเกส', CA: 'แคนาดา', MX: 'เม็กซิโก', BR: 'บราซิล', CL: 'ชิลี', QA: 'กาตาร์', AE: 'สหรัฐอาหรับเอมิเรตส์', SA: 'ซาอุดีอาระเบีย', KW: 'คูเวต', BH: 'บาห์เรน', OM: 'โอมาน', IL: 'อิสราเอล', TR: 'ตุรกี', ZA: 'แอฟริกาใต้', KY: 'หมู่เกาะเคย์แมน', BM: 'เบอร์มิวดา', JE: 'เจอร์ซีย์', GG: 'เกิร์นซีย์', VG: 'หมู่เกาะบริติชเวอร์จิน', XS: 'ตราสารระหว่างประเทศ', PL: 'โปแลนด์', GR: 'กรีซ', CZ: 'เช็กเกีย', HU: 'ฮังการี', RU: 'รัสเซีย', AR: 'อาร์เจนตินา', CO: 'โคลอมเบีย', PE: 'เปรู', EG: 'อียิปต์', NG: 'ไนจีเรีย', PK: 'ปากีสถาน', BD: 'บังกลาเทศ', LK: 'ศรีลังกา', KZ: 'คาซัคสถาน', MO: 'มาเก๊า', PA: 'ปานามา', CY: 'ไซปรัส', MT: 'มอลตา', IS: 'ไอซ์แลนด์', LI: 'ลิกเตนสไตน์', MC: 'โมนาโก', CW: 'กือราเซา', MU: 'มอริเชียส', BS: 'บาฮามาส', KH: 'กัมพูชา', LA: 'ลาว', MM: 'เมียนมา', UY: 'อุรุกวัย', MA: 'โมร็อกโก', KE: 'เคนยา', JO: 'จอร์แดน', RO: 'โรมาเนีย', SK: 'สโลวาเกีย', SI: 'สโลวีเนีย', HR: 'โครเอเชีย', EE: 'เอสโตเนีย', LV: 'ลัตเวีย', LT: 'ลิทัวเนีย', UA: 'ยูเครน', EU: 'สหภาพยุโรป', '?': 'ไม่ระบุ' };
+function ctryRows(d) {
+  // ISIN บอกแค่ประเทศที่จดทะเบียนหลักทรัพย์ กองฟีดเดอร์/กองที่ลงทุนในกองอื่นจึงได้ประเทศของกองหลัก (เช่น LU) ไม่ใช่ประเทศที่ลงทุนจริง: ไม่แสดง
+  if (!d?.ctry || d.master || (d.specs || []).some((x) => /Fund of Funds|Feeder|ฟีดเดอร์/i.test(x))) return [];
+  const known = d.ctry.rows.filter(([c]) => c !== '?');
+  if (known.reduce((t, [, v]) => t + +v, 0) < 60 || (known.length === 1 && known[0][0] === 'TH')) return [];
+  return known.map(([c, v]) => [ctryName(c), +v]);
+}
 const ctryName = (c) => CTRY[c] || CTRY[String(c).toUpperCase()] || String(c);
 /* ---------- ตัวจัดหน้า Export: เลือกส่วนที่จะใส่ และลากจัดตำแหน่ง ---------- */
 const XB = [['perf', 'ผลตอบแทนย้อนหลัง'], ['facts', 'รายละเอียดกองทุน'], ['alloc', 'สัดส่วนประเภททรัพย์สิน'], ['stats', 'ข้อมูลเชิงสถิติ'], ['top5', 'ทรัพย์สินที่ลงทุน 5 อันดับแรก'], ['ctry', 'การจัดสรรรายประเทศ'], ['aum', 'มูลค่าทรัพย์สินสุทธิ'],
@@ -1524,7 +1532,8 @@ const XB = [['perf', 'ผลตอบแทนย้อนหลัง'], ['fact
 const XB_EXTRA = ['nav', 'bench', 'years', 'fees', 'trade', 'div', 'codes', 'note'];
 let XNOTE = {}; try { XNOTE = JSON.parse(localStorage.getItem('fundhub-xnote') || '{}') || {}; } catch {}
 const XB_LABEL = Object.fromEntries(XB);
-const XL_DEF = () => ({ cols: [['perf', 'facts', 'note'], ['alloc', 'stats', 'nav', 'bench', 'years'], ['top5', 'ctry', 'aum', 'fees', 'trade', 'div', 'codes']], off: [...XB_EXTRA] });
+// แบบตั้งต้น: กองที่มีข้อมูลรายประเทศ วางตารางประเทศใต้สัดส่วนทรัพย์สิน · กองที่ไม่มี ย้ายข้อมูลเชิงสถิติขึ้นมาแทน คอลัมน์จะได้สมดุล
+const XL_DEF = (ct = true) => ({ cols: ct ? [['perf', 'facts', 'note'], ['alloc', 'ctry', 'aum', 'nav', 'bench', 'years'], ['top5', 'stats', 'fees', 'trade', 'div', 'codes']] : [['perf', 'facts', 'note'], ['alloc', 'stats', 'nav', 'bench', 'years'], ['top5', 'aum', 'ctry', 'fees', 'trade', 'div', 'codes']], off: [...XB_EXTRA] });
 let XL = XL_DEF();
 try { localStorage.removeItem('fundhub-xlayout'); } catch {} // ไม่จำ layout: เปิด Export ใหม่ทุกครั้งเริ่มจากแบบตั้งต้น
 const saveXL = () => {};
@@ -1539,11 +1548,9 @@ function exportBlocks(f) {
   const segs = tot > 0 ? rows.map((r, i) => { const v = Math.max(0, num(r.asset_ratio) || 0); if (!v) return ''; const len = v / tot * 100, L = Math.max(0, len - (len > 1.2 ? 0.6 : 0)); const o = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${cols[i % cols.length]}" stroke-width="6" stroke-dasharray="${L} ${100 - L}" stroke-dashoffset="${25 - acc}"/>`; acc += len; return o; }).join('') : '';
   const neg = rows.some((r) => (num(r.asset_ratio) || 0) < 0);
   const tr = terRow(f), au = aumData(f);
-  // ISIN บอกแค่ประเทศที่จดทะเบียนหลักทรัพย์ กองฟีดเดอร์/กองที่ลงทุนในกองอื่นจึงได้ประเทศของกองหลัก (เช่น LU) ไม่ใช่ประเทศที่ลงทุนจริง: ไม่แสดง
-  const ctOk = d.ctry && !d.master && !(d.specs || []).some((x) => /Fund of Funds|Feeder|ฟีดเดอร์/i.test(x));
-  const ctKnown = ctOk ? d.ctry.rows.filter(([c]) => c !== '?') : [];
-  const ctr = ctKnown.reduce((t, [, v]) => t + +v, 0) >= 60 ? ctKnown.map(([c, v]) => [ctryName(c), +v]) : [];
-  const ct = ctr.length ? (ctr.length > 5 ? [...ctr.slice(0, 4), ['อื่นๆ', ctr.slice(4).reduce((t, x) => t + x[1], 0)]] : ctr) : null;
+  const ctr = ctryRows(d);
+  const ctS = [...ctr].sort((a, b) => b[1] - a[1]);
+  const ct = ctS.length ? (ctS.length > 12 ? [...ctS.slice(0, 11), ['อื่นๆ', ctS.slice(11).reduce((t, x) => t + x[1], 0)]] : ctS) : null;
   const perf = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].map(([k, l]) => [l, perfVal(f, 'fund', k)]).filter(([, v]) => v != null);
   const stat = fact(f, 'statistics')[0] || {};
   const pv = (v, u = '%') => { const n = num(v); return n == null ? null : (n < 0 ? '−' : '') + Math.abs(n).toFixed(2) + u; };
@@ -1567,7 +1574,7 @@ function exportBlocks(f) {
         ${neg ? '<div class="xs-fn">กราฟแสดงเฉพาะรายการที่เป็นบวก</div>' : ''}</div>` : '',
     stats: stats.length ? `<div class="xs-st">${H('ข้อมูลเชิงสถิติ')}${stats.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '',
     top5: top.length ? `${H('ทรัพย์สินที่ลงทุน 5 อันดับแรก')}${top.map((r) => `<div class="xs-top"><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}` : '',
-    ctry: ct ? `${H('การจัดสรรการลงทุนรายประเทศ')}<div class="xs-ct"><div class="xs-cth"><span>ประเทศ</span><span>% NAV</span></div>${ct.map(([c, v]) => `<div><span>${esc(c)}</span><b>${v.toFixed(2)}</b></div>`).join('')}</div>${d.ctry.src === 'isin' ? '<div class="xs-fn">ตามประเทศของผู้ออกหลักทรัพย์</div>' : ''}` : '',
+    ctry: ct ? `${H('การจัดสรรการลงทุนรายประเทศ')}<div class="xs-ct${ct.length > 6 ? ' xs-ct2' : ''}"><div class="xs-cth"><span>ประเทศ</span><span>% NAV</span></div>${ct.map(([c, v]) => `<div><span>${esc(c)}</span><b>${v.toFixed(2)}</b></div>`).join('')}</div>${d.ctry.src === 'isin' ? '<div class="xs-fn">ตามประเทศของผู้ออกหลักทรัพย์</div>' : ''}` : '',
     ...exportExtra(f, d, H, th),
     aum: au ? `<div class="xs-aum"><span>มูลค่าทรัพย์สินสุทธิ</span><b>${au.v.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</b><small>ณ ${th(au.date)}</small></div>` : '',
   };
@@ -1639,7 +1646,7 @@ async function ensureFund(f) {
   if (!window.__HIST[bucketOf(f)]) await loadHist(bucketOf(f));
 }
 function openExport(f, list) {
-  XL = XL_DEF();
+  XL = XL_DEF(ctryRows(detOf(f)).length > 0);
   const ov = $('expView');
   let XF = (list && list.length ? list : [f.code]).filter((c) => byCode.has(c)).slice(0, XMAX), XI = 0, hits = [];
   ov.innerHTML = `<div class="xp-bar"><b>จัดหน้าก่อน Export</b><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn pri" id="xpPrint">ดาวน์โหลด PDF</button><button type="button" class="btn dbtn-exp" id="xpPptx" style="color:#fff">ดาวน์โหลด PowerPoint</button><button type="button" class="btn" id="xpClose">ปิด</button></div></div>
@@ -1685,7 +1692,7 @@ function openExport(f, list) {
     const m = e.target.closest('[data-xmv]'); if (m) { const [k, dir] = m.dataset.xmv.split(':'); const [c, i] = where(k);
       if (dir === 'up') move(k, c, i - 1); else if (dir === 'down') move(k, c, i + 2); else move(k, c + (dir === 'left' ? -1 : 1), 99);
       saveXL(); draw(); return; }
-    if (e.target.id === 'xpReset') { XL = XL_DEF(); saveXL(); draw(); }
+    if (e.target.id === 'xpReset') { XL = XL_DEF(ctryRows(detOf(byCode.get(XF[XI]) || f)).length > 0); saveXL(); draw(); }
   };
   ov.addEventListener('mousedown', (e) => { const li = e.target.closest('[data-xadd]'); if (!li) return; e.preventDefault(); if (XF.length < XMAX && !XF.includes(li.dataset.xadd)) { XF.push(li.dataset.xadd); XI = XF.length - 1; draw().then(() => $('xpAdd')?.focus()); } });
   ov.addEventListener('keydown', (e) => { if (e.target.id === 'xpAdd' && e.key === 'Enter' && hits[0]) { e.preventDefault(); if (XF.length < XMAX) { XF.push(hits[0].code); XI = XF.length - 1; draw().then(() => $('xpAdd')?.focus()); } } });
