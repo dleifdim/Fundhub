@@ -816,7 +816,7 @@ ISSUER_CTRY = [
     (r"mizuho|mufg|mitsubishi|sumitomo|\bsmbc\b|norinchukin|resona|nomura|\bjapan", "JP"),
     (r"\bkorea|\bkdb\b|kookmin|shinhan|woori|hana bank|nonghyup|kexim", "KR"),
     (r"\bdbs\b|oversea-chinese|\bocbc\b|united overseas|\buob\b|singapore", "SG"),
-    (r"maybank|malayan banking|\bcimb\b|\brhb\b|public bank|malaysia", "MY"),
+    (r"maybank|malayan banking|\bcimb\b|\brhb\b|public bank|malaysia|berhad|\bbhd\b|ambank|cagamas|hong leong|danamodal|khazanah", "MY"),
     (r"indonesia|bank rakyat|mandiri|negara indonesia", "ID"), (r"vietinbank|vietcombank|\bbidv\b|vietnam", "VN"),
     (r"philippine|\bbdo\b|metropolitan bank", "PH"), (r"india|icici|hdfc|axis bank|bank of baroda|\bsbi\b", "IN"),
     (r"treasury|united states|bank of america|jpmorgan|citibank|citigroup|wells fargo|goldman sachs|morgan stanley", "US"),
@@ -846,7 +846,7 @@ def fetch_country_alloc(api, cache, profiles):
     got = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     month = date.today().strftime("%Y%m")
     projs = sorted({p["proj_id"] for p in profiles if p.get("fund_status") != "IPO"})
-    todo = [p for p in projs if (got.get(p) or {}).get("m") != month or (got.get(p) or {}).get("v") != 2]
+    todo = [p for p in projs if (got.get(p) or {}).get("m") != month or (got.get(p) or {}).get("v") != 3]
     if not todo:
         return got
     log(f"• ดึงสัดส่วนการลงทุนรายประเทศ ({len(todo):,} กอง)")
@@ -886,12 +886,18 @@ def fetch_country_alloc(api, cache, profiles):
             elif isin_re.match(isin) and not isin.startswith(("XS", "TH")):
                 c = isin[:2]
             else:
-                txt = " ".join(str(r.get(k) or "") for k in ("issuer", "issue_code", "assetliab_desc"))
-                c = issuer_country(txt) or (isin[:2] if isin_re.match(isin) else "?")
+                # ดูชื่อผู้ออกก่อน (ชื่อไทย = ผู้ออกไทย) อย่าใช้ชื่อหมวดภาษาไทย เช่น "หุ้นกู้" มาตัดสิน ไม่อย่างนั้นทุกแถวกลายเป็นไทย
+                c = issuer_country(issuer) if issuer else None
+                if not c:
+                    c = issuer_country(str(r.get("issue_code") or "")) if not re.search(r"[\u0E00-\u0E7F]", str(r.get("issue_code") or "")) else None
+                c = c or (isin[:2] if isin_re.match(isin) else "?")
             agg[c] += pct
+        tot = sum(agg.values())
+        if tot > 105:   # มีแถวยอดรวมของหมวดปนกับรายตัว (นับซ้ำ): ปรับสัดส่วนให้รวมเป็น 100%
+            agg = {c: v * 100 / tot for c, v in agg.items()}
         out = sorted(([c, round(v, 2)] for c, v in agg.items()), key=lambda x: -x[1])
         asof = cur[0].get("as_of_date") or str(last)
-        return pid, {"m": month, "v": 2, "asof": asof, "src": src, "rows": out[:16] or None}
+        return pid, {"m": month, "v": 3, "asof": asof, "src": src, "rows": out[:16] or None}
 
     done = 0
     with ThreadPoolExecutor(max_workers=8) as ex:

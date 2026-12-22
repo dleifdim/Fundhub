@@ -480,13 +480,29 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .hbanner{margin:0 0 4px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:15px}.hbanner a{font-weight:600;text-decoration:none;color:var(--acc)}.hbanner a span{font-weight:400;color:var(--faint)}
 .cmp-leg{position:absolute;left:8px;top:4px;z-index:3;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;pointer-events:none;background:color-mix(in srgb,var(--card) 82%,transparent);padding:2px 6px;border-radius:6px}.cmp-leg span{display:inline-flex;align-items:center;gap:5px}.cmp-leg i{width:10px;height:3px;border-radius:2px;display:inline-block}
 .tvfb{margin-top:10px}.tvfb summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:14px;padding:6px 0}.tvfb .nw-figs{margin-top:8px}
+.sim-pre{display:flex;flex-wrap:wrap;gap:8px}.sim-pre button,.sim-btns .btn{min-height:44px}
+.sim-pre button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);font-weight:600;font-size:15px;background:var(--card)}.sim-pre button[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}.sim-pre button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sim-w{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+.sim-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}.sim-hd h2{margin:0}.sim-btns{display:flex;gap:8px;flex-wrap:wrap}
+.sim-say{font-size:18px;line-height:1.7;margin:4px 0;color:var(--ink)}.sim-say b{font-weight:700}
+.sim-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}.sim-k{background:var(--soft);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.sim-k span{font-size:13px;color:var(--mute)}.sim-k b{font-size:21px;font-variant-numeric:tabular-nums}.sim-k small{font-size:12px;color:var(--faint)}
+.sim-chart{height:300px;position:relative}.sim-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}.sim-leg span{display:inline-flex;align-items:center;gap:6px}.sim-leg i{display:inline-block;width:16px;height:3px;border-radius:2px}
+.sim-yrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}.sim-yrs div{border-radius:10px;padding:8px 10px;background:var(--soft);display:flex;flex-direction:column}.sim-yrs span{font-size:12px;color:var(--mute)}.sim-yrs b{font-size:16px}.sim-yrs .up b{color:var(--up)}.sim-yrs .down b{color:var(--down)}
+.sim-t td,.sim-t th{white-space:nowrap}.sim-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.ss-bd{flex:1;display:grid;grid-template-columns:1fr 690px;gap:30px;padding:26px 44px 16px;min-height:0}.ss-l{display:flex;flex-direction:column;gap:12px;min-width:0}.ss-r{display:flex;flex-direction:column;gap:10px}
+.ss-plan{font-size:24px;font-weight:700;color:#16301F;line-height:1.35}.ss-sub{font-size:14px;color:#4A5B4F}.ss-say{font-size:15.5px;line-height:1.5;color:#18291E;background:#F4F7F5;border-left:4px solid #B09B5E;padding:12px 14px;border-radius:6px}.ss-say .up{color:#1B7A3E}.ss-say .down{color:#C62828}
+.ss-ks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ss-k{border:1px solid #E3E8E4;border-radius:8px;padding:8px 12px;display:flex;flex-direction:column}.ss-k span{font-size:12px;color:#5C6B61}.ss-k b{font-size:18px;color:#18291E}.ss-k b.up{color:#1B7A3E}.ss-k b.down{color:#C62828}
+.ss-leg{display:flex;gap:16px;font-size:12.5px;color:#4A5B4F;flex-wrap:wrap}.ss-leg span{display:inline-flex;align-items:center;gap:6px}.ss-leg i{display:inline-block;width:16px;height:3px}
+.ss-yrs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.ss-yrs div{background:#F4F7F5;border-radius:6px;padding:5px 8px;display:flex;justify-content:space-between;font-size:13px}.ss-yrs .up b{color:#1B7A3E}.ss-yrs .down b{color:#C62828}.ss-fn{font-size:11px;color:#5C6B61}
+.ss-t{width:100%;border-collapse:collapse;font-size:13.5px}.ss-t th{text-align:left;color:#5C6B61;font-weight:600;border-bottom:2px solid #B09B5E;padding:4px 6px}.ss-t td{border-bottom:1px solid #E3E8E4;padding:5px 6px}.ss-t td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.ss-t .up{color:#1B7A3E}.ss-t .down{color:#C62828}
+@media (max-width:600px){.nav{scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav::-webkit-scrollbar{display:none}.nav a{flex:none}.sim-k b{font-size:18px}.sim-say{font-size:16.5px}.sim-btns .btn{flex:1}}
 </style>
 <script src="lib/lwc.js"></script>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="#news"><img class="logo-i" src="icons/logo-128.png" width="40" height="40" alt=""><span><b>Fund Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
-  <nav class="nav" aria-label="เมนู"><a href="#news" id="navNews">ข่าววันนี้</a><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca" hidden>จำลอง DCA</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
+  <nav class="nav" aria-label="เมนู"><a href="#news" id="navNews">ข่าววันนี้</a><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca">จำลองลงทุน</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
   <div id="jump" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" id="jumpQ" placeholder="ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN" aria-label="ค้นหากองทุนอื่นเพื่อดูสรุป" role="combobox" aria-expanded="false" aria-controls="jumpList" aria-autocomplete="list" autocomplete="off">
     <ul id="jumpList" role="listbox" hidden></ul></div>
@@ -1270,20 +1286,21 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-dc]')) e.target.blur(); });
 /* ---------- แถบจำลอง DCA (ปิดไว้ชั่วคราว: เปลี่ยนเป็น true เพื่อเปิดใช้) ---------- */
-const DCA_ON = false;
+const DCA_ON = true;
 let DCAF = [];
-try { DCAF = JSON.parse(localStorage.getItem('fundhub-dcaf') || '[]').filter((x) => typeof x === 'string'); } catch {}
-const saveDcaf = () => { try { localStorage.setItem('fundhub-dcaf', JSON.stringify(DCAF)); } catch {} if (/^#dca/.test(location.hash)) history.replaceState(null, '', DCAF.length ? '#dca=' + encodeURIComponent(DCAF.join(',')) : '#dca'); };
+try { localStorage.removeItem('fundhub-dcaf'); } catch {}
+const saveDcaf = () => { if (/^#dca/.test(location.hash)) history.replaceState(null, '', DCAF.length ? '#dca=' + encodeURIComponent(DCAF.join(',')) : '#dca'); };
 function renderDcaView() {
-  DCAF = DCAF.filter((c) => byCode.has(c)).slice(0, 4);
-  if (!DCAF.length && CMP.length) { DCAF = [...CMP].slice(0, 4); saveDcaf(); }
-  $('dcaView').innerHTML = `<div><h1>จำลองลงทุนทุกเดือน (DCA)</h1><p class="lead">เลือกกองทุนสูงสุด 4 กอง แล้วดูว่าถ้าลงทุนเท่ากันทุกเดือนในอดีต ตอนนี้จะมีเงินเท่าไหร่ คำนวณจากราคา NAV จริงของแต่ละกอง</p></div>
-    <section class="card panel"><h2>เลือกกองทุน</h2>
+  const hm = location.hash.match(/^#dca=(.+)$/);
+  if (hm) { try { DCAF = decodeURIComponent(hm[1]).split(','); } catch {} }
+  DCAF = [...new Set(DCAF)].filter((c) => byCode.has(c)).slice(0, 4);
+  $('dcaView').innerHTML = `<div><h1>จำลองการลงทุนย้อนหลัง</h1><p class="lead">ถ้าลงทุนในอดีต วันนี้จะมีเงินเท่าไหร่ เลือกได้ทั้งลงทุนทุกเดือน (DCA) ลงก้อนเดียว หรือจัดพอร์ตหลายกองตามสัดส่วน คำนวณจากราคา NAV จริงของแต่ละกอง แล้วดาวน์โหลดเป็นสไลด์ไปคุยกับลูกค้าได้</p></div>
+    <section class="card panel"><h2>1. เลือกกองทุน (สูงสุด 4 กอง)</h2>
       <div id="dcaChips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
       <div style="position:relative;max-width:520px"><label class="search" style="min-height:52px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="color:var(--acc);flex:none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input type="search" id="dcaQ" placeholder="พิมพ์รหัสหรือชื่อกองเพื่อเพิ่ม เช่น K-USA, S&P 500" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="dcaList" style="font-size:16px;min-height:48px"></label>
         <ul id="dcaList" class="pickl" role="listbox" hidden></ul></div>
-      <p class="note">กองที่ติ๊ก "เลือก" เพื่อเปรียบเทียบไว้จะถูกใส่ให้อัตโนมัติ · ในหน้าสรุปกองมีปุ่ม "จำลอง DCA กองนี้" ด้วย</p>
+      <p class="note">ในหน้าสรุปกองและหน้าเปรียบเทียบมีปุ่ม "จำลองการลงทุน" พาเข้ามาพร้อมกองที่เลือกได้เลย</p>
     </section>
     <div id="dcaRes"></div>`;
   renderDcaChips(); renderDcaResults();
@@ -1293,18 +1310,236 @@ function renderDcaChips() {
     : '<span class="note">ยังไม่ได้เลือกกอง</span>';
   const q = $('dcaQ'); if (q) { q.disabled = DCAF.length >= 4; q.placeholder = DCAF.length >= 4 ? 'เลือกครบ 4 กองแล้ว (เอาออกก่อนเพื่อเพิ่มกองอื่น)' : 'พิมพ์รหัสหรือชื่อกองเพื่อเพิ่ม เช่น K-USA, S&P 500'; }
 }
+/* ---------- จำลองการลงทุนย้อนหลัง: DCA / ก้อนเดียว / พอร์ตหลายกอง (Backtest) ด้วย NAV จริง ---------- */
+const SIM0 = { lump: 0, mon: 5000, per: '5', mode: 'each', reb: 'year', w: {} };
+let SIM = { ...SIM0, w: {} };
+const SIM_PER = [['1', '1 ปี', 1], ['3', '3 ปี', 3], ['5', '5 ปี', 5], ['10', '10 ปี', 10], ['all', 'ตั้งแต่มีข้อมูล', 99]];
+const SIM_PRE = [['dca', 'ลงทุนทุกเดือน', 0, 5000], ['lump', 'ลงทุนก้อนเดียว', 100000, 0], ['mix', 'ก้อนแรก + ทุกเดือน', 100000, 5000]];
+const bahtS = (v) => Math.round(v).toLocaleString('th-TH');
+const signB = (v) => (v >= 0 ? '+' : '−') + bahtS(Math.abs(v));
+function navAt(s, t) { let lo = 0, hi = s.t.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s.t[m] <= t + 1e-6) { k = m; lo = m + 1; } else hi = m - 1; } return k >= 0 ? s.v[k] : null; }
+function navFrom(s, t) { let lo = 0, hi = s.t.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (s.t[m] >= t - 1e-6) { k = m; hi = m - 1; } else lo = m + 1; } return k >= 0 ? { t: s.t[k], v: s.v[k] } : null; }
+function xirr(cf) {  // cf: [[วัน, เงิน]] เงินออกติดลบ
+  const t0 = cf[0][0], f = (r) => cf.reduce((a, [t, c]) => a + c / Math.pow(1 + r, (t - t0) / 365.25), 0);
+  let lo = -0.99, hi = 5, flo = f(lo), fhi = f(hi);
+  if (!(flo * fhi < 0)) return null;
+  for (let i = 0; i < 120; i++) { const m = (lo + hi) / 2, fm = f(m); if (flo * fm <= 0) { hi = m; fhi = fm; } else { lo = m; flo = fm; } }
+  return (lo + hi) / 2;
+}
+/* legs: [{s, w}] · คืนค่าเส้นมูลค่า เงินลงทุนสะสม และดัชนีผลตอบแทน (ไม่นับเงินเติม) */
+function simRun(legs, start, end, lump, mon, reb) {
+  const d0 = new Date(start * 864e5), day = Math.min(d0.getUTCDate(), 28), y0 = d0.getUTCFullYear(), m0 = d0.getUTCMonth();
+  const buys = [];
+  for (let k = 0; k < 1300; k++) { const t = Date.UTC(y0, m0 + k, day) / 864e5; if (t > end) break; const amt = (k === 0 ? lump : 0) + mon; if (amt > 0 || k === 0) buys.push({ k, t, amt }); }
+  const grid = [...new Set(legs.flatMap(({ s }) => s.t.filter((t) => t >= start - 1e-6 && t <= end + 1e-6)))].sort((a, b) => a - b);
+  const u = legs.map(() => 0), ui = legs.map(() => 0);  // หน่วยของพอร์ตจริง / พอร์ตดัชนี (เริ่ม 1 บาท)
+  let inv = 0, bi = 0, idxStarted = false; const cf = [], pts = [];
+  const apply = (b) => {
+    const px = legs.map(({ s }) => navFrom(s, b.t));
+    if (px.some((p) => !p)) return;
+    if (reb === 'year' && b.k > 0 && b.k % 12 === 0 && legs.length > 1) {
+      const tot = legs.reduce((a, _, i) => a + u[i] * px[i].v, 0), toti = legs.reduce((a, _, i) => a + ui[i] * px[i].v, 0);
+      legs.forEach(({ w }, i) => { u[i] = tot * w / px[i].v; ui[i] = toti * w / px[i].v; });
+    }
+    if (!idxStarted) { legs.forEach(({ w }, i) => { ui[i] = w / px[i].v; }); idxStarted = true; }
+    if (b.amt > 0) { legs.forEach(({ w }, i) => { u[i] += b.amt * w / px[i].v; }); inv += b.amt; cf.push([b.t, -b.amt]); }
+  };
+  for (const g of grid) {
+    while (bi < buys.length && buys[bi].t <= g + 1e-6) apply(buys[bi++]);
+    if (!inv) continue;
+    const val = legs.reduce((a, { s }, i) => a + u[i] * (navAt(s, g) || 0), 0), idx = legs.reduce((a, { s }, i) => a + ui[i] * (navAt(s, g) || 0), 0);
+    pts.push([g, inv, val, idx]);
+  }
+  if (!pts.length) return null;
+  const last = pts[pts.length - 1], val = last[2];
+  cf.push([last[0], val]);
+  let worst = { p: 0, t: null }, peak = -1, mdd = 0, mddT = null;
+  for (const [t, iv, v, ix] of pts) { const p = v / iv - 1; if (p < worst.p) worst = { p, t }; if (ix > peak) peak = ix; const dd = ix / peak - 1; if (dd < mdd) { mdd = dd; mddT = t; } }
+  const years = []; let prevY = null, prevIdx = pts[0][3], prevT = pts[0][0];
+  pts.forEach(([t, , , ix], i) => {
+    const y = new Date(t * 864e5).getUTCFullYear(), nxt = pts[i + 1], ny = nxt ? new Date(nxt[0] * 864e5).getUTCFullYear() : null;
+    if (ny !== y) { years.push({ y, r: (ix / prevIdx - 1) * 100, part: (prevY == null && new Date(prevT * 864e5).getUTCMonth() > 0) || (!nxt && new Date(t * 864e5).getUTCMonth() < 11) }); prevIdx = ix; prevY = y; prevT = t; }
+  });
+  const yrs = (last[0] - pts[0][0]) / 365.25, twr = last[3] / pts[0][3];
+  return { pts, inv, val, pl: val - inv, pct: (val / inv - 1) * 100, irr: xirr(cf), worst, mdd: mdd * 100, mddT, years, start: pts[0][0], end: last[0], n: buys.filter((b) => b.amt > 0 && b.t <= last[0]).length, cagr: yrs >= 1 ? (Math.pow(twr, 1 / yrs) - 1) * 100 : null, twr: (twr - 1) * 100 };
+}
+function simData() {
+  const fs = DCAF.map((c) => byCode.get(c)).filter(Boolean);
+  const ok = fs.map((f) => ({ f, s: navSeries(f) })).filter((x) => x.s && x.s.t.length >= 30);
+  if (!ok.length) return { fs, ok, res: [] };
+  const end = Math.min(...ok.map(({ s }) => s.t[s.t.length - 1]));
+  const want = SIM.per === 'all' ? -Infinity : end - (+SIM.per) * 365.25;
+  const first = Math.max(...ok.map(({ s }) => s.t[0]));
+  const start = Math.max(want, first);
+  const port = SIM.mode === 'port' && ok.length > 1;
+  let res;
+  if (port) {
+    const ws = ok.map(({ f }) => Math.max(0, +SIM.w[f.code] || 0)), tot = ws.reduce((a, b) => a + b, 0) || 1;
+    const r = simRun(ok.map(({ s }, i) => ({ s, w: ws[i] / tot })), start, end, SIM.lump, SIM.mon, SIM.reb);
+    res = r ? [{ name: 'พอร์ตรวม', color: COLORS[0], r, legs: ok.map(({ f }, i) => ({ f, w: ws[i] / tot * 100 })) }] : [];
+  } else res = ok.map(({ f, s }, i) => ({ f, name: f.code, color: COLORS[DCAF.indexOf(f.code)] || COLORS[i], r: simRun([{ s, w: 1 }], start, end, SIM.lump, SIM.mon, 'none') })).filter((x) => x.r);
+  const lim = ok.reduce((a, b) => (b.s.t[0] > a.s.t[0] ? b : a));
+  return { fs, ok, res, port, start, end, short: SIM.per !== 'all' && start - want > 40 ? lim.f.code : null, miss: fs.filter((f) => !ok.some((x) => x.f === f)) };
+}
+const thM = (t) => dayStr(t, { month: 'short', year: 'numeric' });
+function simPlan() { const a = []; if (SIM.lump > 0) a.push(`ลงทุนก้อนแรก ${bahtS(SIM.lump)} บาท`); if (SIM.mon > 0) a.push(`${SIM.lump > 0 ? 'และ' : 'ลงทุน'}ทุกเดือน เดือนละ ${bahtS(SIM.mon)} บาท`); return a.join(' '); }
+function simSentence(D) {
+  const x = D.res[0]; if (!x) return '';
+  if (!D.port && D.res.length > 1) {
+    const srt = D.res.slice().sort((a, b) => b.r.val - a.r.val), hi = srt[0], lo = srt[srt.length - 1], r0 = hi.r;
+    const one = (y) => `<b>${esc(y.name)}</b> ${bahtS(y.r.val)} บาท <b class="${y.r.pl >= 0 ? 'up' : 'down'}">(${signed(y.r.pct)})</b>`;
+    return `ถ้า${simPlan()} แยกในแต่ละกอง ตั้งแต่ ${thM(r0.start)} ถึง ${thM(r0.end)} เงินที่ลงไปกองละ ${bahtS(r0.inv)} บาท วันนี้ ${one(hi)} ได้มากที่สุด ส่วน ${one(lo)} ได้น้อยที่สุด`;
+  }
+  const who = D.port ? `พอร์ต ${x.legs.map((l) => `${esc(l.f.code)} ${Math.round(l.w)}%`).join(' + ')}` : esc(x.name);
+  const r = x.r;
+  return `ถ้า${simPlan()} ใน ${who} ตั้งแต่ ${thM(r.start)} ถึง ${thM(r.end)} รวมเงินที่ลงไป ${bahtS(r.inv)} บาท วันนี้จะมีมูลค่าประมาณ <b>${bahtS(r.val)} บาท</b> ${r.pl >= 0 ? 'กำไร' : 'ขาดทุน'} <b class="${r.pl >= 0 ? 'up' : 'down'}">${bahtS(Math.abs(r.pl))} บาท (${signed(r.pct)})</b>${r.irr != null && (r.end - r.start) > 300 ? ` เท่ากับผลตอบแทนเฉลี่ยประมาณ ${signed(r.irr * 100)} ต่อปี` : ''}`;
+}
+function simInputs(D) {
+  const n = D.ok.length;
+  const pre = SIM_PRE.find(([, , l, m]) => l === SIM.lump && m === SIM.mon)?.[0];
+  const wsum = D.ok.reduce((a, { f }) => a + (+SIM.w[f.code] || 0), 0);
+  return `<section class="card panel sim-set"><h2>2. ตั้งค่าการลงทุน</h2>
+    <div class="sim-pre" role="group" aria-label="รูปแบบที่ใช้บ่อย">${SIM_PRE.map(([k, l]) => `<button type="button" data-simpre="${k}" aria-pressed="${pre === k}">${l}</button>`).join('')}</div>
+    <div class="fc-row">
+      <label class="fc-in"><span>เงินก้อนแรก</span><span class="fc-box"><input type="text" inputmode="numeric" data-sim="lump" value="${bahtS(SIM.lump)}" style="width:120px"><em>บาท</em></span></label>
+      <label class="fc-in"><span>ลงทุนเพิ่มทุกเดือน</span><span class="fc-box"><input type="text" inputmode="numeric" data-sim="mon" value="${bahtS(SIM.mon)}" style="width:110px"><em>บาท</em></span></label>
+      <div class="fc-in"><span>ย้อนหลัง</span><div class="rng" style="margin:0">${SIM_PER.map(([k, l]) => `<button type="button" data-simper="${k}" aria-pressed="${SIM.per === k}">${l}</button>`).join('')}</div></div>
+    </div>
+    ${n > 1 ? `<div class="fc-in"><span>วิธีจำลอง</span><div class="rng" style="margin:0"><button type="button" data-simmode="each" aria-pressed="${SIM.mode !== 'port'}">เทียบทีละกอง</button><button type="button" data-simmode="port" aria-pressed="${SIM.mode === 'port'}">รวมเป็นพอร์ตตามสัดส่วน</button></div></div>
+      ${SIM.mode === 'port' ? `<div class="sim-w">${D.ok.map(({ f }) => `<label class="fc-in"><span style="color:${COLORS[DCAF.indexOf(f.code)]};font-weight:700">${esc(f.code)}</span><span class="fc-box"><input type="text" inputmode="decimal" data-simw="${esc(f.code)}" value="${+SIM.w[f.code] || 0}" style="width:64px"><em>%</em></span></label>`).join('')}
+        <div class="fc-in"><span>ปรับสัดส่วนกลับ</span><div class="rng" style="margin:0"><button type="button" data-simreb="none" aria-pressed="${SIM.reb !== 'year'}">ไม่ปรับ</button><button type="button" data-simreb="year" aria-pressed="${SIM.reb === 'year'}">ทุกปี</button></div></div></div>
+        <p class="note" style="margin:0;${Math.abs(wsum - 100) > 0.5 ? 'color:var(--down)' : ''}">รวม ${+wsum.toFixed(1)}%${Math.abs(wsum - 100) > 0.5 ? ' · ระบบจะเกลี่ยให้ครบ 100% ตามสัดส่วนที่ใส่' : ''} · "ปรับสัดส่วนทุกปี" คือขายกองที่ขึ้นมากไปซื้อกองที่ขึ้นน้อย ให้กลับมาเท่าที่ตั้งไว้ปีละครั้ง</p>` : ''}` : ''}
+  </section>`;
+}
+function simChart() { return '<div class="sim-chart" id="simChart"></div>'; }
+function drawSimChart(D) {
+  const el = $('simChart'); if (!el || !window.LightweightCharts || !D.res.length) return;
+  if (el._ch) { try { el._ch.remove(); } catch {} }
+  el.innerHTML = '';
+  const L = LightweightCharts, dark = tvTheme(), ln = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.07)';
+  const ch = L.createChart(el, {
+    autoSize: true, handleScroll: false, handleScale: false,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: dark ? '#B9C2B6' : '#5C6B61', fontFamily: '"Noto Sans Thai", Tahoma, sans-serif', fontSize: 12 },
+    grid: { vertLines: { visible: false }, horzLines: { color: ln } }, rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.04 } },
+    timeScale: { borderVisible: false, tickMarkFormatter: (t, k) => (k === 0 ? String(new Date(t * 1000).getUTCFullYear() + 543) : dayStr(t / 86400, { month: 'short', year: '2-digit' })) },
+    crosshair: { mode: 0 }, localization: { locale: 'th-TH', priceFormatter: (v) => bahtS(v), timeFormatter: (t) => dayStr(t / 86400, { day: 'numeric', month: 'short', year: 'numeric' }) }
+  });
+  const ser = (pts, k) => { const seen = new Set(), out = []; for (const p of pts) { const tm = Math.round(p[0]) * 86400; if (!seen.has(tm)) { seen.add(tm); out.push({ time: tm, value: p[k] }); } } return out; };
+  const inv = ch.addSeries(L.LineSeries, { color: dark ? '#8A9488' : '#8A968D', lineWidth: 2, lineStyle: 2, priceLineVisible: false, lastValueVisible: true, title: 'เงินที่ลงไป' });
+  inv.setData(ser(D.res[0].r.pts, 1));
+  D.res.forEach((x, i) => {
+    const s = D.res.length === 1 ? ch.addSeries(L.AreaSeries, { lineColor: x.color, topColor: x.color + '33', bottomColor: x.color + '05', lineWidth: 2, priceLineVisible: false, title: D.port ? 'มูลค่าพอร์ต' : x.name })
+      : ch.addSeries(L.LineSeries, { color: x.color, lineWidth: 2, priceLineVisible: false, title: x.name });
+    s.setData(ser(x.r.pts, 2));
+  });
+  ch.timeScale().fitContent(); el._ch = ch;
+}
+function simTable(D) {
+  if (D.port || D.res.length === 1) {
+    const r = D.res[0].r;
+    return `<div class="sim-yrs">${r.years.map((y) => `<div class="${y.r >= 0 ? 'up' : 'down'}"><span>${y.y + 543}${y.part ? '*' : ''}</span><b>${signed(y.r)}</b></div>`).join('')}</div>
+      <p class="note" style="margin:0">ผลตอบแทนแต่ละปีปฏิทินของ${D.port ? 'พอร์ต' : 'กองทุน'} (ไม่นับผลจากเงินที่เติมเข้าไป) · * ปีที่มีข้อมูลไม่ครบทั้งปี</p>`;
+  }
+  const best = Math.max(...D.res.map((x) => x.r.val));
+  return `<div style="overflow-x:auto"><table class="dt sim-t"><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">มูลค่าวันนี้</th><th scope="col" class="r">กำไร/ขาดทุน</th><th scope="col" class="r">เฉลี่ยต่อปี</th><th scope="col" class="r">ช่วงที่ติดลบมากสุด</th></tr></thead><tbody>
+    ${D.res.map((x) => `<tr><th scope="row"><i class="sim-dot" style="background:${x.color}"></i><a class="fl" href="#f=${encodeURIComponent(x.name)}">${esc(x.name)}</a>${x.r.val === best && D.res.length > 1 ? ' <span class="tag">มากสุด</span>' : ''}</th>
+      <td class="r"><b>${bahtS(x.r.val)}</b></td><td class="r ${x.r.pl >= 0 ? 'up' : 'down'}">${signB(x.r.pl)} (${signed(x.r.pct)})</td><td class="r">${x.r.irr != null && x.r.end - x.r.start > 300 ? signed(x.r.irr * 100) : '–'}</td><td class="r down">${x.r.worst.p < -0.0005 ? signed(x.r.worst.p * 100) : 'ไม่เคยติดลบ'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function simKpis(D) {
+  const x = D.res.length === 1 || D.port ? D.res[0] : null; if (!x) return '';
+  const r = x.r, k = (lab, val, sub, cls) => `<div class="sim-k"><span>${lab}</span><b class="${cls || ''}">${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  return `<div class="sim-ks">${k('เงินที่ลงไปทั้งหมด', bahtS(r.inv) + ' บาท', `${r.n} งวด`)}${k('มูลค่าวันนี้', bahtS(r.val) + ' บาท', 'ณ ' + dayStr(r.end, { day: 'numeric', month: 'short', year: 'numeric' }))}
+    ${k('กำไร / ขาดทุน', signB(r.pl) + ' บาท', signed(r.pct), r.pl >= 0 ? 'up' : 'down')}${k('ผลตอบแทนเฉลี่ยต่อปี', r.irr != null && r.end - r.start > 300 ? signed(r.irr * 100) : '–', 'คิดตามจังหวะเงินเข้า (IRR)')}
+    ${k('ช่วงที่ติดลบมากสุด', r.worst.p < -0.0005 ? signed(r.worst.p * 100) : 'ไม่เคยติดลบ', r.worst.p < -0.0005 && r.worst.t ? thM(r.worst.t) : '', r.worst.p < -0.0005 ? 'down' : 'up')}</div>`;
+}
 function renderDcaResults() {
   const box = $('dcaRes'); if (!box) return;
   const fs = DCAF.map((c) => byCode.get(c)).filter(Boolean);
   if (!fs.length) { box.innerHTML = ''; return; }
   if (fs.some((f) => !window.__HIST[bucketOf(f)])) { box.innerHTML = '<div class="card" style="padding:20px" role="status" aria-label="กำลังโหลดข้อมูล NAV"><i class="sk" style="height:260px"></i></div>'; return; }
-  const ok = fs.filter((f) => { const s = navSeries(f); return s && s.t.length >= 30; });
-  const miss = fs.filter((f) => !ok.includes(f));
-  const missNote = miss.length ? `<p class="note">ไม่มีข้อมูล NAV พอสำหรับจำลอง: ${miss.map((f) => esc(f.code)).join(', ')}</p>` : '';
-  if (ok.length === 1) box.innerHTML = dcaPanel(ok[0]) + missNote;
-  else if (ok.length >= 2) box.innerHTML = cmpDcaPanel(ok) + ok.map((f) => dcaPanel(f).replace('id="dcaPanel"', 'data-sub="1"').replace(/<h2>[^<]*<\/h2>/, `<h2>${esc(f.code)}</h2>`).replace(/<div class="fc-row">[\s\S]*?<\/div><\/div><\/div>/, '')).join('') + missNote;
-  else box.innerHTML = missNote;
+  if (SIM.mode === 'port' && fs.some((f) => SIM.w[f.code] == null)) { const n = fs.length, b = Math.floor(100 / n); fs.forEach((f, i) => { SIM.w[f.code] = i === n - 1 ? 100 - b * (n - 1) : b; }); }
+  const D = simData();
+  if (!D.res.length) { box.innerHTML = simInputs(D) + `<p class="card" style="padding:20px;margin:0">${D.miss?.length ? `ไม่มีข้อมูล NAV พอสำหรับจำลอง: ${D.miss.map((f) => esc(f.code)).join(', ')}` : 'ใส่จำนวนเงินก้อนแรกหรือเงินรายเดือนอย่างน้อยหนึ่งช่อง'}</p>`; return; }
+  const divs = D.ok.filter(({ f }) => f.div && f.div !== 'ไม่จ่าย').map(({ f }) => f.code);
+  box.innerHTML = `${simInputs(D)}
+    <section class="card panel sim-res"><div class="sim-hd"><h2>3. ผลการจำลอง</h2><div class="sim-btns"><button type="button" class="btn" data-simx="pptx">ดาวน์โหลดสไลด์ PowerPoint</button><button type="button" class="btn" data-simx="pdf">ดาวน์โหลด PDF</button></div></div>
+      <p class="sim-say">${simSentence(D)}</p>
+      ${simKpis(D)}${simChart()}
+      <div class="sim-leg"><span><i style="border-top:2px dashed var(--faint)"></i>เงินที่ลงไปสะสม</span>${D.res.map((x) => `<span><i style="background:${x.color}"></i>${esc(D.port ? 'มูลค่าพอร์ต' : x.name)}</span>`).join('')}</div>
+      ${simTable(D)}
+      <p class="note">${D.short ? `${esc(D.short)} มีข้อมูลตั้งแต่ ${thM(D.start)} จึงจำลองได้สั้นกว่าที่เลือก · ` : ''}ซื้อวันที่ ${new Date(D.start * 864e5).getUTCDate()} ของทุกเดือนที่ราคา NAV วันนั้น (หรือวันทำการถัดไป)${D.ok.length > 1 && !D.port ? ' · ทุกกองเริ่มวันเดียวกันเพื่อให้เทียบกันได้' : ''} · คำนวณจาก NAV จึงหักค่าธรรมเนียมการจัดการแล้ว แต่ไม่รวมค่าธรรมเนียมซื้อขายและภาษี${divs.length ? ` · <b>${divs.map(esc).join(', ')} เป็นกองจ่ายปันผล</b> NAV ไม่รวมปันผลที่จ่ายออก ผลจริงจึงสูงกว่าที่เห็น` : ''}${D.miss?.length ? ` · ไม่มีข้อมูลพอ: ${D.miss.map((f) => esc(f.code)).join(', ')}` : ''}</p>
+      <p class="note" style="margin:0;color:var(--ink2)">ผลการดำเนินงานในอดีตไม่ได้เป็นสิ่งยืนยันผลในอนาคต การจำลองนี้เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
+    </section>`;
+  requestAnimationFrame(() => drawSimChart(D));
+  window.__SIMD = D;
 }
+/* สไลด์สำหรับลูกค้า (1280×720) */
+function simSlide(D) {
+  const x = D.res[0], r = x.r, W = 600, H = 250;
+  const svg = (() => {
+    const all = D.res.flatMap((y) => y.r.pts), t0 = r.pts[0][0], t1 = r.pts[r.pts.length - 1][0], mx = Math.max(...all.map((p) => Math.max(p[1], p[2]))) * 1.06;
+    const X = (t) => ((t - t0) / (t1 - t0 || 1)) * W, Y = (v) => H - (v / mx) * H;
+    const step = Math.max(1, Math.floor(r.pts.length / 400));
+    const line = (pts, k) => pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[k]).toFixed(1)).join('');
+    const raw = mx / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), stp = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((v) => v >= raw);
+    const ticks = Array.from({ length: Math.floor(mx / stp) }, (_, i) => (i + 1) * stp).map((v) => `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E8E4"/><text x="${W + 6}" y="${Y(v) + 4}" font-size="12" fill="#5C6B61">${bahtS(v)}</text>`).join('');
+    return `<svg width="${W + 70}" height="${H + 24}" viewBox="0 0 ${W + 70} ${H + 24}">${ticks}
+      ${D.res.map((y) => `<path d="${line(y.r.pts, 2)}" fill="none" stroke="${y.color}" stroke-width="2.6"/>`).join('')}<path d="${line(r.pts, 1)}" fill="none" stroke="#8A968D" stroke-width="2" stroke-dasharray="6 5"/>
+      <text x="0" y="${H + 20}" font-size="12" fill="#5C6B61">${thM(t0)}</text><text x="${W}" y="${H + 20}" font-size="12" fill="#5C6B61" text-anchor="end">${thM(t1)}</text></svg>`;
+  })();
+  const kp = (l, v, c) => `<div class="ss-k"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
+  const right = D.res.length > 1 ? `<table class="ss-t"><tr><th>กองทุน</th><th>มูลค่าวันนี้</th><th>กำไร/ขาดทุน</th><th>เฉลี่ย/ปี</th></tr>${D.res.map((y) => `<tr><td><i style="background:${y.color}"></i>${esc(y.name)}</td><td>${bahtS(y.r.val)}</td><td class="${y.r.pl >= 0 ? 'up' : 'down'}">${signed(y.r.pct)}</td><td>${y.r.irr != null && y.r.end - y.r.start > 300 ? signed(y.r.irr * 100) : '–'}</td></tr>`).join('')}</table>`
+    : `<div class="ss-yrs">${r.years.slice(-10).map((y) => `<div class="${y.r >= 0 ? 'up' : 'down'}"><span>${y.y + 543}${y.part ? '*' : ''}</span><b>${signed(y.r)}</b></div>`).join('')}</div><div class="ss-fn">ผลตอบแทนรายปีปฏิทิน (ไม่นับเงินที่เติม) · * ปีที่ไม่ครบทั้งปี</div>`;
+  return `<div class="xs ss">
+    <div class="xs-hd"><div class="xs-tt">ผลจำลองการลงทุนย้อนหลัง</div><div class="xs-br"><img src="icons/logo-128.png" width="44" height="44" alt="">Fund Hub</div></div>
+    <div class="ss-bd"><div class="ss-l">
+        <div class="ss-plan">${D.port ? `พอร์ต ${x.legs.map((l) => `${esc(l.f.code)} ${Math.round(l.w)}%`).join(' + ')}${SIM.reb === 'year' ? ' · ปรับสัดส่วนทุกปี' : ''}` : D.res.map((y) => esc(y.name)).join(' · ')}</div>
+        <div class="ss-sub">${simPlan()} · ${thM(r.start)} – ${thM(r.end)}</div>
+        <div class="ss-say">${simSentence(D)}</div>
+        ${D.res.length === 1 ? `<div class="ss-ks">${kp('เงินที่ลงไป', bahtS(r.inv) + ' บาท')}${kp('มูลค่าวันนี้', bahtS(r.val) + ' บาท')}${kp('กำไร/ขาดทุน', signB(r.pl) + ' บาท', r.pl >= 0 ? 'up' : 'down')}${kp('เฉลี่ยต่อปี (IRR)', r.irr != null && r.end - r.start > 300 ? signed(r.irr * 100) : '–')}${kp('ช่วงที่ติดลบมากสุด', r.worst.p < -0.0005 ? signed(r.worst.p * 100) : 'ไม่เคยติดลบ', r.worst.p < -0.0005 ? 'down' : 'up')}${kp('จำนวนงวด', r.n + ' งวด')}</div>` : ''}
+      </div><div class="ss-r">${svg}<div class="ss-leg"><span><i style="border-top:2px dashed #8A968D;height:0"></i>เงินที่ลงไปสะสม</span>${D.res.map((y) => `<span><i style="background:${y.color}"></i>${esc(D.port ? 'มูลค่าพอร์ต' : y.name)}</span>`).join('')}</div>${right}</div></div>
+    <div class="xs-ft"><span>คำนวณจาก NAV จริงที่ ก.ล.ต. เปิดเผย หักค่าธรรมเนียมการจัดการแล้ว ไม่รวมค่าธรรมเนียมซื้อขาย ภาษี และปันผลที่จ่ายออก · ผลการดำเนินงานในอดีตไม่ได้เป็นสิ่งยืนยันผลในอนาคต ไม่ใช่คำแนะนำการลงทุน</span><span>${new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div></div>`;
+}
+async function simExport(kind, btn) {
+  const D = window.__SIMD; if (!D?.res?.length) return;
+  const lab = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังสร้างไฟล์…';
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1280px;height:720px;pointer-events:none';
+  const name = `ผลจำลองการลงทุน ${D.res.map((x) => x.f?.code || 'พอร์ต').join(' ').replace(/[\\/:*?"<>|]/g, '-')}`.slice(0, 90);
+  try {
+    await Promise.all([loadJs('lib/html2canvas.min.js'), kind === 'pdf' ? loadJs('lib/jspdf.umd.min.js') : loadJs('lib/pptxgen.bundle.js')]);
+    document.body.appendChild(host); host.innerHTML = simSlide(D); await document.fonts.ready; await new Promise((r) => requestAnimationFrame(r));
+    if (kind === 'pptx') {
+      const pp = new window.PptxGenJS(); pp.layout = 'LAYOUT_WIDE'; pp.title = name; pp.theme = { headFontFace: PPT_FONT, bodyFontFace: PPT_FONT };
+      try { await pptxSlide(pp, host.firstElementChild); } catch (e) { console.error(e); const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff', width: 1280, height: 720, windowWidth: 1280 }); pp.addSlide().addImage({ data: cv.toDataURL('image/jpeg', 0.92), x: 0, y: 0, w: 13.333, h: 7.5 }); }
+      await pp.writeFile({ fileName: name + '.pptx' });
+    } else {
+      const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff', width: 1280, height: 720, windowWidth: 1280 });
+      const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], hotfixes: ['px_scaling'], compress: true });
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 1280, 720); pdf.save(name + '.pdf');
+    }
+    btn.textContent = 'ดาวน์โหลดแล้ว ✓';
+  } catch (e) { console.error(e); btn.textContent = 'สร้างไฟล์ไม่สำเร็จ'; }
+  finally { host.remove(); btn.disabled = false; setTimeout(() => { btn.textContent = lab; }, 2500); }
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-simpre],[data-simper],[data-simmode],[data-simreb],[data-simx]'); if (!t) return;
+  if (t.dataset.simx) { simExport(t.dataset.simx, t); return; }
+  if (t.dataset.simpre) { const p = SIM_PRE.find(([k]) => k === t.dataset.simpre); SIM.lump = p[2]; SIM.mon = p[3]; }
+  if (t.dataset.simper) SIM.per = t.dataset.simper;
+  if (t.dataset.simmode) SIM.mode = t.dataset.simmode;
+  if (t.dataset.simreb) SIM.reb = t.dataset.simreb;
+  const sel = t.dataset.simpre ? `[data-simpre="${t.dataset.simpre}"]` : t.dataset.simper ? `[data-simper="${t.dataset.simper}"]` : t.dataset.simmode ? `[data-simmode="${t.dataset.simmode}"]` : `[data-simreb="${t.dataset.simreb}"]`;
+  renderDcaResults(); $('dcaRes')?.querySelector(sel)?.focus({ preventScroll: true });
+});
+document.addEventListener('change', (e) => {
+  const i = e.target.closest('[data-sim],[data-simw]'); if (!i) return;
+  const v = parseFloat(i.value.replace(/[^\d.]/g, ''));
+  if (i.dataset.sim) SIM[i.dataset.sim] = Number.isFinite(v) && v >= 0 ? Math.min(v, 1e9) : 0;
+  else SIM.w[i.dataset.simw] = Number.isFinite(v) && v >= 0 ? Math.min(v, 100) : 0;
+  renderDcaResults();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-sim],[data-simw]')) e.target.blur(); });
+
 let dcaHits = [];
 function closeDcaList() { const l = $('dcaList'); if (l) l.hidden = true; $('dcaQ')?.setAttribute('aria-expanded', 'false'); }
 async function addDca(code) {
@@ -1915,7 +2150,7 @@ async function pptxSlide(pp, el) {
     if (tt) tt.style.visibility = '';
     sl.addImage({ data: c.toDataURL('image/png'), ...P(hd.getBoundingClientRect()) });
   }
-  const body = [...el.querySelectorAll('.xs-bd, .xs-bd *, .xs-ft, .xs-ft *')].filter((e) => !inSkip(e) || e.matches('svg, canvas'));
+  const body = [...el.querySelectorAll('.xs-bd, .xs-bd *, .ss-bd, .ss-bd *, .xs-ft, .xs-ft *')].filter((e) => !inSkip(e) || e.matches('svg, canvas'));
   // 2) พื้นหลังและเส้นขอบ
   for (const e of body) {
     if (e.matches('svg, canvas, img') || cut(e)) continue;
@@ -2143,7 +2378,7 @@ function renderCompare() {
       <div class="cmpsum">${summary.length ? `<b style="color:var(--ink);font-size:16px">สรุป</b>${summary.map((x) => `<span>${x}</span>`).join('')}` : ''}</div>
       ${cards}
     </div></div>
-    ${calls}${cmpNavSection(fs)}${overlapSection(fs)}${tbl}${years}
+    ${calls}${cmpNavSection(fs)}<a class="mlink" style="align-self:flex-start" href="#dca=${encodeURIComponent(fs.map((f) => f.code).join(','))}">จำลองการลงทุนย้อนหลังกองเหล่านี้ (DCA / พอร์ต) →</a>${overlapSection(fs)}${tbl}${years}
     <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต <a href="#about">เกี่ยวกับข้อมูลและวิธีคำนวณ</a></p>`;
   $('cmpShare').onclick = async () => {
     const url = location.href.split('#')[0] + '#compare=' + encodeURIComponent(fs.map((x) => x.code).join(','));
@@ -2475,7 +2710,7 @@ function navPanel(f) {
   return `<section class="card panel"><div style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end"><h2>NAV ย้อนหลัง <span style="font-weight:400;font-size:15px;color:var(--faint)">· บาท/หน่วย</span></h2>
     <div style="text-align:right"><div style="font-size:13px;color:var(--mute)">NAV ล่าสุด ณ <b style="color:var(--ink)">${dayStr(lastT, { day: 'numeric', month: 'long', year: 'numeric' })}</b></div><div style="font-size:24px;font-weight:700;line-height:1.3">${lastV.toFixed(4)} <span style="font-size:15px;font-weight:600" class="${chg == null ? '' : chg >= 0 ? 'up' : 'down'}">${chg == null ? '' : signed(chg)}</span></div></div></div>
     ${chartBlock('nav', [{ name: f.code, color: 'var(--acc)', ...s }], 'nav')}
-    ${DCA_ON ? `<a class="mlink" style="align-self:flex-start" href="#dca=${encodeURIComponent(f.code)}">จำลองลงทุนทุกเดือน (DCA) กองนี้ →</a>` : ''}
+    ${DCA_ON ? `<a class="mlink" style="align-self:flex-start" href="#dca=${encodeURIComponent(f.code)}">จำลองการลงทุนย้อนหลังกองนี้ (DCA / ก้อนเดียว) →</a>` : ''}
     <p class="note">ผลตอบแทนคำนวณจาก NAV ไม่รวมเงินปันผลที่จ่ายออก ข้อมูลก่อน 13 เดือนล่าสุดแสดงสัปดาห์ละจุด</p></section>`;
 }
 function divPanel(f) {
@@ -2859,6 +3094,7 @@ async function route() {
   if (!DCA_ON && /^#dca/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); }
   const dca = DCA_ON && /^#dca(=|$)/.test(location.hash) && !!META;
   const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, rk = (location.hash.split('=')[0] || '#') + (f ? f.code : '');
+  const rkChanged = rk !== PREV_RK;
   if (META) { if (!cmp && PREV_RK !== null && rk !== PREV_RK && CMP.length) { CMP = []; saveCmp(); } PREV_RK = rk; }
   const tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news', newsF = location.hash === '#news-full';
   if ((f || cmp || tax || about || news || newsF) && !$('listView').hidden) lastScroll = scrollY;
@@ -2873,7 +3109,7 @@ async function route() {
   if (about) { scrollTo(0, 0); renderAbout(); return; }
   if (news) { scrollTo(0, 0); renderNews(); return; }
   if (newsF) { scrollTo(0, 0); renderNewsFull().then(() => { const i = window.__goStory; window.__goStory = null; const el = i != null && document.getElementById('nf-story-' + i); if (el) { requestAnimationFrame(() => { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('nf-hit'); setTimeout(() => el.classList.remove('nf-hit'), 2600); }); } }); return; }
-  if (dca) { scrollTo(0, 0); renderDcaView(); const bs = [...new Set(DCAF.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))]; await Promise.all(bs.map(loadHist)); if (seq === routeSeq) renderDcaView(); return; }
+  if (dca) { if (rkChanged) { SIM = { ...SIM0, w: {} }; if (!/^#dca=/.test(location.hash)) DCAF = []; } scrollTo(0, 0); renderDcaView(); const bs = [...new Set(DCAF.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))]; await Promise.all(bs.map(loadHist)); if (seq === routeSeq) renderDcaView(); return; }
   if (tax) { scrollTo(0, 0); renderTax(); return; }
   if (f) {
     scrollTo(0, 0);
