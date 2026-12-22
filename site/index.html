@@ -1222,7 +1222,7 @@ let NEWS = null;
 async function renderNews() {
   const v = $('newsView');
   if (!NEWS) { v.innerHTML = `<section class="card panel" role="status" aria-label="กำลังโหลดข่าว"><i class="sk" style="width:60%;height:30px"></i><i class="sk"></i><i class="sk" style="width:80%"></i></section>`;
-    try { NEWS = await (await fetch('/morning-brief/news/latest.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); }
+    try { NEWS = await (await fetch('news/latest.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); }
     catch { v.innerHTML = `<section class="card panel"><h2>ข่าววันนี้</h2><p class="note">โหลดข่าวไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>`; return; } }
   const n = NEWS, d = new Date(n.date + 'T00:00:00');
   const dt = d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -1263,7 +1263,7 @@ let NEWSF = null;
 async function renderNewsFull() {
   const v = $('newsView');
   if (!NEWSF) { v.innerHTML = `<section class="card panel" role="status" aria-label="กำลังโหลดรายงาน"><i class="sk" style="width:60%;height:30px"></i><i class="sk"></i><i class="sk" style="width:80%"></i></section>`;
-    try { NEWSF = await (await fetch('/morning-brief/news/full.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); }
+    try { NEWSF = await (await fetch('news/full.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); }
     catch { v.innerHTML = `<section class="card panel"><h2>รายงานฉบับเต็ม</h2><p class="note">โหลดรายงานไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>`; return; } }
   const n = NEWSF, dt = new Date(n.date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
@@ -1312,7 +1312,7 @@ function assetOf(f) {
 }
 async function fundNewsBox(f) {
   const el = document.getElementById('fundNews'); if (!el) return;
-  if (!NEWSF) { try { NEWSF = await (await fetch('/morning-brief/news/full.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); } catch { el.remove(); return; } }
+  if (!NEWSF) { try { NEWSF = await (await fetch('news/full.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); } catch { el.remove(); return; } }
   const vw = NEWSF.views?.[assetOf(f)], dt = new Date(NEWSF.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
   const lab = { g: 'บวก', y: 'กลาง', r: 'ระวัง' };
   if (!vw) { el.innerHTML = `<div class="fnb-h"><b>ข่าววันนี้กับกองนี้</b><span class="nw-tag" style="background:var(--soft);color:var(--mute)">ไม่มีประเด็นเฉพาะ</span></div><p>ข่าววันที่ ${esc(dt)} ไม่มีประเด็นที่กระทบกองกลุ่มนี้โดยตรง <a href="#news">ดูข่าววันนี้ ›</a></p>`; return; }
@@ -1341,7 +1341,7 @@ function fillTvQuotes() {
 /* ---------- แถบตัวเลขตลาดวิ่ง (ticker) ---------- */
 (async () => {
   try {
-    const n = NEWS || (NEWS = await (await fetch('/morning-brief/news/latest.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json());
+    const n = NEWS || (NEWS = await (await fetch('news/latest.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json());
     if (!n?.figs?.length) return;
     const d = new Date(n.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
     const item = (x) => { const c = x[2].startsWith('+') && x[3] !== 0 ? 'up' : x[2].startsWith('−') && x[3] === -1 ? 'down' : 'flat';
@@ -1513,7 +1513,10 @@ function exportBlocks(f) {
   const segs = tot > 0 ? rows.map((r, i) => { const v = Math.max(0, num(r.asset_ratio) || 0); if (!v) return ''; const len = v / tot * 100, L = Math.max(0, len - (len > 1.2 ? 0.6 : 0)); const o = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${cols[i % cols.length]}" stroke-width="6" stroke-dasharray="${L} ${100 - L}" stroke-dashoffset="${25 - acc}"/>`; acc += len; return o; }).join('') : '';
   const neg = rows.some((r) => (num(r.asset_ratio) || 0) < 0);
   const tr = terRow(f), au = aumData(f);
-  const ctr = (d.ctry?.rows || []).map(([c, v]) => [ctryName(c), +v]);
+  // ISIN บอกแค่ประเทศที่จดทะเบียนหลักทรัพย์ กองฟีดเดอร์/กองที่ลงทุนในกองอื่นจึงได้ประเทศของกองหลัก (เช่น LU) ไม่ใช่ประเทศที่ลงทุนจริง: ไม่แสดง
+  const ctOk = d.ctry && !d.master && !(d.specs || []).some((x) => /Fund of Funds|Feeder|ฟีดเดอร์/i.test(x));
+  const ctKnown = ctOk ? d.ctry.rows.filter(([c]) => c !== '?') : [];
+  const ctr = ctKnown.reduce((t, [, v]) => t + +v, 0) >= 60 ? ctKnown.map(([c, v]) => [ctryName(c), +v]) : [];
   const ct = ctr.length ? (ctr.length > 5 ? [...ctr.slice(0, 4), ['อื่นๆ', ctr.slice(4).reduce((t, x) => t + x[1], 0)]] : ctr) : null;
   const perf = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].map(([k, l]) => [l, perfVal(f, 'fund', k)]).filter(([, v]) => v != null);
   const stat = fact(f, 'statistics')[0] || {};
