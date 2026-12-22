@@ -1524,8 +1524,8 @@ let XNOTE = {}; try { XNOTE = JSON.parse(localStorage.getItem('fundhub-xnote') |
 const XB_LABEL = Object.fromEntries(XB);
 const XL_DEF = () => ({ cols: [['perf', 'facts', 'note'], ['alloc', 'stats', 'nav', 'bench', 'years'], ['top5', 'ctry', 'aum', 'fees', 'trade', 'div', 'codes']], off: [...XB_EXTRA] });
 let XL = XL_DEF();
-try { const v = JSON.parse(localStorage.getItem('fundhub-xlayout') || 'null'); if (v && Array.isArray(v.cols) && v.cols.length === 3) { const known = new Set(XB.map(([k]) => k)); const seen = new Set(); v.cols = v.cols.map((c) => c.filter((k) => known.has(k) && !seen.has(k) && seen.add(k))); v.off = (v.off || []).filter((k) => known.has(k)); const df = XL_DEF(); XB.forEach(([k]) => { if (!seen.has(k)) { const c = df.cols.findIndex((x) => x.includes(k)); v.cols[c < 0 ? 2 : c].push(k); if (XB_EXTRA.includes(k)) v.off.push(k); } }); XL = v; } } catch {}
-const saveXL = () => { try { localStorage.setItem('fundhub-xlayout', JSON.stringify(XL)); } catch {} };
+try { localStorage.removeItem('fundhub-xlayout'); } catch {} // ไม่จำ layout: เปิด Export ใหม่ทุกครั้งเริ่มจากแบบตั้งต้น
+const saveXL = () => {};
 function exportBlocks(f) {
   const d = detOf(f) || {};
   const th = (v) => v ? new Date(v + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -1637,6 +1637,7 @@ async function ensureFund(f) {
   if (!window.__HIST[bucketOf(f)]) await loadHist(bucketOf(f));
 }
 function openExport(f, list) {
+  XL = XL_DEF();
   const ov = $('expView');
   let XF = (list && list.length ? list : [f.code]).filter((c) => byCode.has(c)).slice(0, XMAX), XI = 0, hits = [];
   ov.innerHTML = `<div class="xp-bar"><b>จัดหน้าก่อน Export</b><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn pri" id="xpPrint">ดาวน์โหลด PDF</button><button type="button" class="btn dbtn-exp" id="xpPptx" style="color:#fff">ดาวน์โหลด PowerPoint</button><button type="button" class="btn" id="xpClose">ปิด</button></div></div>
