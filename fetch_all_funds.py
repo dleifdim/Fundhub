@@ -846,7 +846,7 @@ def fetch_country_alloc(api, cache, profiles):
     got = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     month = date.today().strftime("%Y%m")
     projs = sorted({p["proj_id"] for p in profiles if p.get("fund_status") != "IPO"})
-    todo = [p for p in projs if (got.get(p) or {}).get("m") != month or (got.get(p) or {}).get("v") != 3]
+    todo = [p for p in projs if (got.get(p) or {}).get("m") != month or (got.get(p) or {}).get("v") != 4]
     if not todo:
         return got
     log(f"• ดึงสัดส่วนการลงทุนรายประเทศ ({len(todo):,} กอง)")
@@ -890,14 +890,27 @@ def fetch_country_alloc(api, cache, profiles):
                 c = issuer_country(issuer) if issuer else None
                 if not c:
                     c = issuer_country(str(r.get("issue_code") or "")) if not re.search(r"[\u0E00-\u0E7F]", str(r.get("issue_code") or "")) else None
-                c = c or (isin[:2] if isin_re.match(isin) else "?")
+                code = str(r.get("issue_code") or "").strip().upper()
+                if not c and not isin_re.match(isin) and isin_re.match(code) and not code.startswith("XS"):
+                    c = code[:2]   # บางแถวใส่ ISIN ไว้ในช่องรหัสตราสาร เช่น MYBRD2600415
+                c = c or (isin[:2] if isin_re.match(isin) else None)
+                if not c and not isin_re.match(code):
+                    # ตราสารในประเทศที่ไม่มี ISIN: พันธบัตรรัฐบาล/ธปท. ตั๋วเงินคลัง เงินฝาก ใช้รหัสแบบไทย (CB, LB, TB…)
+                    desc = str(r.get("assetliab_desc") or "")
+                    if re.search(r"พันธบัตร|ตั๋วเงินคลัง|เงินฝาก|ธนาคารแห่งประเทศไทย|กระทรวงการคลัง|รัฐวิสาหกิจ", desc) or re.match(r"^(CBF?|LB|TB|BOT|SB)\d", code):
+                        c = "TH"
+                c = c or "?"
+                if c == "?" and pid == "M0377_2556":
+                    log("    [K-SF ?]", r.get("assetliab_desc"), "|", issuer, "|", isin, "|", code, "|", pct)
             agg[c] += pct
+        if pid == "M0377_2556":
+            log("    [K-SF] รวม %:", round(sum(agg.values()), 2), dict(agg))
         tot = sum(agg.values())
         if tot > 105:   # มีแถวยอดรวมของหมวดปนกับรายตัว (นับซ้ำ): ปรับสัดส่วนให้รวมเป็น 100%
             agg = {c: v * 100 / tot for c, v in agg.items()}
         out = sorted(([c, round(v, 2)] for c, v in agg.items()), key=lambda x: -x[1])
         asof = cur[0].get("as_of_date") or str(last)
-        return pid, {"m": month, "v": 3, "asof": asof, "src": src, "rows": out[:16] or None}
+        return pid, {"m": month, "v": 4, "asof": asof, "src": src, "rows": out[:16] or None}
 
     done = 0
     with ThreadPoolExecutor(max_workers=8) as ex:
