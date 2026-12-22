@@ -903,8 +903,9 @@ function masterOf(f) {
   const ctry = ct ? ct.ctry.filter(([, v]) => +v > 0).map(([c, v]) => [c === 'XX' ? 'อื่นๆ / เงินสด' : ctryName(c), +v]).sort((a, b) => b[1] - a[1]) : [];
   return { top: top?.top || [], topSrc: top, ctry, ctSrc: ct };
 }
-const mSrc = (x) => {
+const mSrc = (x, fsAsof) => {
   if (!x) return '';
+  if (!x.asof && x.src === 'factsheet' && fsAsof) x = { ...x, asof: fsAsof };  // วันที่ไม่ได้ระบุแยก: ใช้วันที่ของ factsheet
   const d = x.asof ? new Date(x.asof + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const who = x.src === 'factsheet' ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">factsheet ของกองนี้</a>` : x.src === 'single' ? 'ทรัสต์ที่ถือสินทรัพย์ชนิดเดียว'
     : x.url ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.src)}</a>` : esc(x.src || '');
@@ -915,16 +916,17 @@ function masterHtml(f) {
   const head = `<h2>พอร์ตของกองทุนหลัก</h2><p class="note" style="margin:-6px 0 2px">${esc(f.master)}</p>`;
   if (!MPORT) return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}<p class="note">กำลังโหลด…</p></section>`;
   if (!m || (!m.top.length && !m.ctry.length)) return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}<p class="note">ยังไม่มีข้อมูลพอร์ตของกองทุนหลักสำหรับกองนี้ (factsheet ไม่ได้เปิดเผย หรือระบบยังอ่านรูปแบบนี้ไม่ได้) ดูได้จากเอกสารของกองทุนหลักโดยตรง</p></section>`;
+  const fsA = fact(f, 'urls')[0]?.as_of_date;
   const row = (n, v, i) => `<div class="kv"><span style="font-weight:400;color:var(--ink)">${i + 1}. ${esc(n)}</span><span>${(+v).toFixed(2)}%</span></div>`;
   const top = m.top.length ? `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:2px">หลักทรัพย์ที่ลงทุนมากที่สุด</div>
     <div>${m.top.slice(0, 5).map(([n, v], i) => row(n, v, i)).join('')}</div>
     ${m.top.length > 5 ? `<details class="mp-more"><summary>ดูอันดับ 6–${m.top.length}</summary>${m.top.slice(5).map(([n, v], i) => row(n, v, i + 5)).join('')}</details>` : ''}
-    ${m.ctSrc && m.ctSrc === m.topSrc ? '' : `<p class="note" style="margin:0">${mSrc(m.topSrc)}</p>`}` : '';
+    ${m.ctSrc && m.ctSrc === m.topSrc ? '' : `<p class="note" style="margin:0">${mSrc(m.topSrc, fsA)}</p>`}` : '';
   const cs = m.ctry.length > 9 ? [...m.ctry.slice(0, 8), ['ประเทศอื่น', m.ctry.slice(8).reduce((t, x) => t + x[1], 0)]] : m.ctry;
   const mx = Math.max(...cs.map((x) => x[1]), 1);
   const ctry = cs.length ? `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:6px">ลงทุนในประเทศไหน</div>
     <div class="mp-ct">${cs.map(([c, v]) => `<div class="mp-r"><span>${esc(c)}</span><i><b style="width:${Math.max(2, v / mx * 100).toFixed(1)}%"></b></i><em>${v.toFixed(2)}%</em></div>`).join('')}</div>
-    <p class="note" style="margin:0">${mSrc(m.ctSrc)}</p>` : '';
+    <p class="note" style="margin:0">${mSrc(m.ctSrc, fsA)}</p>` : '';
   return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}${top}${ctry}<p class="note" style="margin:0">ข้อมูลของกองทุนหลักมักเปิดเผยช้ากว่าพอร์ตของกองไทย 1–2 เดือน ไม่ใช่คำแนะนำการลงทุน</p></section>`;
 }
 function fillMaster(f) {
