@@ -42,15 +42,27 @@ for k, names in CTRY.items():
 
 
 def norm(s):
-    s = re.sub(r"\(cid:\d+\)", "", s)
+    s = re.sub(r"\(cid:\d+\)", "", s).replace("ต่ำ", "ต")  # ฟอนต์บางแบบ (เช่น SCBAM) ถอดเป็น "ต่ำ" แทน "ต"
     s = re.sub(r"[\uF700-\uF71F\u200B-\u200D\uFEFF]", "", s)
     return re.sub(r"[\s0-9#]", "", THAI_MARKS.sub("", s))
 
 
+_CTN = {}
+
+
+def _build_ctn():
+    for k, names in CTRY.items():
+        for n in names:
+            if re.search(r"[\u0E00-\u0E7F]", n): _CTN.setdefault(norm(n), k)
+
+
 def ctry_code(name):
+    if not _CTN: _build_ctn()
     n = re.sub(r"\(cid:\d+\)", "", name).upper().strip(" :-•*")
     n = re.sub(r"\s+", " ", n)
     if n in _CT: return _CT[n]
+    k = norm(n)  # ชื่อไทยที่สระ/วรรณยุกต์หายหรือเพี้ยนจากการถอดฟอนต์
+    if k and re.search(r"[\u0E00-\u0E7F]", k) and k in _CTN: return _CTN[k]
     n2 = re.sub(r"^(ประเทศ)", "", n).strip()
     if n2 in _CT: return _CT[n2]
     return None
@@ -160,14 +172,23 @@ def col_rows(segs, start, x_lo, x_hi, max_rows=10, max_dy=220, want="holding"):
 BAD_NAME = re.compile(r"(เงินฝาก|เงนฝาก|หน่วยลงทุน|หนวยลงทุน|หนวยของกองทุน|หน่วยของกองทุน|ดัชนีชี้วัด|ดชั นี|ดัชนี|ความผันผวน|ความผนั ผวน|ค่าเฉลี่ย|^กองทุน$|^กองทนุ$|ทรัพย์สินอื่น|ทรัพยสินอื่น|หนี้สิน|การขาย|การรับซื้อคืน|การสับเปลี่ยน|ธรรมเนียม|Breakdown|breakdown|สัดส่วน|สดสวน|ตราสารอนุพ)")
 
 
+HDRW = re.compile(r"(NAV|^\(?%\)?$)")
+
+
 def table_rows(segs, s, max_rows=10):
     """แถวของตารางใต้หัวข้อ s: ใช้หัวตาราง (% NAV) หาขอบคอลัมน์ชื่อกับตัวเลข แล้วเลือกคำตามตำแหน่ง"""
-    hdr = [o for o in segs if 0 < o["top"] - s["top"] < 55 and re.search(r"(NAV|%)", o["t"])]
+    hdr = [o for o in segs if 4 < o["top"] - s["top"] < 55 and re.search(r"(NAV|%)", o["t"])]
     name_x0, num_x1, start_top = s["x0"] - 15, s["x1"] + 260, s["top"]
+    # หัวตาราง = บรรทัดแรกที่มีคำ NAV อยู่ขวาของหัวข้อ (ข้ามบรรทัดของคอลัมน์อื่นที่บังเอิญมีคำ NAV)
+    for o in sorted(hdr, key=lambda o: o["top"]):
+        if any(HDRW.search(w[2]) and w[1] > s["x0"] + 30 and w[0] > s["x0"] - 60 for w in o["w"]):
+            hdr = [h for h in hdr if abs(h["top"] - o["top"]) < 3]; break
+    else:
+        hdr = []
     if hdr:
         top0 = min(o["top"] for o in hdr)
         navs = sorted([w for o in hdr if abs(o["top"] - top0) < 3 for w in o["w"] if re.search(r"NAV", w[2])], key=lambda w: w[0]) or \
-               sorted([w for o in hdr if abs(o["top"] - top0) < 3 for w in o["w"] if "%" in w[2]], key=lambda w: w[0])
+               sorted([w for o in hdr if abs(o["top"] - top0) < 3 for w in o["w"] if HDRW.search(w[2])], key=lambda w: w[0])
         right = [w for w in navs if w[1] > s["x0"] + 30]
         if right:
             num_x1 = right[0][1]
@@ -179,12 +200,12 @@ def table_rows(segs, s, max_rows=10):
                    and not re.search(r"(NAV|%|\*)", w[2])]
             if lab: name_x0 = min(name_x0, min(lab, key=lambda x: abs(x - s["x0"])) - 6)
             start_top = top0
-    if num_x1 - name_x0 < 100:  # หัวตารางไม่ใช่หัวคอลัมน์ (เช่น "(% of NAV)" ใต้หัวข้อ): หาคอลัมน์ตัวเลขจากแถวข้างล่าง
+    if not hdr or num_x1 - name_x0 < 100:  # ไม่มีหัวตาราง หรือหัวตารางไม่ใช่หัวคอลัมน์ (เช่น "(% of NAV)" ใต้หัวข้อ): หาคอลัมน์ตัวเลขจากแถวข้างล่าง
         xs = [round(w[1]) for o in segs if 0 < o["top"] - s["top"] < 120 for w in o["w"]
               if re.fullmatch(r"-?\d{1,3}\.\d{1,4}%?", w[2]) and s["x0"] < w[0] < s["x0"] + 420]
         common = sorted({x for x in xs if sum(abs(y - x) <= 3 for y in xs) >= 2})
         if common:
-            num_x1 = common[0] + 2; name_x0 = s["x0"] - 15; start_top = s["top"]
+            num_x1 = common[0] + 2; name_x0 = s["x0"] - 45; start_top = s["top"]
     words = sorted([(o["top"], w) for o in segs if start_top + 1 < o["top"] < start_top + 210 for w in o["w"]
                     if w[0] >= name_x0 - 2 and w[1] <= num_x1 + 10], key=lambda x: (round(x[0]), x[1][0]))
     lines = []
@@ -203,6 +224,8 @@ def table_rows(segs, s, max_rows=10):
             name = re.sub(r"^\d{1,2}\s*[.)]\s*", "", name).strip(" .:-•*")
             if re.search(r"[A-Za-z]{3}", name):  # ตัดข้อความไทยที่เพี้ยนต่อท้ายชื่อภาษาอังกฤษ
                 name = re.sub(r"\s+[\u0E00-\u0E7F][\u0E00-\u0E7F\s]*$", "", name)
+            name = re.sub(r"\s*\b(As\s+)?of\s+\d{1,2}/\d{1,2}/\d{2,4}.*$", "", name, flags=re.I)
+            name = re.sub(r"\s+[\u0E00-\u0E7F]$", "", name).strip()
             if not rows and SKIP_ROW.search(name) and len(name) < 25: continue
             rows.append([name, float(m.group(2).replace(",", ""))]); misses = 0
             if len(rows) >= max_rows: break
@@ -214,7 +237,8 @@ def table_rows(segs, s, max_rows=10):
                 misses += 1
                 if misses > 1: break
     # ตารางของกอง feeder เอง (ถือกองทุนหลักเกือบทั้งหมด หรือเป็นเงินฝาก) หรือตารางผลตอบแทน: ไม่ใช่
-    if any(r[1] > 60 for r in rows) or sum(len(r[0]) < 6 for r in rows) >= 2 or sum(bool(BAD_NAME.search(r[0])) for r in rows) >= max(1, len(rows) // 2):
+    generic = re.compile(r"(?i)^(inc|corp|corporation|ltd|limited|plc|co|sa|ag|nv|holdings?|group|technology inc|micro devices inc)\.?$")
+    if any(r[1] > 60 for r in rows) or sum(bool(generic.match(r[0].strip())) for r in rows) >= 1 or sum(bool(BAD_NAME.search(r[0])) for r in rows) >= max(1, len(rows) // 2):
         return []
     return [r for r in rows if not BAD_NAME.search(r[0])]
 
@@ -230,13 +254,18 @@ def column_bounds(segs, s, width):
 def find_master(pdf_path, master_isin=""):
     res = {"top": [], "ctry": [], "asof": None}
     with pdfplumber.open(pdf_path) as pdf:
-        if len(pdf.pages) > 12:  # เป็นหนังสือชี้ชวนฉบับเต็ม ไม่ใช่ factsheet
+        # หนังสือชี้ชวนฉบับเต็ม (ไม่ใช่ factsheet): ข้าม · factsheet ที่มีหลายชนิดหน่วยอาจยาว 15-40 หน้า แต่ข้อมูลอยู่ใน 2-3 หน้าแรก
+        first = norm((pdf.pages[0].extract_text() or "")[:600])
+        if len(pdf.pages) > 20 and "หนงสอชชวนสวนขอมลกองทนรวม" in first:
             res["err"] = "not_factsheet"; return res
-        for pi, page in enumerate(pdf.pages[:4]):
+        for pi, page in enumerate(pdf.pages[:6]):
+            if res["top"] and res["ctry"]: break
             segs = segments(page)
             W = page.width
             # --- Top holdings ของกองทุนหลัก ---
             if not res["top"]:
+                # บาง บลจ. (เช่น LH) ใช้หัวข้อทั่วไป "ทรัพย์สินที่ลงทุน 5 อันดับแรก*" แล้วเขียนหมายเหตุว่าเป็นของกองทุนหลัก
+                note_master = any("หมายเหต" in o["n"] and "อนดบแรก" in o["n"] and "กองทนหลก" in o["n"] for o in segs)
                 for i, s in enumerate(segs):
                     n = s["n"]
                     is_head = "อนดบแรก" in n or ("Top" in s["t"] and ("Holding" in s["t"] or "10" in s["t"] or "5" in s["t"]))
@@ -245,7 +274,8 @@ def find_master(pdf_path, master_isin=""):
                     col = [o for o in segs if o["x0"] > s["x0"] - 40 and o["x0"] < s["x0"] + 330]
                     lab = "กองทนหลก" in n or "Master" in s["t"] or any(("กองทนหลก" in o["n"] or "Master" in o["t"]) for o in col
                                                                     if -70 < o["top"] - s["top"] < 210 and o is not s)
-                    if not lab: continue
+                    if "หมายเหต" in n: continue
+                    if not lab and not (note_master and is_head): continue
                     rows = table_rows(segs, s)
                     if len(rows) >= 2:
                         res["top"] = rows
