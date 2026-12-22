@@ -1529,12 +1529,12 @@ function ctryRows(d) {
 const ctryName = (c) => CTRY[c] || CTRY[String(c).toUpperCase()] || String(c);
 /* ---------- ตัวจัดหน้า Export: เลือกส่วนที่จะใส่ และลากจัดตำแหน่ง ---------- */
 const XB = [['perf', 'ผลตอบแทนย้อนหลัง'], ['facts', 'รายละเอียดกองทุน'], ['alloc', 'สัดส่วนประเภททรัพย์สิน'], ['stats', 'ข้อมูลเชิงสถิติ'], ['top5', 'ทรัพย์สินที่ลงทุน 5 อันดับแรก'], ['ctry', 'การจัดสรรรายประเทศ'], ['aum', 'มูลค่าทรัพย์สินสุทธิ'],
-  ['nav', 'กราฟ NAV ย้อนหลัง 1 ปี'], ['bench', 'ผลตอบแทนเทียบตัวชี้วัด'], ['years', 'ผลตอบแทนรายปี'], ['fees', 'ค่าธรรมเนียม'], ['trade', 'การซื้อขาย'], ['div', 'การจ่ายปันผล'], ['codes', 'รหัสกองทุน (ISIN)'], ['note', 'ข้อความเพิ่มเติม']];
-const XB_EXTRA = ['nav', 'bench', 'years', 'fees', 'trade', 'div', 'codes', 'note'];
+  ['nav', 'กราฟ NAV ย้อนหลัง 1 ปี'], ['nav3', 'กราฟ NAV ย้อนหลัง 3 ปี'], ['nav5', 'กราฟ NAV ย้อนหลัง 5 ปี'], ['navall', 'กราฟ NAV ตั้งแต่จัดตั้ง'], ['bench', 'ผลตอบแทนเทียบตัวชี้วัด'], ['years', 'ผลตอบแทนรายปี'], ['fees', 'ค่าธรรมเนียม'], ['trade', 'การซื้อขาย'], ['div', 'การจ่ายปันผล'], ['codes', 'รหัสกองทุน (ISIN)'], ['note', 'ข้อความเพิ่มเติม']];
+const XB_EXTRA = ['nav', 'nav3', 'nav5', 'navall', 'bench', 'years', 'fees', 'trade', 'div', 'codes', 'note'];
 let XNOTE = {}; try { XNOTE = JSON.parse(localStorage.getItem('fundhub-xnote') || '{}') || {}; } catch {}
 const XB_LABEL = Object.fromEntries(XB);
 // แบบตั้งต้น: กองที่มีข้อมูลรายประเทศ วางตารางประเทศใต้สัดส่วนทรัพย์สิน · กองที่ไม่มี ย้ายข้อมูลเชิงสถิติขึ้นมาแทน คอลัมน์จะได้สมดุล
-const XL_DEF = (ct = true) => ({ cols: ct ? [['perf', 'facts', 'note'], ['alloc', 'ctry', 'aum', 'nav', 'bench', 'years'], ['top5', 'stats', 'fees', 'trade', 'div', 'codes']] : [['perf', 'facts', 'note'], ['alloc', 'stats', 'nav', 'bench', 'years'], ['top5', 'aum', 'ctry', 'fees', 'trade', 'div', 'codes']], off: [...XB_EXTRA] });
+const XL_DEF = (ct = true) => ({ cols: ct ? [['perf', 'facts', 'note'], ['alloc', 'ctry', 'aum', 'nav', 'nav3', 'nav5', 'navall', 'bench', 'years'], ['top5', 'stats', 'fees', 'trade', 'div', 'codes']] : [['perf', 'facts', 'note'], ['alloc', 'stats', 'nav', 'nav3', 'nav5', 'navall', 'bench', 'years'], ['top5', 'aum', 'ctry', 'fees', 'trade', 'div', 'codes']], off: [...XB_EXTRA] });
 let XL = XL_DEF();
 try { localStorage.removeItem('fundhub-xlayout'); } catch {} // ไม่จำ layout: เปิด Export ใหม่ทุกครั้งเริ่มจากแบบตั้งต้น
 const saveXL = () => {};
@@ -1584,16 +1584,20 @@ function exportExtra(f, d, H, th) {
   const out = {};
   const s = navSeries(f);
   if (s && s.v.length > 10) {
-    const end = s.t[s.t.length - 1], i0 = Math.max(0, s.t.findIndex((t) => t >= end - 365));
-    const t = s.t.slice(i0), v = s.v.slice(i0);
-    if (v.length > 5) {
+    const end = s.t[s.t.length - 1], first = s.t[0];
+    [['nav', 365, '1 ปี'], ['nav3', 365 * 3, '3 ปี'], ['nav5', 365 * 5, '5 ปี'], ['navall', 0, 'ตั้งแต่จัดตั้ง']].forEach(([key, days, lab]) => {
+      if (days && end - first < days * 0.92) return; // ข้อมูลไม่ถึงช่วงนี้ ไม่แสดงกล่อง
+      const i0 = days ? Math.max(0, s.t.findIndex((t) => t >= end - days)) : 0;
+      const t = s.t.slice(i0), v = s.v.slice(i0);
+      if (v.length <= 5) return;
       const W = 360, Hh = 120, lo = Math.min(...v), hi = Math.max(...v), rg = hi - lo || 1;
       const pts = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(Hh - (y - lo) / rg * Hh).toFixed(1)}`).join(' ');
       const r = (v[v.length - 1] / v[0] - 1) * 100, c = r >= 0 ? '#1B7A3E' : '#C62828';
-      out.nav = `${H('กราฟ NAV ย้อนหลัง 1 ปี')}<div class="xs-nav"><div class="xs-navr"><b style="color:${c}">${signed(r)}</b><span>NAV ล่าสุด ${v[v.length - 1].toFixed(4)} บาท</span></div>
+      const yrs = (t[t.length - 1] - t[0]) / 365, ann = yrs > 1.2 ? (Math.pow(v[v.length - 1] / v[0], 1 / yrs) - 1) * 100 : null;
+      out[key] = `${H(key === 'navall' ? 'กราฟ NAV ตั้งแต่จัดตั้ง' : 'กราฟ NAV ย้อนหลัง ' + lab)}<div class="xs-nav"><div class="xs-navr"><b style="color:${c}">${signed(r)}</b><span>${ann != null ? `เฉลี่ย ${signed(ann)} ต่อปี · ` : ''}NAV ล่าสุด ${v[v.length - 1].toFixed(4)} บาท</span></div>
         <svg viewBox="0 0 ${W} ${Hh + 4}" preserveAspectRatio="none" class="xs-navs"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
         <div class="xs-navd"><span>${dayStr(t[0])}</span><span>${dayStr(t[t.length - 1])}</span></div></div>`;
-    }
+    });
   }
   const ps = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].filter(([k]) => perfVal(f, 'fund', k) != null);
   const fm = (x) => x == null ? '–' : (x < 0 ? '−' : '') + Math.abs(x).toFixed(2);
@@ -1728,10 +1732,24 @@ function pptColor(c) {
   if (!(a > 0)) return null;
   return { color: p.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase(), transparency: Math.round((1 - a) * 100) };
 }
+async function svgPng(g, r) { // วาด SVG เป็นรูป PNG ขนาดเท่าที่เห็นบนหน้าจอ (ความละเอียด 2 เท่า)
+  const cl = g.cloneNode(true), cs = getComputedStyle(g);
+  cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', r.width); cl.setAttribute('height', r.height);
+  cl.style.color = cs.color; cl.style.fontFamily = cs.fontFamily;
+  // คัดลอกสีที่มาจาก CSS ลงในแต่ละรูปทรง
+  const src = g.querySelectorAll('*'), dst = cl.querySelectorAll('*');
+  src.forEach((n, i) => { const c = getComputedStyle(n); ['fill', 'stroke', 'stroke-width', 'opacity', 'font-size', 'font-weight'].forEach((k) => { const v = c.getPropertyValue(k); if (v) dst[i].style.setProperty(k, v); }); });
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl));
+  const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
+  const cv = document.createElement('canvas'); cv.width = Math.round(r.width * 2); cv.height = Math.round(r.height * 2);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL('image/png');
+}
 async function pptxSlide(pp, el) {
   const K = 13.333 / 1280, R0 = el.getBoundingClientRect(), sl = pp.addSlide();
   const P = (r) => ({ x: (r.left - R0.left) * K, y: (r.top - R0.top) * K, w: Math.max(r.width, 1) * K, h: Math.max(r.height, 1) * K });
   const inSkip = (n) => n.closest && n.closest('svg, canvas');
+  // ส่วนที่ล้นคอลัมน์ (บนหน้าเว็บถูกซ่อนไว้) ไม่ใส่ลงสไลด์
+  const cut = (e) => { const col = e.closest && e.closest('.xs-col'); if (!col) return false; const r = e.getBoundingClientRect(), c = col.getBoundingClientRect(); return r.bottom > c.bottom + 2 || r.top < c.top - 2; };
   // 1) แถบหัวสไลด์เป็นรูป (ลายพื้นหลังและโลโก้) ส่วนหัวเรื่องเป็นข้อความแก้ได้
   const hd = el.querySelector('.xs-hd'), tt = hd?.querySelector('.xs-tt');
   if (hd) {
@@ -1743,7 +1761,7 @@ async function pptxSlide(pp, el) {
   const body = [...el.querySelectorAll('.xs-bd, .xs-bd *, .xs-ft, .xs-ft *')].filter((e) => !inSkip(e) || e.matches('svg, canvas'));
   // 2) พื้นหลังและเส้นขอบ
   for (const e of body) {
-    if (e.matches('svg, canvas, img')) continue;
+    if (e.matches('svg, canvas, img') || cut(e)) continue;
     const cs = getComputedStyle(e), r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || cs.visibility === 'hidden') continue;
     let fill = pptColor(cs.backgroundColor);
     if (!fill && /gradient/.test(cs.backgroundImage)) fill = pptColor((cs.backgroundImage.match(/rgba?\([^)]+\)/) || [])[0]);
@@ -1762,11 +1780,14 @@ async function pptxSlide(pp, el) {
     });
   }
   // 3) กราฟและรูปเป็นภาพ
-  for (const g of body.filter((e) => e.matches('svg, canvas, img'))) {
+  for (const g of body.filter((e) => e.matches('svg, canvas, img') && !cut(e))) {
     const r = g.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
-    try { const c = await window.html2canvas(g.tagName === 'svg' ? g.parentElement : g, { scale: 2, backgroundColor: null, logging: false, ignoreElements: (n) => g.tagName === 'svg' && n !== g && !g.contains(n) && n.parentElement === g.parentElement });
-      const pr = (g.tagName === 'svg' ? g.parentElement : g).getBoundingClientRect();
-      sl.addImage({ data: c.toDataURL('image/png'), ...P(g.tagName === 'svg' ? pr : r) }); } catch {}
+    try {
+      let data;
+      if (g.tagName === 'svg') data = await svgPng(g, r);
+      else { const c = await window.html2canvas(g, { scale: 2, backgroundColor: null, logging: false }); data = c.toDataURL('image/png'); }
+      sl.addImage({ data, ...P(r) });
+    } catch (e) { console.warn('pptx image', e); }
   }
   // 4) ข้อความ: กล่องข้อความแก้ไขได้ ตำแหน่งและขนาดตามหน้าจอ
   const isInline = (n) => n.nodeType === 3 || getComputedStyle(n).display === 'inline';
@@ -1780,7 +1801,7 @@ async function pptxSlide(pp, el) {
   };
   const done = new Set(), items = tt ? [tt, ...body] : body;
   for (const e of items) {
-    if (e.nodeType !== 1 || done.has(e) || e.matches('svg, canvas, img') || inSkip(e)) continue;
+    if (e.nodeType !== 1 || done.has(e) || e.matches('svg, canvas, img') || inSkip(e) || cut(e)) continue;
     const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || cs.display === 'inline') continue;
     const kids = [...e.childNodes].filter((n) => n.nodeType === 1 || n.textContent.trim());
     const hasText = kids.some((n) => n.nodeType === 3);
