@@ -465,6 +465,17 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .tvc-auto:hover{background:var(--soft)}.tvc-auto[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .xs-ct2{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}.xs-ct2 .xs-cth{grid-column:1/-1}
 .xp-font{font-size:13px;text-decoration:none}
+.mp-ct{display:flex;flex-direction:column;gap:6px}.mp-r{display:grid;grid-template-columns:minmax(92px,38%) 1fr 58px;align-items:center;gap:8px;font-size:14px}.mp-r i{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.mp-r i b{display:block;height:100%;background:var(--acc);border-radius:4px}.mp-r em{font-style:normal;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.mp-more summary{cursor:pointer;color:var(--acc);font-size:14px;margin:4px 0}
+/* Export: ทำให้กระชับ */
+.xs-col .xs-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0}
+.xs-col .xs-top b{order:2;display:inline;font-size:12.5px;font-weight:700;white-space:nowrap}
+.xs-col .xs-top span{order:1;flex:1;min-width:0;font-size:12.5px;color:#18291E}
+.xs-col .xs-h{font-size:15px;margin:0 0 4px;padding-bottom:3px}
+.xs-col .xs-fn{margin-top:3px}
+.xs-perf div{padding:6px 9px}.xs-perf b{font-size:16px}
+.xs-aum{margin-top:0;padding:8px 12px;border-radius:8px}.xs-aum b{font-size:17px}
+.xs-m{padding:10px 14px}.xs-ch{font-size:15px;padding-bottom:6px}.xs-dw{margin-top:8px}.xs-dn{width:110px;height:110px}
+.xs-navs{height:78px}.xs-nav{padding:6px 10px}.xs-navr b{font-size:16px}
 </style>
 <script src="lib/lwc.js"></script>
 </head>
@@ -879,6 +890,46 @@ function feesTable(f) {
   return `<div style="overflow-x:auto"><table class="dt"><thead><tr><th scope="col" style="width:56%">รายการ</th><th scope="col" class="r" style="width:22%">เก็บจริง</th><th scope="col" class="r" style="width:22%">สูงสุด</th></tr></thead><tbody>
     ${sorted.map((r) => { const t = /รวมทั้งหมด|total/i.test(r.fee_type_desc || ''); return `<tr><th scope="row" style="font-weight:${t ? 700 : 500}">${esc(short(r.fee_type_desc))}</th><td class="r" style="font-weight:${t ? 700 : 600}">${v(r.actual_value)}</td><td class="r" style="color:var(--faint);font-weight:${t ? 700 : 400}">${v(r.rate)}</td></tr>`; }).join('')}
   </tbody></table></div>${notes.map((n) => `<p class="note">${esc(n)}</p>`).join('')}`;
+}
+/* ---------- พอร์ตของกองทุนหลัก (กอง feeder): จาก factsheet ของ บลจ. และไฟล์หลักทรัพย์ของผู้ออก ETF ---------- */
+let MPORT = null, masterP = null;
+const loadMaster = () => masterP || (masterP = fetch('master/master.json?v=__BUILD__')
+  .then((r) => (r.ok ? r.json() : null)).then((j) => (MPORT = j)).catch(() => null));
+function masterOf(f) {
+  if (!MPORT || !f?.master) return null;
+  const fs = MPORT.proj?.[f.proj], isin = MPORT.p2i?.[f.proj] || f.misin, et = isin ? MPORT.isin?.[isin] : null;
+  const top = et?.top?.length ? et : fs?.top?.length ? fs : null;
+  const ct = fs?.ctry?.length ? fs : et?.ctry?.length ? et : null;
+  const ctry = ct ? ct.ctry.filter(([, v]) => +v > 0).map(([c, v]) => [c === 'XX' ? 'อื่นๆ / เงินสด' : ctryName(c), +v]).sort((a, b) => b[1] - a[1]) : [];
+  return { top: top?.top || [], topSrc: top, ctry, ctSrc: ct };
+}
+const mSrc = (x) => {
+  if (!x) return '';
+  const d = x.asof ? new Date(x.asof + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const who = x.src === 'factsheet' ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">factsheet ของกองนี้</a>` : x.src === 'single' ? 'ทรัสต์ที่ถือสินทรัพย์ชนิดเดียว'
+    : x.url ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.src)}</a>` : esc(x.src || '');
+  return [d && `ข้อมูล ณ ${d}`, who && `ที่มา: ${who}`].filter(Boolean).join(' · ');
+};
+function masterHtml(f) {
+  const m = masterOf(f);
+  const head = `<h2>พอร์ตของกองทุนหลัก</h2><p class="note" style="margin:-6px 0 2px">${esc(f.master)}</p>`;
+  if (!MPORT) return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}<p class="note">กำลังโหลด…</p></section>`;
+  if (!m || (!m.top.length && !m.ctry.length)) return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}<p class="note">ยังไม่มีข้อมูลพอร์ตของกองทุนหลักสำหรับกองนี้ (factsheet ไม่ได้เปิดเผย หรือระบบยังอ่านรูปแบบนี้ไม่ได้) ดูได้จากเอกสารของกองทุนหลักโดยตรง</p></section>`;
+  const row = (n, v, i) => `<div class="kv"><span style="font-weight:400;color:var(--ink)">${i + 1}. ${esc(n)}</span><span>${(+v).toFixed(2)}%</span></div>`;
+  const top = m.top.length ? `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:2px">หลักทรัพย์ที่ลงทุนมากที่สุด</div>
+    <div>${m.top.slice(0, 5).map(([n, v], i) => row(n, v, i)).join('')}</div>
+    ${m.top.length > 5 ? `<details class="mp-more"><summary>ดูอันดับ 6–${m.top.length}</summary>${m.top.slice(5).map(([n, v], i) => row(n, v, i + 5)).join('')}</details>` : ''}
+    ${m.ctSrc && m.ctSrc === m.topSrc ? '' : `<p class="note" style="margin:0">${mSrc(m.topSrc)}</p>`}` : '';
+  const cs = m.ctry.length > 9 ? [...m.ctry.slice(0, 8), ['ประเทศอื่น', m.ctry.slice(8).reduce((t, x) => t + x[1], 0)]] : m.ctry;
+  const mx = Math.max(...cs.map((x) => x[1]), 1);
+  const ctry = cs.length ? `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:6px">ลงทุนในประเทศไหน</div>
+    <div class="mp-ct">${cs.map(([c, v]) => `<div class="mp-r"><span>${esc(c)}</span><i><b style="width:${Math.max(2, v / mx * 100).toFixed(1)}%"></b></i><em>${v.toFixed(2)}%</em></div>`).join('')}</div>
+    <p class="note" style="margin:0">${mSrc(m.ctSrc)}</p>` : '';
+  return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}${top}${ctry}<p class="note" style="margin:0">ข้อมูลของกองทุนหลักมักเปิดเผยช้ากว่าพอร์ตของกองไทย 1–2 เดือน ไม่ใช่คำแนะนำการลงทุน</p></section>`;
+}
+function fillMaster(f) {
+  if (!f?.master) return;
+  loadMaster().then(() => { const el = document.getElementById('mpanel'); if (el && el.dataset.code === f.code) el.outerHTML = masterHtml(f); });
 }
 function allocPanel(f) {
   const rows = [...fact(f, 'allocation')].sort((a, b) => (a.asset_seq || 0) - (b.asset_seq || 0));
@@ -1512,7 +1563,7 @@ function renderDetail(f) {
         <section class="card panel"><h2>ค่าธรรมเนียม (% ต่อปี)</h2>${feesTable(f)}</section>
         ${siblingsPanel(f)}
       </div>
-      <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${divPanel(f)}${riskPanel(f)}${tradePanel(f)}${aboutPanel(f)}</div>
+      <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${f.master ? masterHtml(f) : ''}${divPanel(f)}${riskPanel(f)}${tradePanel(f)}${aboutPanel(f)}</div>
     </div>` : navPanel(f) + divPanel(f) + aboutPanel(f) + siblingsPanel(f)}
     <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ควรอ่าน Factsheet ฉบับเต็มก่อนตัดสินใจ <a href="#about">เกี่ยวกับข้อมูลและวิธีคำนวณ</a></p>`;
 }
@@ -1549,7 +1600,8 @@ function exportBlocks(f) {
   const segs = tot > 0 ? rows.map((r, i) => { const v = Math.max(0, num(r.asset_ratio) || 0); if (!v) return ''; const len = v / tot * 100, L = Math.max(0, len - (len > 1.2 ? 0.6 : 0)); const o = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${cols[i % cols.length]}" stroke-width="6" stroke-dasharray="${L} ${100 - L}" stroke-dashoffset="${25 - acc}"/>`; acc += len; return o; }).join('') : '';
   const neg = rows.some((r) => (num(r.asset_ratio) || 0) < 0);
   const tr = terRow(f), au = aumData(f);
-  const ctr = ctryRows(d);
+  const mo = masterOf(f);
+  const ctr = mo?.ctry?.length ? mo.ctry : ctryRows(d);
   const ctS = [...ctr].sort((a, b) => b[1] - a[1]);
   const ct = ctS.length ? (ctS.length > 12 ? [...ctS.slice(0, 11), ['อื่นๆ', ctS.slice(11).reduce((t, x) => t + x[1], 0)]] : ctS) : null;
   const perf = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].map(([k, l]) => [l, perfVal(f, 'fund', k)]).filter(([, v]) => v != null);
@@ -1574,8 +1626,9 @@ function exportBlocks(f) {
         <div class="xs-lg">${rows.map((r, i) => `<div><i style="background:${cols[i % cols.length]}"></i><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}</div></div>
         ${neg ? '<div class="xs-fn">กราฟแสดงเฉพาะรายการที่เป็นบวก</div>' : ''}</div>` : '',
     stats: stats.length ? `<div class="xs-st">${H('ข้อมูลเชิงสถิติ')}${stats.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '',
-    top5: top.length ? `${H('ทรัพย์สินที่ลงทุน 5 อันดับแรก')}${top.map((r) => `<div class="xs-top"><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}` : '',
-    ctry: ct ? `${H('การจัดสรรการลงทุนรายประเทศ')}<div class="xs-ct${ct.length > 6 ? ' xs-ct2' : ''}"><div class="xs-cth"><span>ประเทศ</span><span>% NAV</span></div>${ct.map(([c, v]) => `<div><span>${esc(c)}</span><b>${v.toFixed(2)}</b></div>`).join('')}</div>${d.ctry.src === 'isin' ? '<div class="xs-fn">ตามประเทศของผู้ออกหลักทรัพย์</div>' : ''}` : '',
+    top5: mo?.top?.length ? `${H('ทรัพย์สินที่ลงทุน 5 อันดับแรกของกองทุนหลัก')}${mo.top.slice(0, 5).map(([n, v]) => `<div class="xs-top"><b>${(+v).toFixed(2)}%</b><span>${esc(n)}</span></div>`).join('')}${mo.topSrc?.asof ? `<div class="xs-fn">ข้อมูลกองทุนหลัก ณ ${th(mo.topSrc.asof)}</div>` : ''}`
+      : top.length ? `${H('ทรัพย์สินที่ลงทุน 5 อันดับแรก')}${top.map((r) => `<div class="xs-top"><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}` : '',
+    ctry: ct ? `${H(mo?.ctry?.length ? 'การจัดสรรรายประเทศของกองทุนหลัก' : 'การจัดสรรการลงทุนรายประเทศ')}<div class="xs-ct${ct.length > 6 ? ' xs-ct2' : ''}"><div class="xs-cth"><span>ประเทศ</span><span>% NAV</span></div>${ct.map(([c, v]) => `<div><span>${esc(c)}</span><b>${v.toFixed(2)}</b></div>`).join('')}</div>${!mo?.ctry?.length && d.ctry?.src === 'isin' ? '<div class="xs-fn">ตามประเทศของผู้ออกหลักทรัพย์</div>' : ''}` : '',
     ...exportExtra(f, d, H, th),
     aum: au ? `<div class="xs-aum"><span>มูลค่าทรัพย์สินสุทธิ</span><b>${au.v.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</b><small>ณ ${th(au.date)}</small></div>` : '',
   };
@@ -1651,7 +1704,7 @@ async function ensureFund(f) {
   if (!window.__HIST[bucketOf(f)]) await loadHist(bucketOf(f));
 }
 function openExport(f, list) {
-  XL = XL_DEF(ctryRows(detOf(f)).length > 0);
+  XL = XL_DEF(ctryRows(detOf(f)).length > 0 || !!masterOf(f)?.ctry?.length);
   const ov = $('expView');
   let XF = (list && list.length ? list : [f.code]).filter((c) => byCode.has(c)).slice(0, XMAX), XI = 0, hits = [];
   ov.innerHTML = `<div class="xp-bar"><b>จัดหน้าก่อน Export</b><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn pri" id="xpPrint">ดาวน์โหลด PDF</button><button type="button" class="btn dbtn-exp" id="xpPptx" style="color:#fff" title="ข้อความ ตาราง และการ์ดแก้ไขได้ใน PowerPoint ส่วนกราฟเป็นรูป">ดาวน์โหลด PowerPoint (แก้ไขได้)</button><a class="btn xp-font" href="fonts/NotoSansThai.zip" download title="ติดตั้งฟอนต์นี้ในเครื่อง ตัวอักษรใน PowerPoint จะตรงกับในเว็บ">ฟอนต์ Noto Sans Thai</a><button type="button" class="btn" id="xpClose">ปิด</button></div></div>
@@ -1866,7 +1919,7 @@ async function saveExport(codes, kind, t0) {
   } finally { host.remove(); ['xpPrint', 'xpPptx'].forEach((id) => { const x = $(id); if (x) x.disabled = false; }); setTimeout(() => { const x = kind === 'pdf' ? $('xpPrint') : $('xpPptx'); if (x) x.textContent = lab; }, 2500); }
 }
 function closeExport() { const ov = $('expView'); ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('xp-on'); if (ov._fit) window.removeEventListener('resize', ov._fit); }
-document.addEventListener('click', (e) => { if (e.target.closest('#expBtn')) { const f = byCode.get(decodeURIComponent((location.hash.match(/#f=([^&]+)/) || [])[1] || '')); if (f) openExport(f); } });
+document.addEventListener('click', (e) => { if (e.target.closest('#expBtn')) { const f = byCode.get(decodeURIComponent((location.hash.match(/#f=([^&]+)/) || [])[1] || '')); if (f) loadMaster().then(() => openExport(f)); } });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('expView').hidden) closeExport(); });
 window.addEventListener('hashchange', () => { if (!$('expView').hidden) closeExport(); });
 
@@ -1878,7 +1931,7 @@ function toggleCmp(code) {
   else CMP = [...CMP, code];
   saveCmp(); renderTray(); return true;
 }
-document.addEventListener('click', (e) => { if (e.target.closest('#trayExp') && CMP.length) { const f = byCode.get(CMP[0]); if (f) openExport(f, CMP.slice()); } });
+document.addEventListener('click', (e) => { if (e.target.closest('#trayExp') && CMP.length) { const f = byCode.get(CMP[0]); if (f) { const l = CMP.slice(); loadMaster().then(() => openExport(f, l)); } } });
 function renderTray() {
   const show = CMP.length > 0 && !$('listView').hidden && !!META;
   $('tray').hidden = !show; document.body.classList.toggle('has-tray', show);
@@ -2672,8 +2725,8 @@ async function route() {
     if (!window.__DETAIL[bucketOf(f)]) loading($('detailView'));
     await loadAmc(bucketOf(f));
     if (!detOf(f)) await loadAmc(f.amc);   // ไฟล์ข้อมูลรุ่นเก่า (แยกตาม บลจ.)
-    if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); }
-    { await loadHist(bucketOf(f)); if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); mountCharts(); } }
+    if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); fillMaster(f); }
+    { await loadHist(bucketOf(f)); if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); fillMaster(f); mountCharts(); } }
   } else if (cmp) {
     scrollTo(0, 0);
     const need = [...new Set(CMP.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))];
