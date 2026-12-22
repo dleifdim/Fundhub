@@ -5,7 +5,7 @@
 #   3) ทรัสต์ที่ถือสินทรัพย์เดียว (ทองคำ น้ำมัน บิตคอยน์): ระบุตรง ๆ
 # รันบนเครื่องของ GitHub (ไม่ต้องใช้คีย์ ก.ล.ต.) สัปดาห์ละครั้ง
 import io, json, os, re, sys, time, tempfile, urllib.request, urllib.error
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
 from datetime import datetime, timezone
 
 import master_factsheet as mf
@@ -79,7 +79,8 @@ def run_factsheets(feeders):
     tmp = tempfile.mkdtemp()
     items = list(feeders.items())
     done = 0
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    # อ่าน PDF ใช้ CPU มาก: แยกเป็นหลายโปรเซส (เครื่อง GitHub มี 4 คอร์)
+    with ProcessPoolExecutor(max_workers=max(2, (os.cpu_count() or 2))) as ex:
         futs = [ex.submit(one_factsheet, p, f, tmp) for p, f in items]
         for fu in as_completed(futs):
             p, v = fu.result()
@@ -190,6 +191,29 @@ def run_etf(feeders):
     return res
 
 
+SECTORS = re.compile(r"^(information technology|technology|industrials?|health ?care|consumer discretionary|consumer staples|financials?|communication services?|"
+                     r"telecommunication services?|energy|materials|utilities|real estate|cash( and equivalents| & others)?|others?|semiconductors?|software|"
+                     r"banks?|insurance|media|retailing|capital goods|transportation|pharmaceuticals.*)$", re.I)
+
+
+def clean(v):
+    """ตัดผลที่อ่านผิด: ตารางกลุ่มอุตสาหกรรมที่ถูกอ่านเป็นหลักทรัพย์ ชื่อที่ขาดครึ่ง ตารางประเทศที่เป็นแค่ประเทศจดทะเบียนกองย่อย"""
+    top = v.get("top") or []
+    if top and sum(bool(SECTORS.match(n.strip())) for n, _ in top) >= max(2, len(top) // 2):
+        top = []
+    if top and sum(len(n.split()) <= 2 and re.fullmatch(r"(?i)(technology|micro devices|holdings?|group|semiconductor)?\s*(inc|corp|ltd|plc|co|sa|ag|nv)\.?", n.strip()) is not None for n, _ in top) >= 1:
+        top = []
+    ct = v.get("ctry") or []
+    if ct and sum(p for c, p in ct if c in ("LU", "IE")) >= 20:
+        ct = []
+    out = dict(v)
+    if top: out["top"] = top
+    else: out.pop("top", None)
+    if ct: out["ctry"] = ct
+    else: out.pop("ctry", None)
+    return out if (top or ct) else None
+
+
 def main():
     feeders = load_feeders()
     log(f"• กอง feeder {len(feeders):,} โครงการ · กองทุนหลัก {len({f['isin'] for f in feeders.values() if f['isin']}):,} ตัว")
@@ -200,6 +224,7 @@ def main():
     fs = run_factsheets(fs_feeders)
     log(f"• ได้ข้อมูลจาก factsheet {len(fs):,}/{len(fs_feeders):,} โครงการ "
         f"(top {sum('top' in v for v in fs.values())}, ประเทศ {sum('ctry' in v for v in fs.values())})")
+    fs = {p: c for p, c in ((p, clean(v)) for p, v in fs.items()) if c}
     out = {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "proj": {p: dict(v, isin=feeders[p]["isin"]) for p, v in sorted(fs.items())},
            "isin": dict(sorted(etf.items())),
