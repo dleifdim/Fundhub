@@ -600,7 +600,8 @@ let META = null, funds = [], byCode = new Map(), MASTER = new Map(), TYPE_LABEL 
 const FILE_DETAIL = {}, FILE_HIST = {};   // ไฟล์รายละเอียดที่ผู้ใช้เลือกจากเครื่อง
 const st = { by: 'type', q: '', amc: '', type: '', theme: '', region: '', tax: '', risk: '', terMax: '', style: '', hedge: '', starOnly: false, inst: true, nofs: true, sort: 'ret', dir: 'desc', open: {} };
 let CMP = [];
-try { CMP = JSON.parse(localStorage.getItem('fundhub-compare') || '[]').filter((c) => typeof c === 'string').slice(0, 4); } catch { CMP = []; }
+try { localStorage.removeItem('fundhub-compare'); } catch {}   // เริ่มต้นไม่เลือกกองทุนเสมอ (ไม่จำข้ามการเปิดหน้า)
+let PREV_RK = null;
 const saveCmp = () => { try { localStorage.setItem('fundhub-compare', JSON.stringify(CMP)); } catch {} };
 let trayMsg = '';
 let STARS = new Set();
@@ -2854,7 +2855,9 @@ async function route() {
   if (dm && META) { try { const list = decodeURIComponent(dm[1]).split(',').map((x) => x.trim()).filter((x) => byCode.has(x)).slice(0, 4); if (list.length) { DCAF = list; saveDcaf(); } } catch {} }
   if (!DCA_ON && /^#dca/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); }
   const dca = DCA_ON && /^#dca(=|$)/.test(location.hash) && !!META;
-  const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news', newsF = location.hash === '#news-full';
+  const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, rk = (location.hash.split('=')[0] || '#') + (f ? f.code : '');
+  if (META) { if (!cmp && PREV_RK !== null && rk !== PREV_RK && CMP.length) { CMP = []; saveCmp(); } PREV_RK = rk; }
+  const tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news', newsF = location.hash === '#news-full';
   if ((f || cmp || tax || about || news || newsF) && !$('listView').hidden) lastScroll = scrollY;
   $('aboutView').hidden = !about; $('newsView').hidden = !(news || newsF);
   $('listView').hidden = !!(f || cmp || tax || about || news || newsF); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
