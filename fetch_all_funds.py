@@ -808,7 +808,7 @@ def fetch_master_isin(api, cache, profiles):
 ISSUER_CTRY = [
     (r"qatar|\bqnb\b|doha bank|\bqiib\b|masraf al rayan|dukhan", "QA"),
     (r"abu dhabi|emirates|\bdubai\b|mashreq|\badcb\b|sharjah|\buae\b", "AE"),
-    (r"kuwait|burgan|warba", "KW"), (r"saudi|al rajhi|riyad bank|alinma|arab national bank|\bsnb\b", "SA"),
+    (r"kuwait|burgan|warba", "KW"), (r"saudi|al ?rajhi|riyad bank|alinma|arab national bank|\bsnb\b", "SA"),
     (r"bahrain|ahli united|gulf international", "BH"), (r"muscat|oman", "OM"),
     (r"hong kong|bank of east asia|hang seng", "HK"),
     (r"agricultural bank of china|bank of china|china construction|industrial and commercial bank|\bicbc\b|bank of communications|china merchants|china citic|pudong|ping an|everbright|minsheng|postal savings|industrial bank co|china development|export-import bank of china|\bchina\b|\bprc\b", "CN"),
@@ -824,7 +824,7 @@ ISSUER_CTRY = [
     (r"bnp paribas|credit agricole|cr[eé]dit agricole|societe generale|soci[eé]t[eé] g[eé]n[eé]rale|natixis|france", "FR"),
     (r"deutsche|commerzbank|germany|kfw", "DE"), (r"\bing bank|abn amro|rabobank|netherlands", "NL"),
     (r"\bubs\b|credit suisse|switzerland", "CH"), (r"santander|bbva|spain", "ES"), (r"intesa|unicredit|italy", "IT"),
-    (r"australia|\banz\b|commonwealth bank|westpac", "AU"), (r"canada|royal bank of canada|toronto-dominion|scotia", "CA"),
+    (r"australia|\banz\b|commonwealth bank|westpac|macquarie", "AU"), (r"canada|royal bank of canada|toronto-dominion|scotia", "CA"),
 ]
 ISSUER_CTRY = [(re.compile(p, re.I), c) for p, c in ISSUER_CTRY]
 
@@ -846,7 +846,7 @@ def fetch_country_alloc(api, cache, profiles):
     got = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     month = date.today().strftime("%Y%m")
     projs = sorted({p["proj_id"] for p in profiles if p.get("fund_status") != "IPO"})
-    todo = [p for p in projs if (got.get(p) or {}).get("m") != month or (got.get(p) or {}).get("v") != 4]
+    todo = [p for p in projs if (got.get(p) or {}).get("m") != month or (got.get(p) or {}).get("v") != 5]
     if not todo:
         return got
     log(f"• ดึงสัดส่วนการลงทุนรายประเทศ ({len(todo):,} กอง)")
@@ -881,6 +881,9 @@ def fetch_country_alloc(api, cache, profiles):
             # แถวสรุปยอดรวมของหมวด (ไม่มีทั้งผู้ออกและ ISIN) ไม่นับ ไม่อย่างนั้นรวมแล้วเกิน 100%
             if not issuer and not isin_re.match(isin) and not str(r.get("issue_code") or "").strip():
                 continue
+            # แถวยอดรวมทั้งกอง (มูลค่าทรัพย์สินสุทธิ 100%) และสัญญาอนุพันธ์ ไม่ใช่การลงทุนในประเทศใด
+            if re.search(r"มูลค่าทรัพย์สินสุทธิ|ฟอร์เวิร์ด|ฟิวเจอร์ส|สวอป|ออปชั่น|forward|swap", str(r.get("assetliab_desc") or ""), re.I):
+                continue
             if ckey:
                 c = str(r.get(ckey) or "").strip().upper() or "?"
             elif isin_re.match(isin) and not isin.startswith(("XS", "TH")):
@@ -888,6 +891,8 @@ def fetch_country_alloc(api, cache, profiles):
             else:
                 # ดูชื่อผู้ออกก่อน (ชื่อไทย = ผู้ออกไทย) อย่าใช้ชื่อหมวดภาษาไทย เช่น "หุ้นกู้" มาตัดสิน ไม่อย่างนั้นทุกแถวกลายเป็นไทย
                 c = issuer_country(issuer) if issuer else None
+                if not c and re.search(r"\bpcl\b|public company limited|\(thailand\)|\(thai\)", issuer, re.I):
+                    c = "TH"   # ชื่อบริษัทมหาชนแบบไทย
                 if not c:
                     c = issuer_country(str(r.get("issue_code") or "")) if not re.search(r"[\u0E00-\u0E7F]", str(r.get("issue_code") or "")) else None
                 code = str(r.get("issue_code") or "").strip().upper()
@@ -897,7 +902,7 @@ def fetch_country_alloc(api, cache, profiles):
                 if not c and not isin_re.match(code):
                     # ตราสารในประเทศที่ไม่มี ISIN: พันธบัตรรัฐบาล/ธปท. ตั๋วเงินคลัง เงินฝาก ใช้รหัสแบบไทย (CB, LB, TB…)
                     desc = str(r.get("assetliab_desc") or "")
-                    if re.search(r"พันธบัตร|ตั๋วเงินคลัง|เงินฝาก|ธนาคารแห่งประเทศไทย|กระทรวงการคลัง|รัฐวิสาหกิจ", desc) or re.match(r"^(CBF?|LB|TB|BOT|SB)\d", code):
+                    if re.search(r"พันธบัตร|ตั๋วเงินคลัง|ตั๋วแลกเงิน|ตั๋วสัญญาใช้เงิน|เงินฝาก|ธนาคารแห่งประเทศไทย|กระทรวงการคลัง|รัฐวิสาหกิจ", desc) or re.match(r"^(CBF?|LB|TB|BOT|SB)\d", code):
                         c = "TH"
                 c = c or "?"
                 if c == "?" and pid == "M0377_2556":
@@ -910,7 +915,7 @@ def fetch_country_alloc(api, cache, profiles):
             agg = {c: v * 100 / tot for c, v in agg.items()}
         out = sorted(([c, round(v, 2)] for c, v in agg.items()), key=lambda x: -x[1])
         asof = cur[0].get("as_of_date") or str(last)
-        return pid, {"m": month, "v": 4, "asof": asof, "src": src, "rows": out[:16] or None}
+        return pid, {"m": month, "v": 5, "asof": asof, "src": src, "rows": out[:16] or None}
 
     done = 0
     with ThreadPoolExecutor(max_workers=8) as ex:
