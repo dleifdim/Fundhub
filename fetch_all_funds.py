@@ -804,6 +804,40 @@ def fetch_master_isin(api, cache, profiles):
     return got
 
 
+# ชื่อผู้ออกตราสารที่ไม่มี ISIN (เช่น เงินฝาก/บัตรเงินฝากธนาคารต่างประเทศ) → ประเทศ
+ISSUER_CTRY = [
+    (r"qatar|\bqnb\b|doha bank|\bqiib\b|masraf al rayan|dukhan", "QA"),
+    (r"abu dhabi|emirates|\bdubai\b|mashreq|\badcb\b|sharjah|\buae\b", "AE"),
+    (r"kuwait|burgan|warba", "KW"), (r"saudi|al rajhi|riyad bank|alinma|arab national bank|\bsnb\b", "SA"),
+    (r"bahrain|ahli united|gulf international", "BH"), (r"muscat|oman", "OM"),
+    (r"hong kong|bank of east asia|hang seng", "HK"),
+    (r"agricultural bank of china|bank of china|china construction|industrial and commercial bank|\bicbc\b|bank of communications|china merchants|china citic|pudong|ping an|everbright|minsheng|postal savings|industrial bank co|china development|export-import bank of china|\bchina\b|\bprc\b", "CN"),
+    (r"taiwan|cathay united|chinatrust|ctbc|mega international|e\.sun", "TW"),
+    (r"mizuho|mufg|mitsubishi|sumitomo|\bsmbc\b|norinchukin|resona|nomura|\bjapan", "JP"),
+    (r"\bkorea|\bkdb\b|kookmin|shinhan|woori|hana bank|nonghyup|kexim", "KR"),
+    (r"\bdbs\b|oversea-chinese|\bocbc\b|united overseas|\buob\b|singapore", "SG"),
+    (r"maybank|malayan banking|\bcimb\b|\brhb\b|public bank|malaysia", "MY"),
+    (r"indonesia|bank rakyat|mandiri|negara indonesia", "ID"), (r"vietinbank|vietcombank|\bbidv\b|vietnam", "VN"),
+    (r"philippine|\bbdo\b|metropolitan bank", "PH"), (r"india|icici|hdfc|axis bank|bank of baroda|\bsbi\b", "IN"),
+    (r"treasury|united states|bank of america|jpmorgan|citibank|citigroup|wells fargo|goldman sachs|morgan stanley", "US"),
+    (r"barclays|lloyds|natwest|united kingdom|standard chartered", "GB"),
+    (r"bnp paribas|credit agricole|cr[eé]dit agricole|societe generale|soci[eé]t[eé] g[eé]n[eé]rale|natixis|france", "FR"),
+    (r"deutsche|commerzbank|germany|kfw", "DE"), (r"\bing bank|abn amro|rabobank|netherlands", "NL"),
+    (r"\bubs\b|credit suisse|switzerland", "CH"), (r"santander|bbva|spain", "ES"), (r"intesa|unicredit|italy", "IT"),
+    (r"australia|\banz\b|commonwealth bank|westpac", "AU"), (r"canada|royal bank of canada|toronto-dominion|scotia", "CA"),
+]
+ISSUER_CTRY = [(re.compile(p, re.I), c) for p, c in ISSUER_CTRY]
+
+
+def issuer_country(txt):
+    if re.search(r"[\u0E00-\u0E7F]", txt):
+        return "TH"
+    for rx, c in ISSUER_CTRY:
+        if rx.search(txt):
+            return c
+    return None
+
+
 def fetch_country_alloc(api, cache, profiles):
     """สัดส่วนการลงทุนรายประเทศ จากพอร์ตรายเดือนล่าสุด (/v2/fund/outstanding/portfolio)
     ใช้ช่องประเทศถ้า ก.ล.ต. มีให้ ไม่อย่างนั้นใช้ 2 ตัวแรกของ ISIN (ประเทศของผู้ออกหลักทรัพย์)
@@ -812,7 +846,7 @@ def fetch_country_alloc(api, cache, profiles):
     got = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     month = date.today().strftime("%Y%m")
     projs = sorted({p["proj_id"] for p in profiles if p.get("fund_status") != "IPO"})
-    todo = [p for p in projs if (got.get(p) or {}).get("m") != month]
+    todo = [p for p in projs if (got.get(p) or {}).get("m") != month or (got.get(p) or {}).get("v") != 2]
     if not todo:
         return got
     log(f"• ดึงสัดส่วนการลงทุนรายประเทศ ({len(todo):,} กอง)")
@@ -835,23 +869,29 @@ def fetch_country_alloc(api, cache, profiles):
         cur = [r for r in rows if int(r.get("period") or 0) == last]
         ckey = next((k for k in cur[0].keys() if "country" in k.lower() and any(str(r.get(k) or "").strip() for r in cur)), None)
         agg, src = defaultdict(float), "field" if ckey else "isin"
+        if pid == "M0377_2556":   # K-SF: แสดงตัวอย่างโครงสร้างพอร์ตไว้ตรวจสอบ
+            for r in cur[:60]:
+                log("    [K-SF]", r.get("assetliab_id"), "|", r.get("assetliab_desc"), "|", r.get("issuer"), "|", r.get("isin_code"), "|", r.get("issue_code"), "|", r.get("percent_nav"))
         for r in cur:
             pct = num(r.get("percent_nav"))
             if not pct or pct <= 0:
                 continue
+            issuer = str(r.get("issuer") or "").strip()
+            isin = str(r.get("isin_code") or "").strip().upper()
+            # แถวสรุปยอดรวมของหมวด (ไม่มีทั้งผู้ออกและ ISIN) ไม่นับ ไม่อย่างนั้นรวมแล้วเกิน 100%
+            if not issuer and not isin_re.match(isin) and not str(r.get("issue_code") or "").strip():
+                continue
             if ckey:
                 c = str(r.get(ckey) or "").strip().upper() or "?"
+            elif isin_re.match(isin) and not isin.startswith(("XS", "TH")):
+                c = isin[:2]
             else:
-                isin = str(r.get("isin_code") or "").strip().upper()
-                if isin_re.match(isin):
-                    c = isin[:2]
-                else:
-                    txt = " ".join(str(r.get(k) or "") for k in ("issuer", "issue_code", "asset_name", "security_name"))
-                    c = "TH" if re.search(r"[\u0E00-\u0E7F]", txt) else "?"
+                txt = " ".join(str(r.get(k) or "") for k in ("issuer", "issue_code", "assetliab_desc"))
+                c = issuer_country(txt) or (isin[:2] if isin_re.match(isin) else "?")
             agg[c] += pct
         out = sorted(([c, round(v, 2)] for c, v in agg.items()), key=lambda x: -x[1])
         asof = cur[0].get("as_of_date") or str(last)
-        return pid, {"m": month, "asof": asof, "src": src, "rows": out[:12] or None}
+        return pid, {"m": month, "v": 2, "asof": asof, "src": src, "rows": out[:16] or None}
 
     done = 0
     with ThreadPoolExecutor(max_workers=8) as ex:
