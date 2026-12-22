@@ -476,6 +476,9 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .xs-aum{margin-top:0;padding:8px 12px;border-radius:8px}.xs-aum b{font-size:17px}
 .xs-m{padding:10px 14px}.xs-ch{font-size:15px;padding-bottom:6px}.xs-dw{margin-top:8px}.xs-dn{width:110px;height:110px}
 .xs-navs{height:78px}.xs-nav{padding:6px 10px}.xs-navr b{font-size:16px}
+.hl{color:inherit;text-decoration:none;border-bottom:1px dotted var(--faint)}.hl:hover{color:var(--acc);border-bottom-color:var(--acc)}
+.hbanner{margin:0 0 4px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:15px}.hbanner a{font-weight:600;text-decoration:none;color:var(--acc)}.hbanner a span{font-weight:400;color:var(--faint)}
+.cmp-leg{position:absolute;left:8px;top:4px;z-index:3;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;pointer-events:none;background:color-mix(in srgb,var(--card) 82%,transparent);padding:2px 6px;border-radius:6px}.cmp-leg span{display:inline-flex;align-items:center;gap:5px}.cmp-leg i{width:10px;height:3px;border-radius:2px;display:inline-block}
 </style>
 <script src="lib/lwc.js"></script>
 </head>
@@ -566,6 +569,7 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 
 <main class="wrap" id="detailView" hidden></main>
 <main class="wrap" id="compareView" hidden></main>
+<main class="wrap" id="holdView" hidden></main>
 <main class="wrap" id="newsView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="aboutView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="taxView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
@@ -842,9 +846,9 @@ function renderList() {
   { const nAct = ['amc', 'type', 'theme', 'region', 'tax', 'risk', 'terMax', 'style', 'hedge'].filter((k) => st[k]).length + (st.starOnly ? 1 : 0) + (st.inst ? 0 : 1) + (st.nofs ? 0 : 1);
     $('fN').hidden = !nAct; $('fN').textContent = nAct; $('clear').hidden = !nAct && !st.q; }
   $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : st.by === 'region' ? 'ภูมิภาค' : 'บลจ.'}` : ''}`;
-  if (!all.length) { $('sections').innerHTML = '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
+  if (!all.length) { $('sections').innerHTML = holdBanner() + '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
   const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 30)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 12, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:23%">Factsheet</th></tr></thead>`;
-  $('sections').innerHTML = groups.map(([key, title, full, rows]) => {
+  $('sections').innerHTML = holdBanner() + groups.map(([key, title, full, rows]) => {
     const gk = st.by + ':' + key, open = !!st.open[gk] || st.by === 'none' && rows.length <= 60, n = rows.length;
     const show = open ? rows : rows.slice(0, PREVIEW);
     const sub = st.by === 'none' || st.type ? '' : breakdown(rows);
@@ -895,19 +899,27 @@ function feesTable(f) {
 let MPORT = null, masterP = null;
 const loadMaster = () => masterP || (masterP = fetch('master/master.json?v=__BUILD__')
   .then((r) => (r.ok ? r.json() : null)).then((j) => (MPORT = j)).catch(() => null));
+let MIDX = null, PCODE = null;
+function sameMaster(isin, self) {  // กองไทยอื่นที่ลงทุนในกองทุนหลักตัวเดียวกัน (ใช้ข้อมูลจาก factsheet ของกองนั้นแทนได้)
+  if (!MIDX) { MIDX = {}; for (const [p, i] of Object.entries(MPORT.p2i || {})) (MIDX[i] = MIDX[i] || []).push(p); }
+  if (!PCODE) { PCODE = {}; for (const x of funds) if (x.proj && !PCODE[x.proj]) PCODE[x.proj] = x.code; }
+  return (MIDX[isin] || []).filter((q) => q !== self && MPORT.proj?.[q]).map((q) => ({ ...MPORT.proj[q], via: PCODE[q] || q }))
+    .sort((a, b) => String(b.asof || '').localeCompare(String(a.asof || '')));
+}
 function masterOf(f) {
   if (!MPORT || !f?.master) return null;
   const fs = MPORT.proj?.[f.proj], isin = MPORT.p2i?.[f.proj] || f.misin, et = isin ? MPORT.isin?.[isin] : null;
-  const top = et?.top?.length ? et : fs?.top?.length ? fs : null;
-  const ct = fs?.ctry?.length ? fs : et?.ctry?.length ? et : null;
+  const sib = isin && (!(et?.top?.length || fs?.top?.length) || !(fs?.ctry?.length || et?.ctry?.length)) ? sameMaster(isin, f.proj) : [];
+  const top = et?.top?.length ? et : fs?.top?.length ? fs : sib.find((x) => x.top?.length) || null;
+  const ct = fs?.ctry?.length ? fs : et?.ctry?.length ? et : sib.find((x) => x.ctry?.length) || null;
   const ctry = ct ? ct.ctry.filter(([, v]) => +v > 0).map(([c, v]) => [c === 'XX' ? 'อื่นๆ / เงินสด' : ctryName(c), +v]).sort((a, b) => b[1] - a[1]) : [];
   return { top: top?.top || [], topSrc: top, ctry, ctSrc: ct };
 }
 const mSrc = (x, fsAsof) => {
   if (!x) return '';
-  if (!x.asof && x.src === 'factsheet' && fsAsof) x = { ...x, asof: fsAsof };  // วันที่ไม่ได้ระบุแยก: ใช้วันที่ของ factsheet
+  if (!x.asof && x.src === 'factsheet' && fsAsof && !x.via) x = { ...x, asof: fsAsof };  // วันที่ไม่ได้ระบุแยก: ใช้วันที่ของ factsheet
   const d = x.asof ? new Date(x.asof + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  const who = x.src === 'factsheet' ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">factsheet ของกองนี้</a>` : x.src === 'single' ? 'ทรัสต์ที่ถือสินทรัพย์ชนิดเดียว'
+  const who = x.src === 'factsheet' ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">factsheet ของ${x.via ? ' ' + esc(x.via) : 'กองนี้'}</a>${x.via ? ' (ลงทุนในกองทุนหลักเดียวกัน)' : ''}` : x.src === 'single' ? 'ทรัสต์ที่ถือสินทรัพย์ชนิดเดียว'
     : x.url ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.src)}</a>` : esc(x.src || '');
   return [d && `ข้อมูล ณ ${d}`, who && `ที่มา: ${who}`].filter(Boolean).join(' · ');
 };
@@ -917,7 +929,7 @@ function masterHtml(f) {
   if (!MPORT) return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}<p class="note">กำลังโหลด…</p></section>`;
   if (!m || (!m.top.length && !m.ctry.length)) return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}<p class="note">ยังไม่มีข้อมูลพอร์ตของกองทุนหลักสำหรับกองนี้ (factsheet ไม่ได้เปิดเผย หรือระบบยังอ่านรูปแบบนี้ไม่ได้) ดูได้จากเอกสารของกองทุนหลักโดยตรง</p></section>`;
   const fsA = fact(f, 'urls')[0]?.as_of_date;
-  const row = (n, v, i) => `<div class="kv"><span style="font-weight:400;color:var(--ink)">${i + 1}. ${esc(n)}</span><span>${(+v).toFixed(2)}%</span></div>`;
+  const row = (n, v, i) => { const k = hkey(n); return `<div class="kv"><span style="font-weight:400;color:var(--ink)">${i + 1}. ${k ? `<a class="hl" href="#h=${encodeURIComponent(k)}" title="ดูกองอื่นที่ถือหลักทรัพย์นี้">${esc(n)}</a>` : esc(n)}</span><span>${(+v).toFixed(2)}%</span></div>`; };
   const top = m.top.length ? `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:2px">หลักทรัพย์ที่ลงทุนมากที่สุด</div>
     <div>${m.top.slice(0, 5).map(([n, v], i) => row(n, v, i)).join('')}</div>
     ${m.top.length > 5 ? `<details class="mp-more"><summary>ดูอันดับ 6–${m.top.length}</summary>${m.top.slice(5).map(([n, v], i) => row(n, v, i + 5)).join('')}</details>` : ''}
@@ -932,6 +944,79 @@ function masterHtml(f) {
 function fillMaster(f) {
   if (!f?.master) return;
   loadMaster().then(() => { const el = document.getElementById('mpanel'); if (el && el.dataset.code === f.code) el.outerHTML = masterHtml(f); });
+}
+/* ---------- ค้นหากองจากหลักทรัพย์ที่ถือ (จากพอร์ตของกองทุนหลัก) ---------- */
+const HSUF = new Set(['INC', 'INCORPORATED', 'CORP', 'CORPORATION', 'CO', 'COMPANY', 'LTD', 'LIMITED', 'PLC', 'SA', 'AG', 'NV', 'SE', 'ASA', 'AB', 'OYJ', 'SPA', 'KK', 'BHD', 'TBK', 'PCL', 'CLASS', 'CL', 'A', 'B', 'C', 'H', 'ADR', 'ORD', 'SHS', 'REG', 'THE', 'GROUP', 'HOLDING', 'HOLDINGS', 'MFG', 'MANUFACTURING', 'W', 'N', 'PREF', 'COM', 'NEW']);
+const HALIAS = { TSMC: 'TAIWAN SEMICONDUCTOR', 'TAIWAN SEMICONDUCTOR': 'TAIWAN SEMICONDUCTOR', GOOGLE: 'ALPHABET', 'META PLATFORMS': 'META PLATFORMS', FACEBOOK: 'META PLATFORMS', 'AMAZON COM': 'AMAZON', 'AMAZONCOM': 'AMAZON', 'ADVANCED MICRO DEVICES': 'AMD', AMD: 'AMD', 'SAMSUNG ELECTRONICS': 'SAMSUNG ELECTRONICS', 'SK HYNIX': 'SK HYNIX', 'BROADCOM': 'BROADCOM', 'ELI LILLY': 'ELI LILLY', 'LILLY ELI': 'ELI LILLY', 'BERKSHIRE HATHAWAY': 'BERKSHIRE HATHAWAY', 'JPMORGAN CHASE': 'JPMORGAN CHASE', 'JP MORGAN CHASE': 'JPMORGAN CHASE', 'TENCENT': 'TENCENT', 'ALIBABA': 'ALIBABA', 'NOVO NORDISK': 'NOVO NORDISK', 'ASML': 'ASML', 'MICRON TECHNOLOGY': 'MICRON TECHNOLOGY', 'NVIDIA': 'NVIDIA', 'MICROSOFT': 'MICROSOFT', 'APPLE': 'APPLE', 'TESLA': 'TESLA', 'NETFLIX': 'NETFLIX', 'VISA': 'VISA', 'MASTERCARD': 'MASTERCARD', 'ORACLE': 'ORACLE', 'PALANTIR TECHNOLOGIES': 'PALANTIR' };
+function hkey(name) {
+  let s = String(name || '').toUpperCase().replace(/\(.*?\)/g, ' ').replace(/[^A-Z0-9& ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s || /^(CASH|OTHERS?|เงิน)/.test(s) || /\d{4}|\bBOND|\bNOTE|\bTREASURY|\bBILL|\bFUT|\bFUTURE|\bSWAP|%/.test(s)) return '';
+  let w = s.split(' ');
+  while (w.length > 1 && HSUF.has(w[w.length - 1])) w.pop();
+  while (w.length > 1 && w[0] === 'THE') w.shift();
+  s = w.slice(0, 3).join(' ');
+  for (const [k, v] of Object.entries(HALIAS)) if (s === k || s.startsWith(k + ' ')) return v;
+  return s.length >= 3 ? s : '';
+}
+let HIDX = null;
+function holdIdx() {  // หลักทรัพย์ -> กองที่ถือ (1 แถวต่อโครงการ)
+  if (HIDX || !MPORT) return HIDX;
+  HIDX = new Map(); const seenP = new Set();
+  for (const f of funds) {
+    if (!f.master || seenP.has(f.proj)) continue;
+    seenP.add(f.proj);
+    const m = masterOf(f); if (!m?.top?.length) continue;
+    const cls = funds.filter((x) => x.proj === f.proj);
+    const best = cls.find((x) => !x.inst) || f;
+    m.top.forEach(([n, v], i) => {
+      const k = hkey(n); if (!k) return;
+      const e = HIDX.get(k) || { names: {}, rows: [] };
+      e.names[n] = (e.names[n] || 0) + 1;
+      if (!e.rows.some((r) => r.proj === f.proj)) e.rows.push({ f: best, proj: f.proj, pct: +v, rank: i + 1, n: cls.length, via: m.topSrc?.via });
+      HIDX.set(k, e);
+    });
+  }
+  return HIDX;
+}
+const hName = (e, k) => Object.entries(e.names).sort((a, b) => b[1] - a[1])[0]?.[0] || k;
+function holdMatches(q) {
+  const ix = holdIdx(); if (!ix) return [];
+  const Q = String(q || '').toUpperCase().replace(/[^A-Z0-9& ]+/g, ' ').trim();
+  if (Q.length < 3) return [];
+  const qk = hkey(Q) || Q;
+  return [...ix.entries()].filter(([k]) => k === qk || k.startsWith(Q) || k.split(' ').some((w) => w.startsWith(Q)) || k.includes(qk))
+    .sort((a, b) => (b[0] === qk) - (a[0] === qk) || b[1].rows.length - a[1].rows.length).slice(0, 4);
+}
+function renderHold(k) {
+  const e = holdIdx()?.get(k);
+  const back = `<a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปหน้ารวมกองทุน</a>`;
+  if (!e) { $('holdView').innerHTML = `${back}<div class="card" style="padding:24px"><h1 style="font-size:24px">ไม่พบหลักทรัพย์นี้</h1><p class="note">ข้อมูลมาจากพอร์ตของกองทุนหลักของกอง feeder เท่านั้น</p></div>`; return; }
+  const rows = e.rows.slice().sort((a, b) => b.pct - a.pct);
+  $('holdView').innerHTML = `${back}
+    <div><h1>${esc(hName(e, k))}</h1><p style="margin:6px 0 0;color:var(--mute)">กองทุนไทย ${rows.length.toLocaleString('th-TH')} กองที่กองทุนหลักถือหลักทรัพย์นี้ เรียงตามสัดส่วน</p></div>
+    <div class="card" style="overflow-x:auto"><table class="dt"><thead><tr><th scope="col">กองทุน</th><th scope="col">กองทุนหลัก</th><th scope="col" class="r">% ของกองทุนหลัก</th><th scope="col" class="r">อันดับ</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr><th scope="row" style="font-weight:500"><a class="fl" href="#f=${encodeURIComponent(r.f.code)}">${esc(r.f.code)}</a>${r.n > 1 ? ` <span class="note">+${r.n - 1} ชนิดหน่วย</span>` : ''}<div class="note" style="margin:0">${esc(amcShort(r.f.amc))}</div></th>
+      <td style="font-size:14px">${esc(r.f.master || '')}</td><td class="r" style="font-weight:700">${r.pct.toFixed(2)}%</td><td class="r">${r.rank}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">นับเฉพาะหลักทรัพย์ 5–10 อันดับแรกของกองทุนหลักที่เปิดเผยใน factsheet หรือโดยผู้ออก ETF กองที่ถือหลักทรัพย์นี้ในสัดส่วนน้อยกว่าอันดับที่เปิดเผยจะไม่ปรากฏ และกองที่ลงทุนตรง (ไม่ผ่านกองทุนหลัก) ยังไม่รวมในรายการนี้ ข้อมูลกองทุนหลักอาจเก่ากว่าพอร์ตปัจจุบัน 1–2 เดือน ไม่ใช่คำแนะนำการลงทุน</p>`;
+}
+function holdBanner() {
+  if (!st.q || !MPORT) return '';
+  const ms = holdMatches(st.q); if (!ms.length) return '';
+  return `<div class="card hbanner"><b>พบในพอร์ตของกองทุนหลัก:</b> ${ms.map(([k, e]) => `<a href="#h=${encodeURIComponent(k)}">${esc(hName(e, k))} <span>· ${e.rows.length} กอง</span></a>`).join('')}</div>`;
+}
+function overlapSection(fs) {  // หลักทรัพย์ที่ถือซ้ำกัน (หน้าเปรียบเทียบ)
+  if (!MPORT) return '';
+  const tops = fs.map((f) => { const m = masterOf(f); if (m?.top?.length) return m.top; const t = (fact(f, 'top5') || []).map((r) => [r.asset_name, num(r.asset_ratio)]); return t.length && !f.master ? t : []; });
+  const have = tops.filter((t) => t.length).length; if (have < 2) return '';
+  const map = new Map();
+  tops.forEach((t, i) => t.forEach(([n, v]) => { const k = hkey(n); if (!k) return; const e = map.get(k) || { n, v: Array(fs.length).fill(null) }; e.v[i] = (e.v[i] || 0) + (+v || 0); map.set(k, e); }));
+  const both = [...map.values()].filter((e) => e.v.filter((x) => x != null).length >= 2).sort((a, b) => b.v.filter((x) => x != null).length - a.v.filter((x) => x != null).length || Math.max(...b.v.map((x) => x || 0)) - Math.max(...a.v.map((x) => x || 0)));
+  const w = 75 / fs.length;
+  const body = both.length ? `<div class="card" style="overflow-x:auto"><table class="cmp" style="--n:${fs.length}"><tbody>${both.map((e) => `<tr><th scope="row" style="width:25%">${esc(e.n)}</th>${e.v.map((x) => `<td style="width:${w}%">${x == null ? '<span class="na">–</span>' : `<b>${x.toFixed(2)}%</b>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    : `<p class="card" style="margin:0;padding:16px 20px;color:var(--mute)">หลักทรัพย์อันดับต้นของกองเหล่านี้ไม่ซ้ำกันเลย</p>`;
+  const miss = fs.filter((f, i) => !tops[i].length).map((f) => esc(f.code));
+  return `<section style="display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:20px">หลักทรัพย์ที่ถือซ้ำกัน <span style="font-weight:400;font-size:15px;color:var(--faint)">· จากหลักทรัพย์อันดับต้นของแต่ละกอง (กอง feeder ใช้พอร์ตของกองทุนหลัก)</span></h2>${body}
+    <p class="note" style="margin:0">${both.length ? `ซ้ำกัน ${both.length} ตัว ` : ''}ถ้าหลายกองถือหุ้นตัวเดียวกันเป็นสัดส่วนสูง การถือทุกกองพร้อมกันอาจไม่ได้กระจายความเสี่ยงอย่างที่คิด${miss.length ? ` · ไม่มีข้อมูลของ ${miss.join(', ')}` : ''}</p></section>`;
 }
 function allocPanel(f) {
   const rows = [...fact(f, 'allocation')].sort((a, b) => (a.asset_seq || 0) - (b.asset_seq || 0));
@@ -1299,11 +1384,25 @@ function fmtAum(v) {
   return Math.round(v).toLocaleString('th-TH') + ' บาท';
 }
 /* ---------- ข่าววันนี้ (ฉบับเน้นกองทุน) ---------- */
+/* ข่าว: ใช้ไฟล์ที่ใหม่กว่า ระหว่างไฟล์ของเว็บนี้ กับไฟล์ที่งานสรุปตลาดตอนเช้าเขียนไว้ในเว็บ morning-brief (โดเมนเดียวกัน) */
+const NEWS_P = {};
+function newsJson(name) {
+  if (NEWS_P[name]) return NEWS_P[name];
+  const v = window.BUILD.startsWith('__') ? Date.now() : window.BUILD;
+  const own = fetch('news/' + name + '?v=' + v, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const mb = /github\.io$/.test(location.hostname) ? fetch('/morning-brief/news/' + name + '?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
+  const key = (x) => (x && x.date ? x.date + ' ' + (x.made || '') : '');
+  return (NEWS_P[name] = Promise.all([own, mb]).then(([a, b]) => {
+    const pick = key(b) > key(a) ? b : a;
+    if (!pick) { delete NEWS_P[name]; throw new Error('ไม่มีข่าว'); }
+    return pick;
+  }));
+}
 let NEWS = null;
 async function renderNews() {
   const v = $('newsView');
   if (!NEWS) { v.innerHTML = `<section class="card panel" role="status" aria-label="กำลังโหลดข่าว"><i class="sk" style="width:60%;height:30px"></i><i class="sk"></i><i class="sk" style="width:80%"></i></section>`;
-    try { NEWS = await (await fetch('news/latest.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); }
+    try { NEWS = await newsJson('latest.json'); }
     catch { v.innerHTML = `<section class="card panel"><h2>ข่าววันนี้</h2><p class="note">โหลดข่าวไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>`; return; } }
   const n = NEWS, d = new Date(n.date + 'T00:00:00');
   const dt = d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -1344,7 +1443,7 @@ let NEWSF = null;
 async function renderNewsFull() {
   const v = $('newsView');
   if (!NEWSF) { v.innerHTML = `<section class="card panel" role="status" aria-label="กำลังโหลดรายงาน"><i class="sk" style="width:60%;height:30px"></i><i class="sk"></i><i class="sk" style="width:80%"></i></section>`;
-    try { NEWSF = await (await fetch('news/full.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); }
+    try { NEWSF = await newsJson('full.json'); }
     catch { v.innerHTML = `<section class="card panel"><h2>รายงานฉบับเต็ม</h2><p class="note">โหลดรายงานไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>`; return; } }
   const n = NEWSF, dt = new Date(n.date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
@@ -1393,7 +1492,7 @@ function assetOf(f) {
 }
 async function fundNewsBox(f) {
   const el = document.getElementById('fundNews'); if (!el) return;
-  if (!NEWSF) { try { NEWSF = await (await fetch('news/full.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json(); } catch { el.remove(); return; } }
+  if (!NEWSF) { try { NEWSF = await newsJson('full.json'); } catch { el.remove(); return; } }
   const vw = NEWSF.views?.[assetOf(f)], dt = new Date(NEWSF.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
   const lab = { g: 'บวก', y: 'กลาง', r: 'ระวัง' };
   if (!vw) { el.innerHTML = `<div class="fnb-h"><b>ข่าววันนี้กับกองนี้</b><span class="nw-tag" style="background:var(--soft);color:var(--mute)">ไม่มีประเด็นเฉพาะ</span></div><p>ข่าววันที่ ${esc(dt)} ไม่มีประเด็นที่กระทบกองกลุ่มนี้โดยตรง <a href="#news">ดูข่าววันนี้ ›</a></p>`; return; }
@@ -1422,7 +1521,7 @@ function fillTvQuotes() {
 /* ---------- แถบตัวเลขตลาดวิ่ง (ticker) ---------- */
 (async () => {
   try {
-    const n = NEWS || (NEWS = await (await fetch('news/latest.json?v=' + (window.BUILD.startsWith('__') ? Date.now() : window.BUILD), { cache: 'no-store' })).json());
+    const n = NEWS || (NEWS = await newsJson('latest.json'));
     if (!n?.figs?.length) return;
     const d = new Date(n.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
     const item = (x) => { const c = x[2].startsWith('+') && x[3] !== 0 ? 'up' : x[2].startsWith('−') && x[3] === -1 ? 'down' : 'flat';
@@ -2040,7 +2139,7 @@ function renderCompare() {
       <div class="cmpsum">${summary.length ? `<b style="color:var(--ink);font-size:16px">สรุป</b>${summary.map((x) => `<span>${x}</span>`).join('')}` : ''}</div>
       ${cards}
     </div></div>
-    ${calls}${cmpNavSection(fs)}${tbl}${years}
+    ${calls}${cmpNavSection(fs)}${overlapSection(fs)}${tbl}${years}
     <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ผลการดำเนินงานในอดีตไม่ได้ยืนยันผลในอนาคต <a href="#about">เกี่ยวกับข้อมูลและวิธีคำนวณ</a></p>`;
   $('cmpShare').onclick = async () => {
     const url = location.href.split('#')[0] + '#compare=' + encodeURIComponent(fs.map((x) => x.code).join(','));
@@ -2164,6 +2263,43 @@ function tvInit(el) {
   });
   return { ch, main: null, mainType: null, ind: [], legend: null };
 }
+function tvCmp(el, c, ser) {  // กราฟเปรียบเทียบผลตอบแทนหลายกอง (เริ่มที่ 0% วันเดียวกัน) แบบ TradingView
+  const L = LightweightCharts, dd = c.view === 'dd';
+  if (el._cmp) { try { el._cmp.ch.remove(); } catch {} el._cmp = null; }
+  const dark = tvTheme(), ln = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.07)';
+  el.innerHTML = '<div class="tvc-leg cmp-leg"></div>'; el.style.position = 'relative';
+  const pct = (v) => { const x = v - 100; return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2) + '%'; };
+  const ch = L.createChart(el, {
+    autoSize: true,
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: dark ? '#B9C2B6' : '#5C6B61', fontFamily: '"Noto Sans Thai", Tahoma, sans-serif', fontSize: 12 },
+    grid: { vertLines: { visible: false }, horzLines: { color: ln } },
+    rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.06 } },
+    timeScale: { borderVisible: false, rightOffset: 2, tickMarkFormatter: (t, k) => { const d = t / 86400; return k === 0 ? String(new Date(t * 1000).getUTCFullYear() + 543) : k === 1 ? dayStr(d, { month: 'short', year: '2-digit' }) : dayStr(d, { day: 'numeric', month: 'short' }); } },
+    crosshair: { mode: 0, vertLine: { color: dark ? '#8A9488' : '#9AA59C', labelBackgroundColor: '#183B27' }, horzLine: { color: dark ? '#8A9488' : '#9AA59C', labelBackgroundColor: '#183B27' } },
+    handleScroll: false, handleScale: false,
+    localization: { locale: 'th-TH', priceFormatter: pct, timeFormatter: (t) => dayStr(t / 86400, { day: 'numeric', month: 'short', year: 'numeric' }) }
+  });
+  const lines = ser.map((s, i) => {
+    const ls = ch.addSeries(L.LineSeries, { color: s.color, lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 3 });
+    const seen = new Set(), data = [];
+    s.t.forEach((t, j) => { const tm = Math.round(t) * 86400; if (!seen.has(tm)) { seen.add(tm); data.push({ time: tm, value: s.v[j] }); } });
+    data.sort((a, b) => a.time - b.time); ls.setData(data);
+    if (i === 0) ls.createPriceLine({ price: 100, color: dark ? '#8A9488' : '#9AA59C', lineWidth: 1, lineStyle: 0, axisLabelVisible: false });
+    return { ls, s, last: data[data.length - 1] };
+  });
+  ch.timeScale().fitContent();
+  const leg = el.querySelector('.cmp-leg');
+  const show = (time) => {
+    leg.innerHTML = (time ? `<span class="tvc-d">${dayStr(time / 86400, { day: 'numeric', month: 'short', year: 'numeric' })}</span>` : '') + lines.map(({ ls, s, last }) => {
+      let v = last?.value;
+      if (time) { const arr = ls.data(); let lo = 0, hi = arr.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].time <= time) { k = m; lo = m + 1; } else hi = m - 1; } v = k >= 0 ? arr[k].value : undefined; }
+      return `<span><i style="background:${s.color}"></i>${esc(s.name)} <b style="color:${v != null && v < 100 ? 'var(--down)' : 'inherit'}">${v != null ? pct(v) : '–'}</b></span>`;
+    }).join('') + (dd ? '<span class="note" style="margin:0">ลดลงจากจุดสูงสุด</span>' : '');
+  };
+  show(null);
+  ch.subscribeCrosshairMove((p) => show(p && p.time ? p.time : null));
+  el._cmp = { ch };
+}
 function tvRender(el, c) {
   const L = LightweightCharts, s = c.series[0], st = el._tv || (el._tv = tvInit(el));
   const E = TVS.pro ? { ctype: 'candle', iv: TVS.iv, ind: TVS.ind, scale: TVS.scale } : { ctype: 'area', iv: 'D', ind: [], scale: 'n' };
@@ -2261,7 +2397,7 @@ function drawChart(el) {
   if (!ser.length) { el.innerHTML = '<p class="note" style="padding:20px">ข้อมูลไม่พอสำหรับช่วงนี้</p>'; return; }
   const pad = { l: 52, r: 14, t: 12, b: 28 };
   const t0 = Math.min(...ser.map((s) => s.t[0])), t1 = Math.max(...ser.map((s) => s.t[s.t.length - 1]));
-  const LW = c.mode === 'nav' && window.LightweightCharts; if (LW) tvRender(el, c); else {
+  const LW = c.mode === 'nav' && window.LightweightCharts; if (LW) tvRender(el, c); else if (c.mode === 'rebase' && window.LightweightCharts) tvCmp(el, c, ser); else {
   let y0 = Math.min(...ser.map((s) => Math.min(...s.v))), y1 = Math.max(...ser.map((s) => Math.max(...s.v)));
   const py = (y1 - y0) * 0.08 || 1; y0 -= py; y1 += py;
   if (c.mode === 'rebase' && c.view === 'dd') y1 = 100 + py * 0.3;
@@ -2699,6 +2835,17 @@ const loading = (el) => { el.innerHTML = `${backLink}<div class="skw" role="stat
 if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#news');
 async function route() {
   const seq = ++routeSeq;
+  const hm = location.hash.match(/^#h=(.+)$/);
+  $('holdView').hidden = !(hm && META);
+  if (hm && META) {   // กองที่ถือหลักทรัพย์ตัวนี้
+    if (!$('listView').hidden) lastScroll = scrollY;
+    ['listView', 'detailView', 'compareView', 'taxView', 'dcaView', 'aboutView', 'newsView'].forEach((id) => { if ($(id)) $(id).hidden = true; });
+    ['navNews', 'navList', 'navTax', 'navDca'].forEach((id) => $(id)?.removeAttribute('aria-current'));
+    LISTV = false; $('jump').hidden = true; closeJump(); renderTray();
+    scrollTo(0, 0); loading($('holdView')); await loadMaster();
+    if (seq === routeSeq) { let k = ''; try { k = decodeURIComponent(hm[1]); } catch {} renderHold(k); }
+    return;
+  }
   const m = location.hash.match(/^#f=(.+)$/);
   let code = null; if (m) { try { code = decodeURIComponent(m[1]); } catch {} }
   const cm = location.hash.match(/^#compare=(.+)$/);
@@ -2768,6 +2915,7 @@ function setData(d) {
   tagAccess(funds); funds.forEach(tagThemes);
   MASTER = new Map(); funds.forEach((f) => { if (f.mkey) { if (!MASTER.has(f.mkey)) MASTER.set(f.mkey, []); MASTER.get(f.mkey).push(f); } });
   byCode = new Map(funds.map((f) => [f.code, f]));
+  setTimeout(() => loadMaster().then(() => { if (LISTV && st.q) renderList(); }), 400);
   CMP = CMP.filter((c) => byCode.has(c)); saveCmp(); saveStars();
   const when = META.generated_at ? new Date(META.generated_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   if (META.generated_at) {
