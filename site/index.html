@@ -461,6 +461,8 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .tvc-top .tvc-pro{display:inline-flex;align-items:center;gap:6px;background:var(--acc);color:#fff;padding:0 12px}.tvc-top .tvc-pro:hover{background:var(--acc);filter:brightness(1.15)}
 .tvc-top .tvc-pro.on{margin-left:auto;background:var(--soft);color:var(--ink2)}
 @media (max-width:600px){.tvc-hint{display:none}.tvc-simple{justify-content:flex-end}}
+.tvc-auto{position:absolute;z-index:4;right:6px;bottom:34px;width:26px;height:24px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font:700 12px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tvc-auto:hover{background:var(--soft)}.tvc-auto[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
 <script src="lib/lwc.js"></script>
 </head>
@@ -1927,7 +1929,7 @@ function chartBlock(id, series, mode) {
   CHARTS[id] = { series, mode, lo, hi, range, view, ctype };
   const views = mode === 'rebase' ? `<div class="rng" data-view="${id}" role="group" aria-label="มุมมองกราฟ">${[['ret', 'ผลตอบแทนสะสม'], ['dd', 'ลดลงจากจุดสูงสุด']].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === view}">${l}</button>`).join('')}</div>` : '';
   if (mode === 'nav' && window.LightweightCharts) return `<div data-sum="${id}" class="psum" aria-live="polite"></div>
-    <div class="tvc">${tvBar(id)}<div class="tvc-wrap"><div class="tvc-leg"></div><div class="chart tvc-c" data-chart="${id}" role="img" aria-label="กราฟ NAV"></div></div>
+    <div class="tvc">${tvBar(id)}<div class="tvc-wrap"><div class="tvc-leg"></div><button type="button" class="tvc-auto" data-tvauto aria-pressed="true" title="Auto (ปรับสเกลราคาให้พอดีกับข้อมูลบนจอ)">A</button><div class="chart tvc-c" data-chart="${id}" role="img" aria-label="กราฟ NAV"></div></div>
     <div class="rng tvc-rng" data-rng="${id}" role="group" aria-label="ช่วงเวลา">${opts.map(([k]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${k === 'MAX' ? 'ทั้งหมด' : k}</button>`).join('')}</div></div>`;
   return `${views}<div class="rng" data-rng="${id}" role="group" aria-label="ช่วงเวลา">${opts.map(([k, , l]) => `<button type="button" data-r="${k}" aria-pressed="${k === range}">${l}</button>`).join('')}</div>
     <div data-sum="${id}" class="psum" aria-live="polite"></div>
@@ -2039,6 +2041,9 @@ function tvRender(el, c) {
   if (st.legend) st.ch.unsubscribeCrosshairMove(st.legend);
   st.legend = (p) => show(p.time != null ? byTime.get(p.time) : null);
   st.ch.subscribeCrosshairMove(st.legend);
+  const wrap = el.parentElement, ab = wrap.querySelector('[data-tvauto]');
+  if (ab && !wrap._autoHook) { wrap._autoHook = 1; const chk = () => setTimeout(() => { try { ab.setAttribute('aria-pressed', String(!!el._tv.ch.priceScale('right').options().autoScale)); } catch {} }, 60); wrap.addEventListener('pointerup', chk); wrap.addEventListener('wheel', chk, { passive: true }); wrap.addEventListener('dblclick', chk); }
+  if (ab) ab.setAttribute('aria-pressed', String(!!st.ch.priceScale('right').options().autoScale));
 }
 function tvBar(id) {
   const btn = (k, v, l, cur, t = '') => `<button type="button" data-tv="${k}" data-v="${v}" aria-pressed="${cur === v}"${t ? ` title="${t}"` : ''}>${l}</button>`;
@@ -2058,6 +2063,8 @@ document.addEventListener('click', (e) => {
     TVS[k] = k === 'scale' && TVS.scale === v ? 'n' : v; tvSave('fundhub-tv-' + k, TVS[k]);
     b.parentElement.querySelectorAll('[data-tv]').forEach((x) => x.setAttribute('aria-pressed', TVS[k] === x.dataset.v)); tvRedraw(id); return;
   }
+  const au = e.target.closest('[data-tvauto]');
+  if (au) { const st = au.closest('.tvc-wrap').querySelector('[data-chart]')._tv; if (st) { try { st.ch.panes().forEach((_, i) => st.ch.priceScale('right', i).applyOptions({ autoScale: true })); } catch { st.ch.priceScale('right').applyOptions({ autoScale: true }); } } au.setAttribute('aria-pressed', 'true'); return; }
   const pr = e.target.closest('[data-tvpro]');
   if (pr) { const bar = pr.closest('[data-tvbar]'), id = bar.dataset.tvbar; TVS.pro = !TVS.pro; bar.outerHTML = tvBar(id); tvRedraw(id); return; }
   const fs = e.target.closest('[data-tvfs]');
