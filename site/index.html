@@ -7,6 +7,25 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="description" content="ค้นหาและเปรียบเทียบกองทุนรวมทุกกองในไทย ดูพอร์ตกองทุนหลัก จำลองการลงทุนย้อนหลัง วางแผนลดหย่อนภาษี และข่าวที่กระทบกองทุนวันนี้ จากข้อมูล ก.ล.ต.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fund Hub">
+<meta property="og:locale" content="th_TH">
+<meta property="og:title" content="Fund Hub กองทุนรวมไทย">
+<meta property="og:description" content="ค้นหาและเปรียบเทียบกองทุนรวมทุกกองในไทย ดูพอร์ตกองทุนหลัก จำลองการลงทุนย้อนหลัง วางแผนลดหย่อนภาษี และข่าวที่กระทบกองทุนวันนี้ จากข้อมูล ก.ล.ต.">
+<meta property="og:url" content="https://dleifdim.github.io/Fundhub/">
+<meta property="og:image" content="https://dleifdim.github.io/Fundhub/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fund Hub กองทุนรวมทุกกองในไทย">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Fund Hub กองทุนรวมไทย">
+<meta name="twitter:description" content="ค้นหาและเปรียบเทียบกองทุนรวมทุกกองในไทย ดูพอร์ตกองทุนหลัก จำลองการลงทุนย้อนหลัง วางแผนลดหย่อนภาษี และข่าวที่กระทบกองทุนวันนี้ จากข้อมูล ก.ล.ต.">
+<meta name="twitter:image" content="https://dleifdim.github.io/Fundhub/icons/og.png">
 <meta name="apple-mobile-web-app-title" content="Fund Hub">
 <meta name="claude:search" content="Web app for searching every open mutual fund in Thailand using SEC Open API v2 data. Group funds by fund type or by asset management company, filter by AMC, type, tax-saving scheme (SSF, RMF, ThaiESG) and risk, sort by return and fees, open a plain-language summary or the official factsheet PDF, and compare up to 4 funds. Data is built by the fetch_all_funds.py script. Thai fund screener.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -495,6 +514,11 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .ss-leg{display:flex;gap:16px;font-size:12.5px;color:#4A5B4F;flex-wrap:wrap}.ss-leg span{display:inline-flex;align-items:center;gap:6px}.ss-leg i{display:inline-block;width:16px;height:3px}
 .ss-yrs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.ss-yrs div{background:#F4F7F5;border-radius:6px;padding:5px 8px;display:flex;justify-content:space-between;font-size:13px}.ss-yrs .up b{color:#1B7A3E}.ss-yrs .down b{color:#C62828}.ss-fn{font-size:11px;color:#5C6B61}
 .ss-t{width:100%;border-collapse:collapse;font-size:13.5px}.ss-t th{text-align:left;color:#5C6B61;font-weight:600;border-bottom:2px solid #B09B5E;padding:4px 6px}.ss-t td{border-bottom:1px solid #E3E8E4;padding:5px 6px}.ss-t td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.ss-t .up{color:#1B7A3E}.ss-t .down{color:#C62828}
+/* มือถือ: เลื่อนลงแล้วย่อส่วนหัว เหลือเมนูกับช่องค้นหา (ซ่อนโลโก้ บรรทัดสถานะ และแถบตลาด) · เมนูเลื่อนได้มีขอบจางบอกว่ายังมีต่อ */
+@media (max-width:600px){body.hc header .logo,body.hc #status,body.hc header .tk{display:none!important}body.hc header .wrap{padding-block:6px;gap:6px}
+.nav.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.nav.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
+.nav.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}}
 @media (max-width:600px){.nav{scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav::-webkit-scrollbar{display:none}.nav a{flex:none}.sim-k b{font-size:18px}.sim-say{font-size:16.5px}.sim-btns .btn{flex:1}}
 </style>
 <script src="lib/lwc.js"></script>
@@ -1018,7 +1042,7 @@ function holdMatches(q) {
     .sort((a, b) => (b[0] === qk) - (a[0] === qk) || b[1].rows.length - a[1].rows.length).slice(0, 4);
 }
 function renderHold(k) {
-  const e = holdIdx()?.get(k);
+  const ix = holdIdx(); const e = ix?.get(k) || ix?.get(hkey(k)) || ix?.get(String(k).toUpperCase());
   const back = `<a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปหน้ารวมกองทุน</a>`;
   if (!e) { $('holdView').innerHTML = `${back}<div class="card" style="padding:24px"><h1 style="font-size:24px">ไม่พบหลักทรัพย์นี้</h1><p class="note">ข้อมูลมาจากพอร์ตของกองทุนหลักของกอง feeder เท่านั้น</p></div>`; return; }
   const rows = e.rows.slice().sort((a, b) => b.pct - a.pct);
@@ -1863,6 +1887,19 @@ document.addEventListener('click', async (e) => {
   try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'คัดลอกแล้ว ✓'; } catch { b.textContent = 'คัดลอกไม่ได้'; }
   setTimeout(() => { b.textContent = 'คัดลอก'; }, 2000);
 });
+// ชื่อแท็บเบราว์เซอร์ตามหน้าที่เปิด (เปิดหลายแท็บหรือบันทึกไว้ก็แยกออก)
+function setTitle(t) { const s = String(t || '').replace(/\s*·\s*$/, '').trim(); document.title = s ? `${s} | Fund Hub` : 'Fund Hub กองทุนรวมไทย'; }
+// ลิงก์กองที่ไม่มีอยู่ (พิมพ์ผิดหรือกองเลิกแล้ว): บอกชัดๆ และแนะนำรหัสที่ใกล้เคียง
+function renderMissing(code) {
+  const q = String(code || '').toUpperCase().replace(/\s+/g, '');
+  const lev = (a, b) => { const m = a.length, n = b.length; if (Math.abs(m - n) > 3) return 9; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+  const sc = funds.map((x) => { const c = x.code.toUpperCase().replace(/\s+/g, ''); let v = lev(q, c); if (q.length >= 3 && (c.startsWith(q) || q.startsWith(c))) v = Math.min(v, 1); else if (q.length >= 4 && c.includes(q)) v = Math.min(v, 2); return [v, x]; })
+    .filter(([v]) => v <= 3).sort((a, b) => a[0] - b[0] || a[1].code.length - b[1].code.length).slice(0, 8).map(([, x]) => x);
+  $('detailView').innerHTML = `${backLink}<div class="card" style="padding:24px"><h1 style="font-size:24px;margin:0 0 6px">ไม่พบกองทุน ${esc(code)}</h1>
+    <p class="note" style="margin:0 0 14px">รหัสอาจพิมพ์ผิด หรือกองนี้เลิกกิจการ/ปิดไปแล้ว จึงไม่มีในข้อมูล ก.ล.ต. ล่าสุด</p>
+    ${sc.length ? `<p style="margin:0 0 8px;font-weight:600">หรือหมายถึงกองเหล่านี้</p><ul style="margin:0;padding-left:20px;display:grid;gap:6px">${sc.map((x) => `<li><a class="fl" href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a> <span style="color:var(--mute)">${esc(x.name || x.en || '')}</span></li>`).join('')}</ul>` : ''}
+    <p style="margin:16px 0 0"><a class="fl" href="#">ค้นหากองทุนทั้งหมด ›</a></p></div>`;
+}
 const backLink = '<a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปหน้ารวมกองทุน</a>';
 function idLine(f) {
   const d = detOf(f); if (!d) return '';
@@ -3075,7 +3112,11 @@ function syncJump() {
   if (qInView && bb < hb) qInView = false; else if (!qInView && bb > hb + 90) qInView = true;
   const hid = qInView; if ($('jump').hidden !== hid) { $('jump').hidden = hid; if (hid) closeJump(); }
 }
-{ let tk = false; addEventListener('scroll', () => { if (!tk) { tk = true; requestAnimationFrame(() => { tk = false; syncJump(); }); } }, { passive: true }); addEventListener('resize', syncJump); }
+{ let tk = false; addEventListener('scroll', () => { if (!tk) { tk = true; requestAnimationFrame(() => { tk = false; syncJump(); syncHdr(); }); } }, { passive: true }); addEventListener('resize', () => { syncJump(); syncHdr(); navFade(); }); }
+// ส่วนหัวแบบย่อบนมือถือ: ย่อเมื่อเลื่อนลงเกิน 220px กลับเต็มเมื่อขึ้นถึงบนสุด (ช่วงห่างกันกันกระพริบ)
+function syncHdr() { const mob = innerWidth <= 600, y = scrollY, on = document.body.classList.contains('hc'); if (!mob) { if (on) document.body.classList.remove('hc'); return; } if (!on && y > 220) document.body.classList.add('hc'); else if (on && y < 12) document.body.classList.remove('hc'); }
+function navFade() { const n = document.querySelector('header .nav'); if (!n) return; const sc = n.scrollWidth - n.clientWidth > 2; n.classList.toggle('more-r', sc && n.scrollLeft < n.scrollWidth - n.clientWidth - 4); n.classList.toggle('more-l', sc && n.scrollLeft > 4); }
+document.querySelector('header .nav')?.addEventListener('scroll', navFade, { passive: true }); setTimeout(navFade, 300);
 const SKC = (h) => `<section class="card panel" aria-hidden="true"><i class="sk" style="width:40%;height:22px"></i>${Array.from({ length: h }, (_, i) => `<i class="sk" style="width:${[92, 80, 86, 70, 88][i % 5]}%"></i>`).join('')}</section>`;
 const loading = (el) => { el.innerHTML = `${backLink}<div class="skw" role="status" aria-label="กำลังโหลดรายละเอียดกองทุน">
   <div style="display:flex;gap:8px"><i class="sk" style="width:90px;height:28px;border-radius:14px"></i><i class="sk" style="width:70px;height:28px;border-radius:14px"></i></div>
@@ -3087,6 +3128,7 @@ if (!location.hash) history.replaceState(null, '', location.pathname + location.
 async function route() {
   const seq = ++routeSeq;
   const hm = location.hash.match(/^#h=(.+)$/);
+  if (hm && META) { let k = ''; try { k = decodeURIComponent(hm[1]); } catch {} setTitle(`กองที่ถือ ${k}`); }
   $('holdView').hidden = !(hm && META);
   if (hm && META) {   // กองที่ถือหลักทรัพย์ตัวนี้
     if (!$('listView').hidden) lastScroll = scrollY;
@@ -3105,19 +3147,26 @@ async function route() {
   if (dm && META) { try { const list = decodeURIComponent(dm[1]).split(',').map((x) => x.trim()).filter((x) => byCode.has(x)).slice(0, 4); if (list.length) { DCAF = list; saveDcaf(); } } catch {} }
   if (!DCA_ON && /^#dca/.test(location.hash)) { history.replaceState(null, '', location.pathname + location.search); }
   const dca = DCA_ON && /^#dca(=|$)/.test(location.hash) && !!META;
+  if (META && code && !byCode.has(code)) {   // รหัสพิมพ์เล็ก/ใหญ่ไม่ตรง: พาไปกองที่ถูกต้อง
+    const hit = funds.find((x) => x.code.toUpperCase() === code.toUpperCase().trim());
+    if (hit) { history.replaceState(null, '', location.pathname + location.search + '#f=' + encodeURIComponent(hit.code)); return route(); }
+  }
+  const miss = !!(META && code && !byCode.has(code));
   const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, rk = (location.hash.split('=')[0] || '#') + (f ? f.code : '');
   const rkChanged = rk !== PREV_RK;
   if (META) { if (!cmp && PREV_RK !== null && rk !== PREV_RK && CMP.length) { CMP = []; saveCmp(); } PREV_RK = rk; }
   const tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news', newsF = location.hash === '#news-full';
-  if ((f || cmp || tax || about || news || newsF) && !$('listView').hidden) lastScroll = scrollY;
+  if ((f || miss || cmp || tax || about || news || newsF) && !$('listView').hidden) lastScroll = scrollY;
   $('aboutView').hidden = !about; $('newsView').hidden = !(news || newsF);
-  $('listView').hidden = !!(f || cmp || tax || about || news || newsF); $('detailView').hidden = !f; $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
+  $('listView').hidden = !!(f || miss || cmp || tax || about || news || newsF); $('detailView').hidden = !(f || miss); $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
   (news || newsF) ? $('navNews').setAttribute('aria-current', 'page') : $('navNews').removeAttribute('aria-current');
-  !(f || cmp || tax || about || news || newsF) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
+  !(f || miss || cmp || tax || about || news || newsF) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
   tax && !dca ? $('navTax').setAttribute('aria-current', 'page') : $('navTax').removeAttribute('aria-current');
   dca ? $('navDca').setAttribute('aria-current', 'page') : $('navDca').removeAttribute('aria-current');
   renderTray();
-  LISTV = !(f || cmp || tax || about || news || newsF); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
+  LISTV = !(f || miss || cmp || tax || about || news || newsF);
+  setTitle(f ? `${f.code} · ${f.name || f.en || ''}` : miss ? `ไม่พบกองทุน ${code}` : cmp ? `เปรียบเทียบ ${CMP.join(', ')}` : dca ? 'จำลองการลงทุนย้อนหลัง' : tax ? 'วางแผนลดหย่อนภาษี' : about ? 'เกี่ยวกับข้อมูล' : newsF ? 'ข่าววันนี้ ฉบับเต็ม' : news ? 'ข่าววันนี้' : 'ค้นหากองทุน'); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
+  if (miss) { scrollTo(0, 0); renderMissing(code); return; }
   if (about) { scrollTo(0, 0); renderAbout(); return; }
   if (news) { scrollTo(0, 0); renderNews(); return; }
   if (newsF) { scrollTo(0, 0); renderNewsFull().then(() => { const i = window.__goStory; window.__goStory = null; const el = i != null && document.getElementById('nf-story-' + i); if (el) { requestAnimationFrame(() => { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('nf-hit'); setTimeout(() => el.classList.remove('nf-hit'), 2600); }); } }); return; }

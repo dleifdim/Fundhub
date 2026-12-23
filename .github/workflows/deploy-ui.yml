@@ -26,7 +26,10 @@ jobs:
           BASE="https://dleifdim.github.io/Fundhub/data"
           mkdir -p site/data/detail site/data/history
           curl -fsSL "$BASE/fund_index.js" -o site/data/fund_index.js
-          for i in $(seq -w 0 63); do
+          NB=$(grep -o '"buckets": *[0-9]*' site/data/fund_index.js | head -1 | grep -o '[0-9]*$'); NB=${NB:-64}
+          echo "buckets: $NB"
+          for n in $(seq 0 $((NB-1))); do
+            i=$(printf "%02d" $n)
             curl -fsSL "$BASE/detail/b$i.js" -o "site/data/detail/b$i.js" || rm -f "site/data/detail/b$i.js"
             curl -fsSL "$BASE/history/b$i.js" -o "site/data/history/b$i.js" || rm -f "site/data/history/b$i.js"
           done

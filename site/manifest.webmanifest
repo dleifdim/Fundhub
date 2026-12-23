@@ -1,0 +1,16 @@
+{
+  "name": "Fund Hub กองทุนรวมไทย",
+  "short_name": "Fund Hub",
+  "description": "ค้นหาและเปรียบเทียบกองทุนรวมทุกกองในไทย จากข้อมูล ก.ล.ต.",
+  "lang": "th",
+  "start_url": "./#news",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F1EA",
+  "theme_color": "#16301F",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
