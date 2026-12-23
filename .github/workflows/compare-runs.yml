@@ -1,0 +1,26 @@
+name: เทียบข้อมูลระหว่าง 2 รอบดึงข้อมูล (เช่น PC vs GitHub)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_a: { description: "run id รอบ A", required: true }
+      name_a: { description: "ชื่อรอบ A", default: "PC" }
+      run_b: { description: "run id รอบ B", required: true }
+      name_b: { description: "ชื่อรอบ B", default: "GitHub" }
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: a, run-id: "${{ inputs.run_a }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: b, run-id: "${{ inputs.run_b }}", github-token: "${{ github.token }}" }
+      - name: เทียบ
+        env: { NAME_A: "${{ inputs.name_a }}", NAME_B: "${{ inputs.name_b }}" }
+        run: python3 tools/compare_runs.py a/data b/data
