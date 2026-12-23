@@ -57,7 +57,8 @@ def last(h):
     return dt.date.fromordinal(o).isoformat(), n[2][-1], len(n[2])
 same = newer = older = valdiff = onlyhA = onlyhB = 0; firstd = collections.Counter(); exs = []
 for c in common:
-    a, b = ha.get(c), hb.get(c)
+    a, b = (ha.get(c) or {}), (hb.get(c) or {})
+    a, b = (a if a.get("n") else None), (b if b.get("n") else None)
     if a and not b: onlyhA += 1; continue
     if b and not a: onlyhB += 1; continue
     if not a: continue
