@@ -5,9 +5,6 @@ name: อัปเดตข้อมูลบนเครื่อง GitHub (�
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [".github/workflows/update-cloud.yml"]
 
 permissions:
   contents: read
