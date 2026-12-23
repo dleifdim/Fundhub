@@ -585,6 +585,9 @@ def norm_cls(x):
     return re.sub(r"\s+", "", str(x or "")).upper()
 
 
+BACKFILL_SEC = 40 * 60   # เวลาสูงสุดต่อรอบสำหรับดึง NAV เก่าก่อนข้อมูลเดิม ที่เหลือทำต่อรอบถัดไป
+
+
 def fetch_nav(api, cache, targets, years):
     """NAV รายวันของชนิดหน่วยที่เปิดขายทั่วไป เก็บใน cache/nav/ และดึงเพิ่มเฉพาะวันที่ยังไม่มีในรอบถัดไป"""
     root = os.path.join(cache.root, "nav")
@@ -603,6 +606,13 @@ def fetch_nav(api, cache, targets, years):
             aums = json.load(fh)
     except Exception:
         aums = {}
+    full_file = os.path.join(root, f"_backfill_{int(years)}y.json")
+    try:
+        with open(full_file, encoding="utf-8") as fh:
+            full_set = set(json.load(fh))
+    except Exception:
+        full_set = set()
+    nback, t_start = [0], time.time()
     log(f"• ดึง NAV ย้อนหลัง {years} ปี ของ {len(jobs):,} ชนิดหน่วย (ครั้งแรกนาน ครั้งต่อไปดึงเฉพาะวันใหม่)")
     # ครั้งเดียว: ลบไฟล์ NAV ที่อาจรวมหลายชนิดหน่วยปนกัน (กองชนิดเดียว "main" หรือกองที่ต้องขอทั้งโครงการ) แล้วดึงใหม่
     marker = os.path.join(root, "_v3_clean.done")
@@ -654,17 +664,21 @@ def fetch_nav(api, cache, targets, years):
             with open(f, encoding="utf-8") as fh:
                 old = json.load(fh)
         since = (date.fromisoformat(old[-1][0]) + timedelta(days=1)).isoformat() if old else start_all
-        if old and since > today.isoformat():
+        # ย้อนหลังเพิ่ม: ไฟล์เดิมเริ่มหลังวันเริ่มที่ต้องการ (เช่นเคยเก็บแค่ 5 ปี) ดึงช่วงที่ขาดก่อนหน้า ทีละส่วนตามเวลาที่กำหนดต่อรอบ
+        back = bool(old) and fid not in full_set and old[0][0] > (date.fromisoformat(start_all) + timedelta(days=20)).isoformat() \
+            and time.time() - t_start < BACKFILL_SEC
+        if old and since > today.isoformat() and not back:
             return 0
         rows = {}
         ncode, ncls = norm_cls(code), norm_cls(cls)
 
-        def pull(since, use_cls):
+        def pull(since, use_cls, until=None):
             """ดึงตั้งแต่ since แยกแถวตามชนิดหน่วยเสมอ แล้วเลือกเฉพาะชนิดหน่วยนี้ (ไม่รวมหลายชนิดหน่วยเป็นเส้นเดียว)"""
             per = defaultdict(dict)
             aum = {}
-            for _ in range(20):
-                params = {"proj_id": pid, "start_nav_date": since, "end_nav_date": today.isoformat()}
+            end = until or today.isoformat()
+            for _ in range(80):
+                params = {"proj_id": pid, "start_nav_date": since, "end_nav_date": end}
                 if use_cls:
                     params["fund_class_name"] = use_cls
                 got = 0
@@ -684,7 +698,7 @@ def fetch_nav(api, cache, targets, years):
                     break
                 last = max(max(x) for x in per.values() if x)
                 nxt = (date.fromisoformat(last) + timedelta(days=1)).isoformat()
-                if nxt <= since or nxt > today.isoformat():
+                if nxt <= since or nxt > end:
                     break
                 since = nxt
             per = {k: v for k, v in per.items() if v}
@@ -719,11 +733,23 @@ def fetch_nav(api, cache, targets, years):
 
         seen_cls = set()
         generic = is_generic(cls)
-        # 1) ตามชื่อชนิดหน่วย (กองชนิดเดียวที่ชื่อ "main" ไม่ต้องส่ง)
-        ok = pull(since, None if generic else cls)
-        # 2) ไม่ได้ข้อมูล: ขอทั้งโครงการแล้วเลือกแถวของชนิดหน่วยนี้เอง
-        if not ok and not generic:
-            ok = pull(since, None)
+        ok = False
+        if since <= today.isoformat():
+            # 1) ตามชื่อชนิดหน่วย (กองชนิดเดียวที่ชื่อ "main" ไม่ต้องส่ง)
+            ok = pull(since, None if generic else cls)
+            # 2) ไม่ได้ข้อมูล: ขอทั้งโครงการแล้วเลือกแถวของชนิดหน่วยนี้เอง
+            if not ok and not generic:
+                ok = pull(since, None)
+        if back:
+            until = (date.fromisoformat(old[0][0]) - timedelta(days=1)).isoformat()
+            try:
+                if not pull(start_all, None if generic else cls, until) and not generic:
+                    pull(start_all, None, until)
+                with lock:
+                    full_set.add(fid)   # ดึงย้อนหลังแล้ว (ได้หรือไม่ได้ก็ไม่ต้องลองซ้ำ)
+                    nback[0] += 1
+            except Exception as e:
+                log(f"    ดึง NAV ย้อนหลังเพิ่มของ {code} ไม่สำเร็จ ({e}) จะลองใหม่รอบหน้า")
         if not ok and not old:
             with lock:
                 if len(fails) < 25:
@@ -749,6 +775,10 @@ def fetch_nav(api, cache, targets, years):
                 log(f"    NAV: {done:,}/{len(jobs):,} · เหลืออีกราว {eta / 60:.0f} นาที")
     with open(aum_file, "w", encoding="utf-8") as fh:
         json.dump(aums, fh)
+    with open(full_file, "w", encoding="utf-8") as fh:
+        json.dump(sorted(full_set), fh)
+    left = sum(1 for _c, _p, _cl in jobs if (safe(_p) + "__" + safe(_cl or "main") + ".json") not in full_set)
+    log(f"  NAV ย้อนหลังเพิ่ม (ก่อนข้อมูลเดิม): รอบนี้ {nback[0]:,} ชนิดหน่วย · ดึงครบแล้ว {len(full_set):,} · ยังเหลือราว {left:,} (ทำต่อรอบหน้า)")
     if nav_keys:
         log("  ช่องข้อมูลใน NAV รายวัน:", ", ".join(nav_keys[0]))
     log(f"  ✓ มูลค่าทรัพย์สินสุทธิ (AUM) {len(aums):,} ชนิดหน่วย")
@@ -1100,7 +1130,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(HERE, "data"))
     ap.add_argument("--cache", default=os.path.join(HERE, "cache"))
     ap.add_argument("--refresh", action="store_true", help="ไม่ใช้ข้อมูลที่ดึงไว้แล้ว ดึงใหม่ทั้งหมด")
-    ap.add_argument("--nav-years", type=float, default=5, help="ดึง NAV ย้อนหลังกี่ปี (0 = ไม่ดึง)")
+    ap.add_argument("--nav-years", type=float, default=30, help="ดึง NAV ย้อนหลังกี่ปี (0 = ไม่ดึง)")
     ap.add_argument("--nav-check", action="store_true", help="ทดสอบว่า ก.ล.ต. ส่ง NAV ล่าสุดถึงวันไหน")
     ap.add_argument("--check", action="store_true", help="ทดสอบเรียก API 1 ครั้งแล้วแสดงผลละเอียด")
     ap.add_argument("--build-only", action="store_true", help="สร้างไฟล์จาก cache เท่านั้น ไม่เรียก API")
