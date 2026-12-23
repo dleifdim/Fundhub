@@ -585,7 +585,7 @@ def norm_cls(x):
     return re.sub(r"\s+", "", str(x or "")).upper()
 
 
-BACKFILL_SEC = 40 * 60   # เวลาสูงสุดต่อรอบสำหรับดึง NAV เก่าก่อนข้อมูลเดิม ที่เหลือทำต่อรอบถัดไป
+BACKFILL_SEC = int(float(os.environ.get("BACKFILL_MIN", "40")) * 60)   # เวลาสูงสุดต่อรอบสำหรับดึง NAV เก่าก่อนข้อมูลเดิม ที่เหลือทำต่อรอบถัดไป
 
 
 def fetch_nav(api, cache, targets, years):
