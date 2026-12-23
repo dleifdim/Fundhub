@@ -966,6 +966,18 @@ function fillMaster(f) {
 /* ---------- ค้นหากองจากหลักทรัพย์ที่ถือ (จากพอร์ตของกองทุนหลัก) ---------- */
 const HSUF = new Set(['INC', 'INCORPORATED', 'CORP', 'CORPORATION', 'CO', 'COMPANY', 'LTD', 'LIMITED', 'PLC', 'SA', 'AG', 'NV', 'SE', 'ASA', 'AB', 'OYJ', 'SPA', 'KK', 'BHD', 'TBK', 'PCL', 'CLASS', 'CL', 'A', 'B', 'C', 'H', 'ADR', 'ORD', 'SHS', 'REG', 'THE', 'GROUP', 'HOLDING', 'HOLDINGS', 'MFG', 'MANUFACTURING', 'W', 'N', 'PREF', 'COM', 'NEW']);
 const HALIAS = { TSMC: 'TAIWAN SEMICONDUCTOR', 'TAIWAN SEMICONDUCTOR': 'TAIWAN SEMICONDUCTOR', GOOGLE: 'ALPHABET', 'META PLATFORMS': 'META PLATFORMS', FACEBOOK: 'META PLATFORMS', 'AMAZON COM': 'AMAZON', 'AMAZONCOM': 'AMAZON', 'ADVANCED MICRO DEVICES': 'AMD', AMD: 'AMD', 'SAMSUNG ELECTRONICS': 'SAMSUNG ELECTRONICS', 'SK HYNIX': 'SK HYNIX', 'BROADCOM': 'BROADCOM', 'ELI LILLY': 'ELI LILLY', 'LILLY ELI': 'ELI LILLY', 'BERKSHIRE HATHAWAY': 'BERKSHIRE HATHAWAY', 'JPMORGAN CHASE': 'JPMORGAN CHASE', 'JP MORGAN CHASE': 'JPMORGAN CHASE', 'TENCENT': 'TENCENT', 'ALIBABA': 'ALIBABA', 'NOVO NORDISK': 'NOVO NORDISK', 'ASML': 'ASML', 'MICRON TECHNOLOGY': 'MICRON TECHNOLOGY', 'NVIDIA': 'NVIDIA', 'MICROSOFT': 'MICROSOFT', 'APPLE': 'APPLE', 'TESLA': 'TESLA', 'NETFLIX': 'NETFLIX', 'VISA': 'VISA', 'MASTERCARD': 'MASTERCARD', 'ORACLE': 'ORACLE', 'PALANTIR TECHNOLOGIES': 'PALANTIR' };
+// ลิงก์รหัสกองในข้อความข่าว เช่น "K-CASH-A (54, 182 ล้าน), SCBS&P500" ไม่แยกจุลภาคที่อยู่ในวงเล็บ และลิงก์รหัสที่มีหมายเหตุในวงเล็บต่อท้าย
+function fundCodes(t) {
+  const lk = (c) => `<a class="fl" href="#f=${encodeURIComponent(c)}">${esc(c)}</a>`;
+  const find = (c) => byCode.has(c) ? c : byCode.has(c.toUpperCase()) ? c.toUpperCase() : null;
+  return String(t || '').split(/,\s*(?![^()]*\))/).map((part) => {
+    const c = part.trim(), k = find(c);
+    if (k) return lk(k);
+    const m = c.match(/^(.+?)\s*(\([^()]*\))\s*$/);
+    if (m) { const k2 = find(m[1].trim()); if (k2) return `${lk(k2)} ${esc(m[2])}`; }
+    return esc(c);
+  }).join(', ');
+}
 function hkey(name) {
   let s = String(name || '').toUpperCase().replace(/\(.*?\)/g, ' ').replace(/[^A-Z0-9& ]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (!s || /^(CASH|OTHERS?|เงิน)/.test(s) || /\d{4}|\bBOND|\bNOTE|\bTREASURY|\bBILL|\bFUT|\bFUTURE|\bSWAP|%/.test(s)) return '';
@@ -1644,7 +1656,7 @@ async function renderNews() {
   const n = NEWS, d = new Date(n.date + 'T00:00:00');
   const dt = d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const cls = (x) => x[2].startsWith('+') && x[3] !== 0 ? 'up' : x[2].startsWith('−') && x[3] === -1 ? 'down' : '';
-  const codes = (t) => t.split(/,\s*/).map((c) => byCode.has(c) ? `<a class="fl" href="#f=${encodeURIComponent(c)}">${esc(c)}</a>` : esc(c)).join(', ');
+  const codes = (t) => fundCodes(t);
   const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
   v.innerHTML = `
     <div class="nw-hero"><div class="hc" id="heroCar" aria-roledescription="carousel" aria-label="ข่าวสำคัญวันนี้"><p class="nw-meta">ข่าววันนี้ · ${esc(dt)} · จัดทำ ${esc(n.made)} น. · ${esc(n.asof)}</p>
@@ -1687,7 +1699,7 @@ async function renderNewsFull() {
   const n = NEWSF, dt = new Date(n.date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
   const sg = (t) => t.startsWith('+') ? 'up' : t.startsWith('−') ? 'down' : '';
-  const codes = (t) => t.split(/,\s*/).map((c) => byCode.has(c) ? `<a class="fl" href="#f=${encodeURIComponent(c)}">${esc(c)}</a>` : esc(c)).join(', ');
+  const codes = (t) => fundCodes(t);
   const easy = (t) => `<div class="nw-easy"><b>สรุปง่าย ๆ</b> ${esc(t)}</div>`;
   const sec = (id, title, body) => `<section class="card panel nf-sec" id="nf-${id}"><h2>${title}</h2>${body}</section>`;
   const tags = { g: 'g', r: 'r', y: 'y' };
