@@ -82,8 +82,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.check.outputs.ok == 'true'
         with:
-          name: site
-          path: site
+          name: data
+          path: site/data
           retention-days: 3
 
   publish:
@@ -91,10 +91,14 @@ jobs:
     if: needs.fetch.outputs.ok == 'true'
     runs-on: ubuntu-latest
     steps:
+      # ใช้หน้าเว็บจาก main ล่าสุด (รอบดึงข้อมูลอาจนานหลายชั่วโมง ระหว่างนั้นหน้าเว็บอาจถูกแก้ไปแล้ว) แล้วใส่ข้อมูลชุดใหม่
+      - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/download-artifact@v4
         with:
-          name: site
-          path: site
+          name: data
+          path: site/data
       - name: ใส่หมายเลขเวอร์ชัน
         run: |
           V="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
