@@ -1,0 +1,25 @@
+name: เทียบ NAV จากเครื่อง GitHub กับข้อมูลบนเว็บ (ทดสอบก่อนย้ายงานดึงข้อมูล)
+
+on:
+  schedule:
+    # ทุกวันหลังรอบดึงข้อมูลของ PC: 10:23 และ 20:23 เวลาไทย (03:23 / 13:23 UTC)
+    - cron: "23 3 * * *"
+    - cron: "23 13 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/compare_nav.py", ".github/workflows/nav-compare.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: เทียบ NAV ล่าสุด 40 กอง
+        env:
+          SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
+        run: python3 tools/compare_nav.py
