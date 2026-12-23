@@ -1,0 +1,119 @@
+name: อัปเดตข้อมูลบนเครื่อง GitHub (ทดลอง ไม่ต้องเปิดคอม)
+
+# ดึงข้อมูลจาก ก.ล.ต. บนเครื่องของ GitHub แทน PC · เก็บข้อมูลเก่า (NAV) ไว้ใน actions cache ให้รอบถัดไปดึงเฉพาะวันใหม่
+# เผยแพร่ขึ้นเว็บเฉพาะเมื่อข้อมูลครบพอ (จำนวนกองและจำนวนกองที่มี NAV ไม่น้อยกว่าบนเว็บตอนนี้มาก) ไม่อย่างนั้นไม่แตะเว็บ
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/update-cloud.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: fetch-cloud
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: เรียกข้อมูลเก่าที่เคยดึงไว้ (cache)
+        id: restore
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/fundhub-cache
+          key: fundhub-cache-${{ github.run_id }}
+          restore-keys: fundhub-cache-
+
+      - name: ดึงข้อมูลจาก ก.ล.ต.
+        env:
+          SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          if [ -z "$SEC_API_KEY" ]; then echo "::error::ไม่มี secret SEC_API_KEY"; exit 1; fi
+          YEARS=""
+          # ครั้งแรกยังไม่มี NAV เก่า: ดึง 5 ปีก่อน (ข้อมูลเก่ากว่านั้นจะเติมให้ทีละส่วนในรอบถัดไป)
+          if [ ! -d ~/fundhub-cache/nav ] || [ "$(ls ~/fundhub-cache/nav | wc -l)" -lt 1000 ]; then YEARS="--nav-years 5"; fi
+          echo "ตัวเลือก: ${YEARS:-ค่าเริ่มต้น}"
+          python3 -u fetch_all_funds.py --out site/data --cache ~/fundhub-cache $YEARS
+
+      - name: เก็บข้อมูลไว้ใช้รอบหน้า (cache)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/fundhub-cache
+          key: fundhub-cache-${{ github.run_id }}
+
+      - name: ตรวจว่าข้อมูลครบพอจะขึ้นเว็บ
+        id: check
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          def load(t): return json.loads(t[t.index("{"):t.rindex("}") + 1])
+          new = load(open("site/data/fund_index.js", encoding="utf-8").read())
+          try:
+              live = load(urllib.request.urlopen("https://dleifdim.github.io/Fundhub/data/fund_index.js", timeout=60).read().decode())
+          except Exception as e:
+              live = None; print("อ่านข้อมูลบนเว็บไม่ได้", e)
+          def stats(d):
+              c = d["meta"]["cols"].index("nav")
+              return len(d["rows"]), sum(1 for r in d["rows"] if r[c])
+          n, nv = stats(new)
+          print("ข้อมูลใหม่: กอง", n, "· มี NAV", nv)
+          ok = n >= 4000 and nv >= 3000
+          if live:
+              ln, lnv = stats(live)
+              print("บนเว็บตอนนี้: กอง", ln, "· มี NAV", lnv)
+              ok = ok and n >= ln * 0.97 and nv >= lnv * 0.95
+          print("ขึ้นเว็บได้" if ok else "ข้อมูลไม่ครบพอ ไม่ขึ้นเว็บ")
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"ok={'true' if ok else 'false'}\n")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ok == 'true'
+        with:
+          name: site
+          path: site
+          retention-days: 3
+
+  publish:
+    needs: fetch
+    if: needs.fetch.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - name: ใส่หมายเลขเวอร์ชัน
+        run: |
+          V="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          sed -i "s/__BUILD__/$V/" site/index.html
+          echo "$V" > site/version.txt
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
