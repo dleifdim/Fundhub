@@ -514,6 +514,29 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .ss-leg{display:flex;gap:16px;font-size:12.5px;color:#4A5B4F;flex-wrap:wrap}.ss-leg span{display:inline-flex;align-items:center;gap:6px}.ss-leg i{display:inline-block;width:16px;height:3px}
 .ss-yrs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.ss-yrs div{background:#F4F7F5;border-radius:6px;padding:5px 8px;display:flex;justify-content:space-between;font-size:13px}.ss-yrs .up b{color:#1B7A3E}.ss-yrs .down b{color:#C62828}.ss-fn{font-size:11px;color:#5C6B61}
 .ss-t{width:100%;border-collapse:collapse;font-size:13.5px}.ss-t th{text-align:left;color:#5C6B61;font-weight:600;border-bottom:2px solid #B09B5E;padding:4px 6px}.ss-t td{border-bottom:1px solid #E3E8E4;padding:5px 6px}.ss-t td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.ss-t .up{color:#1B7A3E}.ss-t .down{color:#C62828}
+/* หน้าข่าว: ไม่ให้แถบสารบัญหรือเนื้อหากว้างดันหน้าเกินจอมือถือ (ข้อความโดนตัดขวา) */
+main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100%}
+/* ปฏิทินเศรษฐกิจ (จาก Morning brief) */
+.cal-w{overflow-x:auto;max-width:100%;width:0;min-width:100%}.nf-sec{min-width:0}
+.cal{width:100%;border-collapse:collapse;font-size:15px}
+.cal th{font-size:13px;font-weight:600;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.cal td{padding:9px 10px;border-bottom:1px solid var(--soft);vertical-align:middle}
+.cal .cal-r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cal .cal-day td{text-align:center;font-weight:700;background:var(--soft);color:var(--ink)}
+.cal .cal-t{white-space:nowrap;color:var(--mute)}
+.cal-cc{display:inline-block;min-width:30px;padding:1px 6px;border-radius:4px;font-size:12px;font-weight:700;text-align:center;background:var(--soft);color:var(--acc)}
+.cal .cal-imp{letter-spacing:2px;color:var(--line);white-space:nowrap}.cal .cal-imp b{color:var(--gold2,#A8842F);font-weight:400}
+.cal .cal-act{font-weight:700}.cal .cal-act.up{color:var(--up)}.cal .cal-act.down{color:var(--down)}
+.cal tr.cal-hi .cal-ev{font-weight:600}
+.cal .cal-now td{padding:0;border-bottom:2px solid var(--gold2,#A8842F);height:0}
+.cal .cal-now span{position:relative;top:10px;display:inline-block;background:var(--card,#FFFDF7);color:light-dark(#7A5E1E,#E7D08F);border:1px solid var(--gold2,#A8842F);border-radius:4px;font-size:12px;padding:0 6px;margin-left:6px}
+.cal-kh{margin:22px 0 10px;font-size:17px}
+.cal-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.cal-keys div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;display:grid;gap:4px}
+.cal-keys .up{color:var(--up)}.cal-keys .down{color:var(--down)}
+.cal-mn{display:none}
+@media (max-width:600px){.cal{font-size:14px}.cal .cal-ci,.cal .cal-ii,.cal .cal-r{display:none}.cal td,.cal th{padding:8px 6px}.cal .cal-t{width:48px;font-size:13px}
+.cal-mn{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;font-size:12.5px;color:var(--mute)}.cal-mn b{color:var(--ink);font-weight:600}.cal-mn .up b{color:var(--up)}.cal-mn .down b{color:var(--down)}}
 /* มือถือ: เลื่อนลงแล้วย่อส่วนหัว เหลือเมนูกับช่องค้นหา (ซ่อนโลโก้ บรรทัดสถานะ และแถบตลาด) · เมนูเลื่อนได้มีขอบจางบอกว่ายังมีต่อ */
 @media (max-width:600px){body.hc header .logo,body.hc #status,body.hc header .tk{display:none!important}body.hc header .wrap{padding-block:6px;gap:6px}
 .nav.more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
@@ -1671,6 +1694,36 @@ function newsJson(name) {
     return pick;
   }));
 }
+// ปฏิทินเศรษฐกิจแบบละเอียด (Actual / Forecast / Previous) จาก Morning brief
+// ใช้ n.cal ใน full.json ถ้ามี ไม่อย่างนั้นอ่านจากหน้า full ของ Morning brief (วันเดียวกัน) · ไม่มีทั้งคู่ใช้ตารางแบบเดิม (n.next)
+async function loadCal(n) {
+  if (n.cal) return { cal: n.cal, keys: n.calKeys || [] };
+  if (!/github\.io$/.test(location.hostname)) return null;
+  try {
+    const t = await fetch('/morning-brief/full/?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''));
+    const m = t.match(/const cal=(\[[\s\S]*?\]);\s*\n/); if (!m) return null;
+    const cal = JSON.parse(m[1]);
+    const k = t.match(/set\('keys',(\[[\s\S]*?\]\])\.map/);
+    const iso = (cal.flatMap((d) => d[1]).map((r) => r[1]).filter(Boolean));
+    if (!iso.some((x) => x.slice(0, 10) === n.date)) return null;   // คนละวันกับข่าว ไม่ใช้
+    return { cal, keys: k ? JSON.parse(k[1]) : [] };
+  } catch { return null; }
+}
+function calHtml(c) {
+  const now = Date.now(); let placed = false, h = '';
+  const fmt = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false });
+  for (const [day, rows] of c.cal) {
+    h += `<tr class="cal-day"><td colspan="7">${esc(day)}</td></tr>`;
+    for (const r of rows) {
+      if (!placed && Date.parse(r[1]) > now) { placed = true; h += `<tr class="cal-now"><td colspan="7"><span>ตอนนี้ ${fmt.format(now)} น.</span></td></tr>`; }
+      const imp = Math.max(0, Math.min(3, +r[4] || 0));
+      h += `<tr${imp === 3 ? ' class="cal-hi"' : ''}><td class="cal-t">${esc(r[0])}</td><td class="cal-ci"><span class="cal-cc">${esc(r[2])}</span></td><td class="cal-ev">${esc(r[3])}${(() => { const p = [[r[5], 'จริง', r[8] > 0 ? 'up' : r[8] < 0 ? 'down' : ''], [r[6], 'คาด', ''], [r[7], 'ก่อน', '']].filter((x) => x[0]); return p.length ? `<span class="cal-mn">${p.map((x) => `<span class="${x[2]}">${x[1]} <b>${esc(x[0])}</b></span>`).join('')}</span>` : ''; })()}</td><td class="cal-imp cal-ii" aria-label="ความสำคัญ ${imp} จาก 3"><b>${'●'.repeat(imp)}</b>${'●'.repeat(3 - imp)}</td><td class="cal-r cal-act ${r[8] > 0 ? 'up' : r[8] < 0 ? 'down' : ''}">${esc(r[5] || '')}</td><td class="cal-r">${esc(r[6] || '')}</td><td class="cal-r">${esc(r[7] || '')}</td></tr>`;
+    }
+  }
+  const keys = (c.keys || []).length ? `<h3 class="cal-kh">ตัวที่ต้องจับตา</h3><div class="cal-keys">${c.keys.map((k) => `<div><b>${esc(k[0])}</b><span class="up">ดี: ${esc(k[1])}</span><span class="down">แย่: ${esc(k[2])}</span></div>`).join('')}</div>` : '';
+  return `<p class="note" style="margin:0 0 8px">เวลาประเทศไทย · ความสำคัญ <b style="color:var(--gold2,#A8842F)">●●●</b> = สูง · ตัวเลขจริงสีเขียว = ดีกว่าคาด สีแดง = แย่กว่าคาด</p>
+    <div class="cal-w"><table class="cal"><thead><tr><th>เวลา</th><th class="cal-ci">ประเทศ</th><th>ตัวเลข / เหตุการณ์</th><th class="cal-ii">สำคัญ</th><th class="cal-r">Actual</th><th class="cal-r">Forecast</th><th class="cal-r">Previous</th></tr></thead><tbody>${h}</tbody></table></div>${keys}`;
+}
 let NEWS = null;
 async function renderNews() {
   const v = $('newsView');
@@ -1721,6 +1774,7 @@ async function renderNewsFull() {
     try { NEWSF = await newsJson('full.json'); }
     catch { v.innerHTML = `<section class="card panel"><h2>รายงานฉบับเต็ม</h2><p class="note">โหลดรายงานไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>`; return; } }
   const n = NEWSF, dt = new Date(n.date + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  if (n._cal === undefined) n._cal = await loadCal(n);
   const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
   const sg = (t) => t.startsWith('+') ? 'up' : t.startsWith('−') ? 'down' : '';
   const codes = (t) => fundCodes(t);
@@ -1737,7 +1791,7 @@ async function renderNewsFull() {
       <dl class="nf-kv"><dt>เกิดอะไรขึ้น</dt><dd>${esc(x.what)}</dd><dt>ทำไม</dt><dd>${esc(x.why)}</dd><dt class="up">กองที่อาจได้ประโยชน์</dt><dd>${esc(x.up)}</dd><dt class="down">กองที่ควรระวัง</dt><dd>${esc(x.down)}</dd><dt>ติดตาม</dt><dd>${esc(x.watch)}</dd></dl></article>`).join('')}</div>${easy(n.newsEasy)}`)}
     ${sec('flow', 'เงินไหลเข้าออกกองทุน', `<div class="txw"><table class="dt nf-t"><thead><tr><th>กลุ่ม</th><th>ทิศทาง</th><th>จำนวน</th></tr></thead><tbody>${n.flows.map((r) => `<tr><th scope="row" style="font-weight:600">${esc(r[0])}</th><td><span class="nw-tag ${tags[r[1]]}">${esc(r[2])}</span></td><td>${esc(r[3])}</td></tr>`).join('')}</tbody></table></div><p class="note">${esc(n.flowsNote)}</p>${easy(n.flowsEasy)}`)}
     ${sec('ideas', 'ไอเดียกองทุนจากข่าววันนี้', `<p class="lead" style="margin:0">${esc(n.ideasLead)}</p><div class="txw"><table class="dt nf-t nw-ft"><thead><tr><th>ประเภท</th><th>มุมมอง</th><th>ตัวอย่างกองทุน</th><th>เหตุผลจากข่าว</th><th>มุมมองจะเปลี่ยนเมื่อ</th></tr></thead><tbody>${n.funds.map((r) => `<tr><th scope="row" style="font-weight:600">${esc(r[0])}</th><td><span class="nw-tag ${tags[r[1]]}">${esc(r[2])}</span></td><td>${codes(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join('')}</tbody></table></div><p class="note">${esc(n.fundsNote)} · เป็นไอเดียสำหรับวิเคราะห์ต่อ ไม่ใช่คำแนะนำเฉพาะบุคคล</p>${easy(n.ideasEasy)}`)}
-    ${sec('cal', 'ปฏิทินที่ต้องจับตา', `<div class="txw"><table class="dt nf-t nw-ft"><thead><tr><th>วันที่ (เวลาไทย)</th><th>เหตุการณ์</th><th>ผลต่อกองทุน ถ้าออกดี / ถ้าออกแย่</th></tr></thead><tbody>${n.next.map((r) => `<tr><th scope="row" style="font-weight:600;white-space:nowrap">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>${easy(n.calEasy)}`)}
+    ${sec('cal', 'ปฏิทินที่ต้องจับตา', n._cal ? `${calHtml(n._cal)}${easy(n.calEasy)}` : `<div class="txw"><table class="dt nf-t nw-ft"><thead><tr><th>วันที่ (เวลาไทย)</th><th>เหตุการณ์</th><th>ผลต่อกองทุน ถ้าออกดี / ถ้าออกแย่</th></tr></thead><tbody>${n.next.map((r) => `<tr><th scope="row" style="font-weight:600;white-space:nowrap">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>${easy(n.calEasy)}`)}
     ${sec('talk', 'ประเด็นคุยกับลูกค้า', `<div class="nf-cards">${n.talk.map(([h, t]) => `<div><b>${esc(h)}</b><p>${esc(t)}</p></div>`).join('')}</div><h3 class="nf-h3">บทสรุปของนักวิเคราะห์</h3><div class="nf-cards">${n.bottom.map(([h, t]) => `<div><b>${esc(h)}</b><p>${esc(t)}</p></div>`).join('')}</div><h3 class="nf-h3">ศัพท์น่ารู้</h3><div class="nf-cards">${n.gloss.map(([h, t]) => `<div><b>${esc(h)}</b><p>${esc(t)}</p></div>`).join('')}</div>`)}
     ${sec('src', 'แหล่งข้อมูลและข้อจำกัด', `<ul class="nf-src">${n.sources.map(([t, u]) => `<li><a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul><p class="note"><b>ยืนยันไม่ได้วันนี้:</b> ${esc(n.unverified)}</p><p class="note">รายงานนี้จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`)}
     <div class="nw-cta"><a class="btn dbtn dbtn-exp" href="#news">กลับไปข่าวฉบับย่อ</a></div>`;
