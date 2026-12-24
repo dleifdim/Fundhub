@@ -713,6 +713,60 @@ def daol(funds, keep):
     return res, [DAOL_PAGE]
 
 
+# ------------------------------------------------------------------ BBLAM (บัวหลวง): ตารางวันหยุด PDF (แถว = กอง, คอลัมน์ = วัน, ช่องที่หยุดมีเลขวันที่)
+BBL_PAGE = "https://www.bblam.co.th/investor-services/investor-resources/14424"
+EN_MON = {m: i + 1 for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])}
+
+
+def bblam(funds, keep):
+    import http.cookiejar
+    import io
+    import pdfplumber
+    cj = http.cookiejar.CookieJar()
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    html = op.open(urllib.request.Request(BBL_PAGE, headers={"User-Agent": UA}), timeout=60).read().decode("utf-8", "ignore")
+    urls = re.findall(r'(https?://[^"\'\s]+?\.pdf)', html)
+    if not urls:
+        log("    BBLAM: ไม่พบลิงก์ PDF ในหน้า (หน้าอาจต้องกดยอมรับคำเตือนก่อน)", len(html))
+        return {}, [BBL_PAGE]
+    data = get(urls[0])
+    res, n_row, cache = {}, 0, {}
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        year = None
+        for pg in pdf.pages:
+            words = pg.extract_words()
+            txt = pg.extract_text() or ""
+            ym = re.search(r"(25\d\d)", txt)
+            if ym:
+                year = int(ym.group(1)) - 543
+            mon = next((EN_MON[w["text"]] for w in words if w["text"] in EN_MON), None)
+            if not (year and mon):
+                continue
+            rows = {}
+            for w in words:
+                rows.setdefault(round(w["top"] / 3), []).append(w)
+            for ws in rows.values():
+                codes = [w["text"] for w in ws if re.match(r"^(B|BCARE|BMAPS|BGOLD|BCAP)[A-Z0-9\-&]*$", w["text"]) and len(w["text"]) > 2]
+                nums = [int(w["text"]) for w in ws if re.fullmatch(r"\d{1,2}", w["text"]) and 1 <= int(w["text"]) <= 31]
+                if not codes or not nums or len(nums) > 20:
+                    continue
+                for c in codes:
+                    if c not in cache:
+                        cache[c] = funds.projs_for(c)
+                    for d in nums:
+                        try:
+                            iso = date(year, mon, d).isoformat()
+                        except ValueError:
+                            continue
+                        if not keep(iso):
+                            continue
+                        for p in cache[c]:
+                            res.setdefault(p, {})[iso] = "วันหยุดทำการซื้อขาย (ตามตารางของ บลจ.)"
+                        n_row += 1
+    log(f"    BBLAM: {n_row} แถว, {len(res)} โครงการ")
+    return res, [BBL_PAGE]
+
+
 ADAPTERS = [
     ("Principal", principal),
     ("KAsset", kasset),
@@ -726,6 +780,7 @@ ADAPTERS = [
     ("ONEAM", oneam),
     ("TISCO", tisco),
     ("DAOL", daol),
+    ("BBLAM", bblam),
 ]
 
 
