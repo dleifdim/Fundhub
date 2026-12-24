@@ -22,6 +22,14 @@ TH_MONTH = {"มกราคม": 1, "กุมภาพันธ์": 2, "ม�
 MONTH_RE = "|".join(sorted((re.escape(k) for k in TH_MONTH), key=len, reverse=True))
 
 
+_DEADLINE = [0.0]
+
+
+def over():
+    """หมดเวลาที่ให้ บลจ. นี้แล้ว (กันงานค้างนานเมื่อเว็บใดช้า)"""
+    return _DEADLINE[0] and time.time() > _DEADLINE[0]
+
+
 def log(*a):
     print(*a, flush=True)
 
@@ -219,6 +227,9 @@ def scbam(funds, keep):
     res, n_ok, n_row = {}, 0, 0
     seen = set()
     for r in rows:
+        if over():
+            log("    หมดเวลา หยุดที่รายการนี้")
+            break
         if r["proj"] in seen:
             continue
         try:
@@ -300,7 +311,6 @@ def parse_ks_pdf(data, legend=None):
     legend = dict(KS_CODE, **(legend or {}))
     out = {}
     with pdfplumber.open(io.BytesIO(data)) as pdf:
-        texts = pdf_text(data, "pdfium").split("ประกาศ")
         for pg in pdf.pages:
             words = pg.extract_words(keep_blank_chars=False, use_text_flow=False)
             ptxt = pg.extract_text() or ""
@@ -384,6 +394,9 @@ def krungsri(funds, keep):
         codes = sorted(set(r["code"] for r in rows))
     res, n_ok, n_row = {}, 0, 0
     for c in codes:
+        if over():
+            log("    หมดเวลา หยุดที่รายการนี้")
+            break
         try:
             data = get(KS_PDF.format(urllib.parse.quote(c)), tries=1, timeout=40)
         except Exception:
@@ -411,12 +424,158 @@ def krungsri(funds, keep):
     return res, [KS_PAGE]
 
 
+# ------------------------------------------------------------------ UOBAM (ยูโอบี): ปฏิทินซื้อขายกองทุน FIF บนเว็บ บลจ. (ขอทีละกอง)
+UOB_PAGE = "https://www.uobam.co.th/th/service/fif-calendar"
+UOB_API = "https://www.uobam.co.th/th/fif_calendar_cmd/get_calendar?fundId={}"
+UOB_TYPE = {"DT": "หยุดรับคำสั่งซื้อ ขายคืน และสับเปลี่ยน", "BT": "หยุดรับคำสั่งซื้อ", "ST": "หยุดรับคำสั่งขายคืน",
+            "SB": "หยุดรับคำสั่งซื้อ", "SR": "หยุดรับคำสั่งขายคืน"}
+
+
+def uobam(funds, keep):
+    import time
+    html = get(UOB_PAGE).decode("utf-8", "ignore")
+    lst = re.findall(r'data-value="(\d+)"\s+data-fund-code="([^"]+)"', html)
+    res, n_row = {}, 0
+    for fid, code in lst:
+        if over():
+            log("    หมดเวลา หยุดที่รายการนี้")
+            break
+
+        projs = funds.projs_for(code)
+        if not projs:
+            continue
+        try:
+            data = json.loads(get(UOB_API.format(fid), tries=2, timeout=40).decode("utf-8-sig"))
+        except Exception:
+            continue
+        time.sleep(0.2)
+        for h in data:
+            iso = _ms_date(h.get("HolidayDate"))
+            if not iso:
+                try:
+                    iso = date(int(h["Year"]), int(h["Month"]), int(h["Day"])).isoformat()
+                except Exception:
+                    continue
+            if not keep(iso):
+                continue
+            lab = UOB_TYPE.get((h.get("TradeType") or "").upper(), "วันหยุดทำการ")
+            for p in projs:
+                res.setdefault(p, {})[iso] = lab
+            n_row += 1
+    log(f"    UOBAM: {len(lst)} กองในหน้า, {n_row} แถว, {len(res)} โครงการ")
+    return res, [UOB_PAGE]
+
+
+# ------------------------------------------------------------------ Eastspring (อีสท์สปริง): ปฏิทินกองทุนบนเว็บ บลจ. (ระบุกองด้วยชื่อไทยของชนิดหน่วย)
+ES_PAGE = "https://www.eastspring.co.th/funds/fund-calendar"
+
+
+def _nm(s):
+    s = re.sub(r"\s+", "", (s or "").lower())
+    return s.replace("กองทุนเปิด", "").replace("กองทุนรวม", "")
+
+
+def eastspring(funds, keep):
+    import http.cookiejar
+    cj = http.cookiejar.CookieJar()
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    hdr = {"User-Agent": UA}
+    html = op.open(urllib.request.Request(ES_PAGE, headers=hdr), timeout=60).read().decode("utf-8", "ignore")
+    tok = re.search(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"', html)
+    body = urllib.parse.urlencode({"__RequestVerificationToken": tok.group(1) if tok else "", "ActivityType": "วันหยุดกองทุนต่างประเทศ",
+                                   "Year": "", "Month": ""}).encode()
+    req = urllib.request.Request(ES_PAGE + "/GetAllData", data=body, headers=dict(hdr, **{"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                                 "X-Requested-With": "XMLHttpRequest", "Referer": ES_PAGE}))
+    data = json.loads(op.open(req, timeout=90).read().decode("utf-8-sig"))
+    rows = [r for r in funds.rows if "EASTSPRING" in (r["amc"] or "").upper() or "อีสท์สปริง" in r["name"] or "ttb" in r["name"].lower()]
+    by_name = {}
+    for r in rows:
+        by_name.setdefault(_nm(r["name"]), set()).add(r["proj"])
+    base = {}
+    for k, v in by_name.items():
+        base.setdefault(re.sub(r"\(.*?\)", "", k), set()).update(v)
+    res, n_row, miss = {}, 0, set()
+    for h in data:
+        if h.get("Activity_Type") != "วันหยุดกองทุนต่างประเทศ":
+            continue
+        iso = _ms_date("Date(" + str(h.get("calendarDate") or "") + ")")
+        if not iso or not keep(iso):
+            continue
+        lab = (h.get("Description") or h.get("Title") or "วันหยุดทำการ").strip()
+        for f in (h.get("Related_Funds") or "").split(","):
+            nm = re.sub(r"~\d+\s*$", "", f.split("#")[0].strip()).strip()
+            if not nm:
+                continue
+            k = _nm(nm)
+            projs = by_name.get(k) or base.get(re.sub(r"\(.*?\)", "", k)) or set()
+            if not projs:
+                miss.add(nm)
+                continue
+            for p in projs:
+                d = res.setdefault(p, {})
+                d[iso] = lab if iso not in d or lab in d[iso] else d[iso] + " · " + lab
+            n_row += 1
+    log(f"    Eastspring: {len(data)} รายการ, {n_row} แถว, {len(res)} โครงการ, จับคู่ชื่อไม่ได้ {len(miss)}: {sorted(miss)[:8]}")
+    return res, [ES_PAGE]
+
+
+# ------------------------------------------------------------------ LH Fund (แลนด์ แอนด์ เฮ้าส์): ปฏิทินวันหยุดกองทุนบนเว็บ บลจ. (ขอทีละกองทีละเดือน)
+LH_PAGE = "https://www.lhfund.co.th/th/fund-calendar"
+LH_API = "https://www.lhfund.co.th/api/funds/holidays?fund={}&month={}&year={}"
+
+
+def lhfund(funds, keep):
+    import time
+    codes = []
+    try:
+        html = get(LH_PAGE).decode("utf-8", "ignore")
+        codes = list(dict.fromkeys(re.findall(r'value\\?"\s*:?\s*\\?"?(LH[A-Z0-9][A-Z0-9\-\.&]*)', html)))
+    except Exception as e:
+        log("    LH: เปิดหน้าไม่ได้", e)
+    if len(codes) < 20:
+        codes = [r["code"] for r in funds.rows if r["code"].upper().startswith("LH")]
+    today = date.today()
+    months = [((today.month - 1 + i) % 12 + 1, today.year + (today.month - 1 + i) // 12) for i in range(13)]
+    res, n_row, seen = {}, 0, set()
+    for c in codes:
+        if over():
+            log("    หมดเวลา หยุดที่รายการนี้")
+            break
+        projs = funds.projs_for(c)
+        if not projs or (frozenset(projs) in seen):
+            continue
+        seen.add(frozenset(projs))
+        empty = 0
+        for mo, yr in months:
+            try:
+                d = json.loads(get(LH_API.format(urllib.parse.quote(c), mo, yr), tries=2, timeout=30).decode("utf-8-sig"))
+            except Exception:
+                break
+            time.sleep(0.08)
+            hs = d.get("holidays") or []
+            empty = empty + 1 if not hs else 0
+            for h in hs:
+                iso = (h.get("holidayDate") or "")[:10]
+                if not keep(iso):
+                    continue
+                for p in projs:
+                    res.setdefault(p, {})[iso] = (h.get("title") or "วันหยุดทำการ").strip()
+                n_row += 1
+            if empty >= 4 and mo != today.month:   # ปีถัดไปยังไม่ประกาศ
+                break
+    log(f"    LH: {len(codes)} รหัส, {n_row} แถว, {len(res)} โครงการ")
+    return res, [LH_PAGE]
+
+
 ADAPTERS = [
     ("Principal", principal),
     ("KAsset", kasset),
     ("SCBAM", scbam),
     ("KTAM", ktam),
     ("Krungsri", krungsri),
+    ("UOBAM", uobam),
+    ("Eastspring", eastspring),
+    ("LHFund", lhfund),
 ]
 
 
@@ -453,6 +612,7 @@ def main():
         if only and amc not in only:
             continue
         log(f"• {amc}")
+        _DEADLINE[0] = time.time() + float(os.environ.get("AMC_MIN", "14")) * 60
         try:
             res, used = fn(funds, keep)
         except Exception as e:
