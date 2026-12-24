@@ -3356,8 +3356,14 @@ function setData(d) {
   CMP = CMP.filter((c) => byCode.has(c)); saveCmp(); saveStars();
   const when = META.generated_at ? new Date(META.generated_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   if (META.generated_at) {
-    const age = (Date.now() - new Date(META.generated_at).getTime()) / 864e5;
-    if (age > 2) { $('stale').hidden = false; $('stale').innerHTML = `<div class="wrap">ข้อมูลอัปเดตล่าสุด <b>${when}</b> ตัวเลข NAV และผลตอบแทนอาจยังไม่เป็นปัจจุบัน</div>`; }
+    // ระบบดึงข้อมูลวันละ 2 รอบ (08:17 / 18:47) · เกิน 26 ชม. แปลว่าพลาดไปอย่างน้อย 2 รอบ
+    const hrs = (Date.now() - new Date(META.generated_at).getTime()) / 36e5;
+    if (hrs > 26) {
+      const at = new Date(META.generated_at).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const lag = hrs < 48 ? Math.round(hrs) + ' ชั่วโมง' : Math.floor(hrs / 24) + ' วัน';
+      $('stale').hidden = false;
+      $('stale').innerHTML = `<div class="wrap">⚠ ข้อมูลกองทุนไม่ได้อัปเดตมา ${lag} (ล่าสุด <b>${at} น.</b>) NAV ผลตอบแทน และพอร์ตอาจยังไม่เป็นปัจจุบัน ควรตรวจกับ บลจ. ก่อนใช้งาน</div>`;
+    }
   }
   $('status').innerHTML = `${funds.length.toLocaleString('th-TH')} กองทุน · <a href="#about" style="color:inherit">ข้อมูลจาก ก.ล.ต.</a>${when ? ' อัปเดต ' + when : ''}`;
   $('loadBox').hidden = true; $('ui').hidden = false;

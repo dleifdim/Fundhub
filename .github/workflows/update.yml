@@ -1,22 +1,16 @@
-name: อัปเดตข้อมูลกองทุนและเผยแพร่เว็บ
+name: (สำรอง) ดึงข้อมูลบน PC แล้วเผยแพร่เว็บ
 
-# ดึงข้อมูลบนคอมของเจ้าของ repo (self-hosted runner) เพราะ ก.ล.ต. ส่ง NAV ล่าสุดให้เครื่องในไทยเท่านั้น
-# เครื่อง GitHub ในต่างประเทศได้ข้อมูลค้างที่ 25 พ.ย. 2569 · ถ้าคอมปิดอยู่ งานจะรอในคิวจนคอมเปิด (ไม่เกิน 24 ชม.)
+# ดึงข้อมูลบนคอมของเจ้าของ repo (self-hosted runner) · ใช้เป็นทางสำรองเมื่อเครื่อง GitHub ดึงไม่ได้
+# ถ้าคอมปิดอยู่ งานจะรอในคิวจนคอมเปิด (ไม่เกิน 24 ชม.)
 
 on:
-  schedule:
-    # ทุกวัน 08:17 และ 18:47 เวลาไทย (01:17 / 11:47 UTC) · factsheet ดึงใหม่ทุกวันจันทร์รอบเช้า
-    - cron: "17 1 * * *"
-    - cron: "47 11 * * *"
+  # ตั้งแต่ 24 ธ.ค. 2569 งานประจำวันย้ายไป update-cloud.yml (เครื่อง GitHub) แล้ว ไฟล์นี้เก็บไว้กดรันเองเมื่อจำเป็น
   workflow_dispatch:
     inputs:
       refresh:
         description: "ดึง factsheet ใหม่ทั้งหมด (NAV ยังดึงเฉพาะวันใหม่)"
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ["master_isin_manual.csv", "fetch_all_funds.py"]
 
 permissions:
   contents: read

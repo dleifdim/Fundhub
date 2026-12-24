@@ -1,0 +1,26 @@
+name: ตรวจข้อมูลบนเว็บว่ายังอัปเดตอยู่ (แจ้งเตือนเมื่อข้อมูลเก่า)
+
+# ตรวจวันละ 2 ครั้ง หลังรอบดึงข้อมูล: 10:53 และ 21:13 เวลาไทย
+# ถ้าข้อมูลเก่า จะเปิด issue ใน repo (GitHub แจ้งเตือนทางอีเมล/แอป) และปิดเองเมื่อกลับมาปกติ
+on:
+  schedule:
+    - cron: "53 3 * * *"
+    - cron: "13 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: ตรวจ
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONIOENCODING: utf-8
+        run: python3 tools/health_check.py

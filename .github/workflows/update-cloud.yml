@@ -1,14 +1,26 @@
-name: อัปเดตข้อมูลบนเครื่อง GitHub (ทดลอง ไม่ต้องเปิดคอม)
+name: อัปเดตข้อมูลกองทุนและเผยแพร่เว็บ (เครื่อง GitHub)
 
-# ดึงข้อมูลจาก ก.ล.ต. บนเครื่องของ GitHub แทน PC · เก็บข้อมูลเก่า (NAV) ไว้ใน actions cache ให้รอบถัดไปดึงเฉพาะวันใหม่
+# งานหลักประจำวัน (ย้ายมาจาก PC เมื่อ 24 ธ.ค. 2569 หลังเทียบแล้วได้ NAV ตรงกันทุกกอง) · ไม่ต้องเปิดคอม
+# ดึงข้อมูลจาก ก.ล.ต. บนเครื่องของ GitHub · เก็บข้อมูลเก่า (NAV) ไว้ใน actions cache ให้รอบถัดไปดึงเฉพาะวันใหม่
 # เผยแพร่ขึ้นเว็บเฉพาะเมื่อข้อมูลครบพอ (จำนวนกองและจำนวนกองที่มี NAV ไม่น้อยกว่าบนเว็บตอนนี้มาก) ไม่อย่างนั้นไม่แตะเว็บ
 
 on:
+  schedule:
+    # ทุกวัน 08:17 และ 18:47 เวลาไทย (01:17 / 11:47 UTC) · factsheet ดึงใหม่ทั้งหมดทุกวันจันทร์รอบเช้า
+    - cron: "17 1 * * *"
+    - cron: "47 11 * * *"
   workflow_dispatch:
     inputs:
       backfill_min:
         description: "นาทีสูงสุดสำหรับเติม NAV ย้อนหลัง (ถึง 30 ปี)"
         default: "200"
+      refresh:
+        description: "ดึง factsheet ใหม่ทั้งหมด (NAV ยังดึงเฉพาะวันใหม่)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["master_isin_manual.csv", "fetch_all_funds.py"]
 
 permissions:
   contents: read
@@ -41,14 +53,21 @@ jobs:
           SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
           PYTHONIOENCODING: utf-8
           # เวลาสูงสุดต่อรอบสำหรับเติม NAV ย้อนหลังก่อนข้อมูลเดิม (ถึง 30 ปี) ที่เหลือทำต่อรอบหน้า
-          BACKFILL_MIN: ${{ inputs.backfill_min || '200' }}
+          # รอบตามเวลา: เติมย้อนหลังไม่เกิน 30 นาที ให้ข้อมูลวันใหม่ขึ้นเว็บเร็ว
+          BACKFILL_MIN: ${{ inputs.backfill_min || '30' }}
+          REFRESH: ${{ inputs.refresh }}
+          EVENT: ${{ github.event_name }}
         run: |
           if [ -z "$SEC_API_KEY" ]; then echo "::error::ไม่มี secret SEC_API_KEY"; exit 1; fi
           YEARS=""
           # ครั้งแรกยังไม่มี NAV เก่า: ดึง 5 ปีก่อน (ข้อมูลเก่ากว่านั้นจะเติมให้ทีละส่วนในรอบถัดไป)
           if [ ! -d ~/fundhub-cache/nav ] || [ "$(ls ~/fundhub-cache/nav | wc -l)" -lt 1000 ]; then YEARS="--nav-years 5"; fi
-          echo "ตัวเลือก: ${YEARS:-ค่าเริ่มต้น}"
-          python3 -u fetch_all_funds.py --out site/data --cache ~/fundhub-cache $YEARS
+          EXTRA=""
+          if [ "$REFRESH" = "true" ]; then EXTRA="--refresh"; fi
+          # วันจันทร์รอบเช้า (01:xx UTC) ดึง factsheet ใหม่ทั้งหมด
+          if [ "$EVENT" = "schedule" ] && [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%H)" = "01" ]; then EXTRA="--refresh"; fi
+          echo "ตัวเลือก: ${YEARS:-ค่าเริ่มต้น} ${EXTRA}"
+          python3 -u fetch_all_funds.py --out site/data --cache ~/fundhub-cache $YEARS $EXTRA
 
       - name: เก็บข้อมูลไว้ใช้รอบหน้า (cache)
         if: always()
