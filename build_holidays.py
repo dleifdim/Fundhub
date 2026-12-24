@@ -788,6 +788,14 @@ ADAPTERS = [
 ]
 
 
+def clean_label(n):
+    import html as _h
+    n = _h.unescape(re.sub(r"<[^>]+>", " ", n or ""))
+    n = re.sub(r"(?i)\bfund holiday\b", "วันหยุดทำการของกองทุน", n)
+    n = re.sub(r"\s+", " ", n).strip(" ,·")
+    return n[:160] or "วันหยุดทำการ"
+
+
 def main():
     dump = [u for u in os.environ.get("DUMP", "").split(",") if u.strip()]
     if dump:
@@ -842,7 +850,7 @@ def main():
                 out["sources"][amc] = dict(old["sources"][amc], stale=True)
             continue
         for p, days in res.items():
-            out["proj"].setdefault(p, []).extend([[d, re.sub(r"(?i)\bfund holiday\b", "วันหยุดทำการของกองทุน", n), amc] for d, n in sorted(days.items())])
+            out["proj"].setdefault(p, []).extend([[d, clean_label(n), amc] for d, n in sorted(days.items())])
         out["sources"][amc] = {"urls": used, "n": len(res), "asof": today.isoformat()}
         log(f"  {amc}: {len(res)} โครงการ")
     for p in out["proj"]:
