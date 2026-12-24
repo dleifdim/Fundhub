@@ -47,9 +47,21 @@ def norm(t):
     return t
 
 
-def pdf_text(data):
-    import pdfplumber
+def pdf_text(data, engine=None):
+    """ข้อความจาก PDF · ใช้ PDFium เป็นหลัก (เรียงสระ/วรรณยุกต์ไทยถูกกว่า pdfminer)"""
+    engine = engine or os.environ.get("PDF_ENGINE", "pdfium")
     out = []
+    if engine == "pdfium":
+        try:
+            import pypdfium2 as pdfium
+            doc = pdfium.PdfDocument(data)
+            for i in range(len(doc)):
+                tp = doc[i].get_textpage()
+                out.append(tp.get_text_range())
+            return norm("\n".join(out).replace("\r\n", "\n").replace("\r", "\n"))
+        except ImportError:
+            pass
+    import pdfplumber
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         for p in pdf.pages:
             out.append(p.extract_text() or "")
@@ -156,7 +168,9 @@ def main():
             try:
                 data = get(u.strip())
                 if data[:4] == b"%PDF":
-                    log(pdf_text(data)[:6000])
+                    for eng in ("pdfium", "pdfplumber"):
+                        log(f"--- {eng}")
+                        log(pdf_text(data, eng)[:3000])
                 else:
                     log(data.decode("utf-8", "ignore")[:6000])
             except Exception as e:

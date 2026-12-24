@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -q pdfplumber
+      - run: pip install -q pdfplumber pypdfium2
       - name: อ่านวันหยุดจาก บลจ.
         env:
           ONLY: ${{ inputs.only }}
