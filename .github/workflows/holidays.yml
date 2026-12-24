@@ -1,0 +1,48 @@
+name: อัปเดตวันหยุดซื้อขายรายกอง (กองต่างประเทศ)
+
+# อ่านประกาศวันหยุดของแต่ละ บลจ. -> site/holidays/holidays.json · รันบนเครื่องของ GitHub ทุกวันจันทร์และพฤหัสฯ 07:41 เวลาไทย
+on:
+  schedule:
+    - cron: "41 0 * * 1,4"
+  workflow_dispatch:
+    inputs:
+      only: { description: "เฉพาะ บลจ. (คั่นด้วย ,) เว้นว่าง = ทั้งหมด", default: "" }
+      dump: { description: "พิมพ์ข้อความของไฟล์ (URL คั่นด้วย ,) เพื่อดูโครงสร้าง ไม่บันทึก", default: "" }
+  push:
+    branches: [main]
+    paths: ["build_holidays.py"]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fund-holidays
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q pdfplumber
+      - name: อ่านวันหยุดจาก บลจ.
+        env:
+          ONLY: ${{ inputs.only }}
+          DUMP: ${{ inputs.dump }}
+          PYTHONIOENCODING: utf-8
+        run: python build_holidays.py
+      - name: บันทึกและเผยแพร่
+        if: ${{ (inputs.dump == '' || inputs.dump == null) && (inputs.only == '' || inputs.only == null) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "dleifdim"; git config user.email "dleifdim@users.noreply.github.com"
+          git add site/holidays/holidays.json
+          if git diff --cached --quiet; then echo "ไม่มีอะไรเปลี่ยน"; exit 0; fi
+          git commit -qm "อัปเดตวันหยุดซื้อขายรายกอง"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 8; done
+          gh workflow run deploy-ui.yml --ref main
