@@ -111,6 +111,12 @@ class Funds:
             c = r["code"].upper()
             if c == b or c.startswith(b + "-") or c.startswith(b + "(") or c.startswith(b + " "):
                 out.add(r["proj"])
+        if not out:   # ชนิดหน่วยที่ต่อท้ายรหัสโดยไม่มีขีด เช่น AFMOAT-H -> AFMOAT-HA, AFMOAT-HSSF
+            for r in self.rows:
+                c = r["code"].upper()
+                if c.startswith(b) and c[len(b):] in ("A", "D", "P", "R", "I", "X", "E", "N", "SSF", "SSFX"):
+                    if not amc or r["amc"] == amc:
+                        out.add(r["proj"])
         return out
 
 
