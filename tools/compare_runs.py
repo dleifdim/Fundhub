@@ -55,7 +55,7 @@ def last(h):
     if not n: return None, None, 0
     o = dt.date.fromisoformat(n[0]).toordinal() + sum(n[1])
     return dt.date.fromordinal(o).isoformat(), n[2][-1], len(n[2])
-same = newer = older = valdiff = onlyhA = onlyhB = 0; firstd = collections.Counter(); exs = []
+same = newer = older = valdiff = onlyhA = onlyhB = 0; firstd = collections.Counter(); exs = []; olds = []; news = []
 for c in common:
     a, b = (ha.get(c) or {}), (hb.get(c) or {})
     a, b = (a if a.get("n") else None), (b if b.get("n") else None)
@@ -69,10 +69,14 @@ for c in common:
         if vA and vB and abs(float(vA) - float(vB)) > 1e-4 * max(1, abs(float(vA))):
             valdiff += 1
             if len(exs) < 5: exs.append(f"{c} {dA}: {vA} vs {vB}")
-    elif dB > dA: newer += 1
-    else: older += 1
+    elif dB > dA:
+        newer += 1; news.append(f"{c} {dA}→{dB}")
+    else:
+        older += 1; olds.append(f"{c} {dA}→{dB}")
 p(f"\n### ประวัติ NAV")
 p(f"- NAV ล่าสุดวันเดียวกัน {same:,} · {NB} ใหม่กว่า {newer:,} · {NB} เก่ากว่า {older:,}")
+p(f"- {NB} เก่ากว่า: {olds[:40]}")
+p(f"- {NB} ใหม่กว่า: {news[:40]}")
 p(f"- วันเดียวกันแต่ค่า NAV ต่าง {valdiff} {exs}")
 p(f"- มีประวัติเฉพาะ {NA} {onlyhA} · เฉพาะ {NB} {onlyhB} · วันเริ่มประวัติต่างกัน {firstd['ต่าง']:,} กอง")
 
