@@ -90,6 +90,8 @@ try:
 except Exception as e:
     notes.append(f"อ่านข่าวเช้าไม่ได้: {e}")
 
+if os.environ.get("TEST_ALERT"):
+    problems.append("ทดสอบระบบแจ้งเตือน (ไม่ใช่ปัญหาจริง) · issue นี้จะถูกปิดในรอบตรวจถัดไป")
 stamp = NOW.astimezone(BKK).strftime("%d/%m/%Y %H:%M")
 body = (f"ตรวจเมื่อ {stamp} น.\n\n**ที่ต้องดู**\n" + "\n".join(f"- {p}" for p in problems) +
         "\n\n**ส่วนที่ปกติ**\n" + "\n".join(f"- {n}" for n in notes) +
