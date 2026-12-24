@@ -435,6 +435,8 @@ def uobam(funds, keep):
     import time
     html = get(UOB_PAGE).decode("utf-8", "ignore")
     lst = re.findall(r'data-value="(\d+)"\s+data-fund-code="([^"]+)"', html)
+    if not lst:
+        log("    UOBAM: หน้าไม่มีรายชื่อกอง", len(html), re.sub(r"\s+", " ", html[:300]))
     res, n_row = {}, 0
     for fid, code in lst:
         if over():
@@ -486,7 +488,12 @@ def eastspring(funds, keep):
                                    "Year": "", "Month": ""}).encode()
     req = urllib.request.Request(ES_PAGE + "/GetAllData", data=body, headers=dict(hdr, **{"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
                                  "X-Requested-With": "XMLHttpRequest", "Referer": ES_PAGE}))
-    data = json.loads(op.open(req, timeout=90).read().decode("utf-8-sig"))
+    raw = op.open(req, timeout=90).read().decode("utf-8-sig")
+    try:
+        data = json.loads(raw)
+    except Exception:
+        log("    Eastspring: ไม่ได้ JSON", len(html), bool(tok), re.sub(r"\s+", " ", raw[:300]))
+        data = []
     rows = [r for r in funds.rows if "EASTSPRING" in (r["amc"] or "").upper() or "อีสท์สปริง" in r["name"] or "ttb" in r["name"].lower()]
     by_name = {}
     for r in rows:
@@ -567,6 +574,74 @@ def lhfund(funds, keep):
     return res, [LH_PAGE]
 
 
+# ------------------------------------------------------------------ MFC: ปฏิทินกองทุนบนเว็บ บลจ. (รายเดือน รวมทุกกอง)
+MFC_PAGE = "https://mfcfund.com/fund-schedule/fund-calendar"
+MFC_API = "https://mfcfund.com/api/v1/calendar?month={}-{:02d}"
+
+
+def mfc(funds, keep):
+    import time
+    today = date.today()
+    months = [(today.year + (today.month - 1 + i) // 12, (today.month - 1 + i) % 12 + 1) for i in range(13)]
+    fif, allf = {}, {}
+    for yr, mo in months:
+        try:
+            data = json.loads(get(MFC_API.format(yr, mo), tries=2).decode("utf-8-sig"))
+        except Exception:
+            continue
+        time.sleep(0.2)
+        for h in data:
+            iso = (h.get("date") or "")[:10]
+            if not keep(iso):
+                continue
+            k = h.get("kind")
+            if k == "fif-holiday":
+                for c in h.get("funds") or []:
+                    fif.setdefault(c, {})[iso] = (h.get("detail") or "วันหยุดกองทุนต่างประเทศ").strip()
+            elif k == "holiday" and h.get("allFunds"):
+                allf[iso] = (h.get("detail") or "วันหยุดทำการ").strip()
+    res = {}
+    for c, days in fif.items():
+        for p in funds.projs_for(c):
+            d = res.setdefault(p, {})
+            d.update({iso: "วันหยุดไทย: " + n for iso, n in allf.items()})
+            for iso, n in days.items():
+                d[iso] = n if iso not in d else d[iso] + " · " + n
+    log(f"    MFC: กองต่างประเทศ {len(fif)} รหัส, วันหยุดทุกกอง {len(allf)} วัน, {len(res)} โครงการ")
+    return res, [MFC_PAGE]
+
+
+# ------------------------------------------------------------------ ONEAM (วรรณ): ปฏิทินวันหยุดกองทุนบนเว็บ บลจ. (รวมทุกกองในคำขอเดียว)
+ONE_PAGE = "https://www.one-asset.com/Calendar"
+ONE_API = "https://api.one-asset.com/api/Fund/GetFundHoliday"
+
+
+def oneam(funds, keep):
+    today = date.today()
+    lo = today - timedelta(days=14)
+    body = json.dumps({"dateFrom": lo.strftime("%d/%m/%Y"), "dateTo": f"31/12/{today.year + 1}"}).encode()
+    req = urllib.request.Request(ONE_API, data=body, headers={"User-Agent": UA, "Content-Type": "application/json",
+                                                             "Origin": "https://www.one-asset.com", "Referer": ONE_PAGE})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        data = json.loads(r.read().decode("utf-8-sig"))
+    res, cache, n_row = {}, {}, 0
+    for h in data.get("Result") or []:
+        iso = (h.get("HDate") or "")[:10]
+        if not re.match(r"\d{4}-\d\d-\d\d$", iso) or not keep(iso) or date.fromisoformat(iso).weekday() > 4:
+            continue
+        c = h.get("FundCode") or ""
+        if c not in cache:
+            cache[c] = funds.projs_for(c)
+        cn = (h.get("CountryNameTh") or "").strip()
+        lab = (f"วันหยุด{cn}: " if cn else "") + (h.get("HDesc") or "วันหยุดทำการ").strip()
+        for p in cache[c]:
+            d = res.setdefault(p, {})
+            d[iso] = lab if iso not in d or lab in d[iso] else d[iso] + " · " + lab
+        n_row += 1
+    log(f"    ONEAM: {n_row} แถว, {len(res)} โครงการ")
+    return res, [ONE_PAGE]
+
+
 ADAPTERS = [
     ("Principal", principal),
     ("KAsset", kasset),
@@ -576,6 +651,8 @@ ADAPTERS = [
     ("UOBAM", uobam),
     ("Eastspring", eastspring),
     ("LHFund", lhfund),
+    ("MFC", mfc),
+    ("ONEAM", oneam),
 ]
 
 
