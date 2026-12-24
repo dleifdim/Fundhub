@@ -77,10 +77,16 @@ jobs:
     needs: fetch
     runs-on: ubuntu-latest
     steps:
+      # หน้าเว็บจาก main ล่าสุด (ระหว่างรอบดึงข้อมูลหน้าเว็บอาจถูกแก้ไปแล้ว) + ข้อมูลชุดใหม่จากรอบนี้
+      - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/download-artifact@v4
         with:
           name: site
-          path: site
+          path: fetched
+      - name: ใส่ข้อมูลชุดใหม่
+        run: rm -rf site/data && cp -r fetched/data site/data && ls site/data | head
       - name: ใส่หมายเลขเวอร์ชัน (ให้หน้าเว็บรู้ว่ามีของใหม่)
         run: |
           V="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
