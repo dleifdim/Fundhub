@@ -681,6 +681,23 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-st
 const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : null; };
 const signed = (v, d = 2) => (v == null ? '' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d) + '%');
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+/* บันทึกไฟล์: บนเว็บปกติใช้ลิงก์ดาวน์โหลด, ใน Claude artifact ต้องขอผ่าน capability downloads */
+let DLNS = null;
+async function saveFile(name, blob) {
+  if (typeof window.claude?.use === 'function') {
+    try {
+      DLNS = DLNS || window.claude.use('downloads');
+      const d = await DLNS;
+      if (d) {
+        try { await d.save({ filename: name, data: blob }); }
+        catch (e) { if (e?.code !== 'declined') alert('บันทึกไฟล์ไม่ได้ในหน้านี้ (' + (e?.code || e?.message || 'unknown') + ') ลองเปิดที่ dleifdim.github.io/Fundhub'); }
+        return;
+      }
+    } catch (e) { /* ใช้วิธีปกติด้านล่าง */ }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 const amcShort = (id) => META?.amcs?.[id]?.[0] || id;
 const amcFull = (id) => META?.amcs?.[id]?.[1] || id;
 const riskCls = (r) => (r == null ? '' : r <= 4 ? 'rl' : 'r' + r);
@@ -1632,11 +1649,11 @@ async function simExport(kind, btn) {
     if (kind === 'pptx') {
       const pp = new window.PptxGenJS(); pp.layout = 'LAYOUT_WIDE'; pp.title = name; pp.theme = { headFontFace: PPT_FONT, bodyFontFace: PPT_FONT };
       try { await pptxSlide(pp, host.firstElementChild); } catch (e) { console.error(e); const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff', width: 1280, height: 720, windowWidth: 1280 }); pp.addSlide().addImage({ data: cv.toDataURL('image/jpeg', 0.92), x: 0, y: 0, w: 13.333, h: 7.5 }); }
-      await pp.writeFile({ fileName: name + '.pptx' });
+      await saveFile(name + '.pptx', await pp.write({ outputType: 'blob' }));
     } else {
       const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff', width: 1280, height: 720, windowWidth: 1280 });
       const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], hotfixes: ['px_scaling'], compress: true });
-      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 1280, 720); pdf.save(name + '.pdf');
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 1280, 720); await saveFile(name + '.pdf', pdf.output('blob'));
     }
     btn.textContent = 'ดาวน์โหลดแล้ว ✓';
   } catch (e) { console.error(e); btn.textContent = 'สร้างไฟล์ไม่สำเร็จ'; }
@@ -2413,9 +2430,9 @@ async function saveExport(codes, kind, t0) {
     if (kind === 'pdf') {
       const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], hotfixes: ['px_scaling'], compress: true });
       imgs.forEach((d, i) => { if (i) pdf.addPage([1280, 720], 'landscape'); pdf.addImage(d, 'JPEG', 0, 0, 1280, 720); });
-      pdf.save(name + '.pdf');
+      await saveFile(name + '.pdf', pdf.output('blob'));
     } else {
-      await pp.writeFile({ fileName: name + '.pptx' });
+      await saveFile(name + '.pptx', await pp.write({ outputType: 'blob' }));
     }
     btn.textContent = 'ดาวน์โหลดแล้ว ✓';
   } catch (err) {
@@ -3413,8 +3430,7 @@ if (location.protocol === 'file:' || location.hostname === 'localhost') {
   $('csvBtn').hidden = false;
   $('csvBtn').addEventListener('click', () => {
     const csv = '﻿' + tableRows().map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = 'thai_funds_factsheet.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    saveFile('thai_funds_factsheet.csv', new Blob([csv], { type: 'text/csv' }));
   });
 }
 $('trayChips').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; toggleCmp(b.dataset.rm); if (!$('listView').hidden) renderList(); });
