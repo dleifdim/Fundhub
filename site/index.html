@@ -1015,6 +1015,24 @@ function masterHtml(f) {
 let HOLP = null;
 const loadHol = () => HOLP || (HOLP = fetch('holidays/holidays.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).catch(() => null));
 const hdDate = (iso, o) => new Date(iso + 'T00:00:00').toLocaleDateString('th-TH', o || { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit' });
+/* หน้าปฏิทินวันหยุดบนเว็บของแต่ละ บลจ. ใช้เมื่อเราดึงตารางของกองนั้นไม่ได้ */
+const HOL_LINK = {
+  C0000000239: 'https://www.scbam.com/funds', C0000000460: 'https://www.ktam.co.th/globalinvest/th/holidays',
+  C0000000709: 'https://www.krungsriasset.com/TH/Fund-Transaction/Fund-Calendar/', C0000005025: 'https://am.kkpfg.com/th/fund/calendar',
+  C0000005531: 'https://www.principal.th/th/fund-holiday-update', C0000000623: 'https://www.uobam.co.th/th/service/fif-calendar',
+  C0000000021: 'https://www.kasikornasset.com/th/calendar/Pages/download.aspx', C0000006646: 'https://www.lhfund.co.th/th/fund-calendar',
+  C0000000324: 'https://www.tiscoasset.com/calendar/', C0000000023: 'https://mfcfund.com/fund-schedule/fund-calendar',
+  C0000028866: 'https://www.daolinvestment.co.th/mutual-fund/info/calendar', C0000024008: 'https://www.talisam.co.th/foreign-investment-fund-holiday/',
+  C0000000329: 'https://www.bblam.co.th/investor-services/investor-resources/14424', C0000005022: 'https://www.assetfund.co.th/home/calendar.aspx',
+  C0000000569: 'https://www.one-asset.com/Calendar', C0000000290: 'https://www.aberdeeninvestments.com/docs?editionid=E-001137',
+};
+const HOL_LINK_NAME = [[/eastspring|อีสท์สปริง|tmb|ทีเอ็มบี/i, 'https://www.eastspring.co.th/funds/fund-calendar'], [/kkp|เกียรตินาคิน/i, 'https://am.kkpfg.com/th/fund/calendar'],
+  [/asset ?plus|แอสเซท พลัส/i, 'https://www.assetfund.co.th/home/calendar.aspx'], [/daol|ดาโอ/i, 'https://www.daolinvestment.co.th/mutual-fund/info/calendar']];
+function holLink(f) {
+  if (HOL_LINK[f.amc]) return HOL_LINK[f.amc];
+  const n = amcShort(f.amc) + ' ' + (META?.amcs?.[f.amc]?.[1] || '');
+  return (HOL_LINK_NAME.find(([re]) => re.test(n)) || [])[1] || '';
+}
 function holHtml(f, H) {
   const rows = H?.proj?.[f.proj] || [];
   const foreign = !!(f.master || (f.region && f.region !== 'th'));
@@ -1025,7 +1043,8 @@ function holHtml(f, H) {
   const head = '<h2>วันหยุดทำการซื้อขาย</h2>';
   const why = '<p class="note" style="margin:8px 0 0">กองที่ลงทุนต่างประเทศจะหยุดรับคำสั่งซื้อ ขายคืน และสับเปลี่ยนในวันหยุดของประเทศที่ลงทุนหรือของกองทุนหลักด้วย แม้วันนั้นจะเป็นวันทำการของไทย คำสั่งที่ส่งในวันหยุดจะนับเป็นของวันทำการถัดไป และวันได้รับเงินค่าขายคืนจะช้าออกไปตามจำนวนวันหยุด</p>';
   if (!up.length) {
-    return `<section class="card panel hd">${head}<p style="margin:4px 0 0">เรายังไม่มีตารางวันหยุดของกองนี้ ${foreign ? 'กองนี้ลงทุนต่างประเทศ จึงอาจมีวันหยุดนอกเหนือจากวันหยุดไทย ' : ''}ตรวจวันหยุดล่าสุดได้ที่เว็บไซต์ของ ${esc(amcShort(f.amc))}</p>${why}</section>`;
+    const hl = holLink(f), hlu = hl && (/\.pdf(\?|$)/i.test(hl) ? fsView(hl) : hl);
+    return `<section class="card panel hd">${head}<p style="margin:4px 0 0">${foreign ? 'กองนี้ลงทุนต่างประเทศ จึงอาจหยุดรับคำสั่งในวันหยุดของประเทศที่ลงทุนด้วย ' : ''}${hl ? `ดูปฏิทินวันหยุดล่าสุดได้บนเว็บของ ${esc(amcShort(f.amc))}` : `ตรวจวันหยุดล่าสุดได้ที่เว็บไซต์ของ ${esc(amcShort(f.amc))}`}</p>${hlu ? `<p style="margin:10px 0 0"><a class="btn dbtn dbtn-web hd-link" href="${esc(hlu)}" target="_blank" rel="noopener">${ICON_WEB}ดูวันหยุดบนเว็บ ${esc(amcShort(f.amc))}</a></p>` : ''}${why}</section>`;
   }
   const li = (r) => `<li><b>${hdDate(r[0])}</b><span>${esc(r[1])}</span></li>`;
   const first = up.slice(0, 6), rest = up.slice(6);
