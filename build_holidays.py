@@ -773,6 +773,121 @@ def bblam(funds, keep):
     return res, [BBL_PAGE]
 
 
+# ------------------------------------------------------------------ KKP (เกียรตินาคินภัทร): ปฏิทินซื้อขายกองทุนบนเว็บ บลจ. (ขอทีละกอง)
+KKP_PAGE = "https://am.kkpfg.com/th/fund/calendar"
+KKP_API = "https://am.kkpfg.com/Fund/GetFundCalendar?lang=TH&fundId={}&dateType=&month={}&year={}"
+
+
+def kkp(funds, keep):
+    import html as _h
+    import time
+    raw = get(KKP_PAGE).decode("utf-8", "ignore")
+    lst = dict.fromkeys(re.findall(r'\\?"fundId\\?"\s*:\s*\\?"(\d+)\\?"\s*,\s*\\?"fundCode\\?"\s*:\s*\\?"([^"\\]+)', raw))
+    today = date.today()
+    res, n_row = {}, 0
+    for fid, code in lst:
+        if over():
+            log("    หมดเวลา หยุดที่รายการนี้")
+            break
+        code = _h.unescape(code)
+        projs = funds.projs_for(code)
+        if not projs:
+            continue
+        # เว็บนี้คืนข้อมูลของปีที่ขอลบ 2 (ขอปี Y+2 ได้ข้อมูลตั้งแต่เดือนนั้นของปี Y ถึงสิ้นปี Y+1) จึงใช้วันที่ในข้อมูลจริงเท่านั้น
+        try:
+            d = json.loads(get(KKP_API.format(fid, today.month, today.year + 2), tries=2, timeout=40).decode("utf-8-sig"))
+        except Exception:
+            continue
+        time.sleep(0.15)
+        for h in d.get("Data") or []:
+            if h.get("dateType") not in ("HOLIDAY", "FIFHOLIDAY"):
+                continue
+            iso = _ms_date(h.get("atDate"))
+            if not iso or not keep(iso):
+                continue
+            rm = (h.get("remark") or "").strip()
+            lab = (f"วันหยุด{rm}: " if rm else "") + (h.get("dateName") or "วันหยุดทำการ").strip()
+            for p in projs:
+                x = res.setdefault(p, {})
+                x[iso] = lab if iso not in x or lab in x[iso] else x[iso] + " · " + lab
+            n_row += 1
+    log(f"    KKP: {len(lst)} กองในหน้า, {n_row} แถว, {len(res)} โครงการ")
+    return res, [KKP_PAGE]
+
+
+# ------------------------------------------------------------------ Asset Plus: ปฏิทินกองทุนบนเว็บ บลจ. (ข้อมูลฝังในหน้า)
+ASP_PAGE = "https://www.assetfund.co.th/home/calendar.aspx"
+
+
+def assetplus(funds, keep):
+    import html as _h
+    raw = get(ASP_PAGE).decode("utf-8", "ignore")
+    m = re.search(r"var chk_json\s*=\s*'(.*?)';", raw, re.S)
+    if not m:
+        log("    Asset Plus: ไม่พบข้อมูลในหน้า", len(raw), re.sub(r"\s+", " ", raw[:200]))
+        return {}, [ASP_PAGE]
+    data = json.loads(m.group(1))
+    res, cache, n_row, thai = {}, {}, 0, {}
+    for e in data:
+        iso = (e.get("start") or "")[:10]
+        if not keep(iso):
+            continue
+        codes = [_h.unescape(c).strip() for c in re.findall(r"\{([^}]+)\}", e.get("fundcode") or "")]
+        typ = e.get("type") or e.get("category") or ""
+        if typ == "THAI_HOLIDAY" and not codes:
+            thai[iso] = (e.get("title") or "วันหยุดทำการ").strip()
+            continue
+        lab = "วันหยุดไทย" if typ == "THAI_HOLIDAY" else (e.get("title") or "วันหยุดกองทุนต่างประเทศ").strip()
+        for c in codes:
+            if c not in cache:
+                cache[c] = funds.projs_for(c)
+            for p in cache[c]:
+                res.setdefault(p, {})[iso] = lab
+            n_row += 1
+    for p in res:   # วันหยุดไทยใช้กับทุกกอง
+        for iso, n in thai.items():
+            res[p].setdefault(iso, "วันหยุดไทย: " + n)
+    log(f"    Asset Plus: {len(data)} รายการ, {n_row} แถว, {len(res)} โครงการ")
+    return res, [ASP_PAGE]
+
+
+# ------------------------------------------------------------------ Talis (ทาลิส): ตารางวันหยุดบนเว็บ บลจ.
+TALIS_PAGE = "https://www.talisam.co.th/foreign-investment-fund-holiday/"
+
+
+def talis(funds, keep):
+    import html as _h
+    raw = get(TALIS_PAGE).decode("utf-8", "ignore")
+    t = re.sub(r"<br\s*/?>", " ", raw)
+    t = re.sub(r"</t[dh]>", "\t", t)
+    t = re.sub(r"</(tr|p|h\d|div|li)>", "\n", t)
+    t = _h.unescape(re.sub(r"<[^>]+>", "", t))
+    res, n_row = {}, 0
+    blocks = re.split(r"วันหยุดทำการซื้อ\s*ขายคืน\s*สับเปลี่ยนหน่วยลงทุนของกองทุนต่างประเทศ\s*ปี", t)
+    for b in blocks[1:]:
+        m = re.search(r"สำหรับกองทุน\s*(.*?)\n\s*(?:Date|วันที่)", b, re.S)
+        if not m:
+            continue
+        codes = [c.strip() for c in re.split(r"[,\s]+", m.group(1)) if re.match(r"^[A-Z][A-Z0-9\-]+$", c.strip())]
+        projs = set()
+        for c in codes:
+            projs |= funds.projs_for(c)
+        for r in re.finditer(rf"(\d{{1,2}})\s*({MONTH_RE})\s*(25\d\d)\s*\t\s*([^\t\n]+)\t\s*([^\t\n]*)", b):
+            try:
+                iso = date(int(r.group(3)) - 543, TH_MONTH[r.group(2)], int(r.group(1))).isoformat()
+            except ValueError:
+                continue
+            if not keep(iso):
+                continue
+            cn = r.group(5).strip()
+            lab = (f"วันหยุด {cn}: " if cn else "") + r.group(4).strip()
+            for p in projs:
+                res.setdefault(p, {})[iso] = lab
+            n_row += 1
+    log(f"    Talis: {len(blocks) - 1} ตาราง, {n_row} แถว, {len(res)} โครงการ")
+    return res, [TALIS_PAGE]
+
+
 ADAPTERS = [
     ("Principal", principal),
     ("KAsset", kasset),
@@ -787,6 +902,9 @@ ADAPTERS = [
     ("TISCO", tisco),
     ("DAOL", daol),
     ("BBLAM", bblam),
+    ("KKP", kkp),
+    ("AssetPlus", assetplus),
+    ("Talis", talis),
 ]
 
 
