@@ -728,12 +728,14 @@ def bblam(funds, keep):
     import pdfplumber
     cj = http.cookiejar.CookieJar()
     op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-    html = op.open(urllib.request.Request(BBL_PAGE, headers={"User-Agent": UA}), timeout=60).read().decode("utf-8", "ignore")
+    # ผู้ใช้อนุญาตให้กด "ยอมรับคำเตือนการลงทุน" ของเว็บ บลจ. แทน (เว็บเก็บการยอมรับไว้ในคุกกี้ cookie_disclaimer=t)
+    html = op.open(urllib.request.Request(BBL_PAGE, headers={"User-Agent": UA, "Cookie": "cookie_disclaimer=t"}), timeout=60).read().decode("utf-8", "ignore")
     urls = re.findall(r'(https?://[^"\'\s]+?\.pdf)', html)
     if not urls:
         log("    BBLAM: ไม่พบลิงก์ PDF ในหน้า (หน้าอาจต้องกดยอมรับคำเตือนก่อน)", len(html))
         return {}, [BBL_PAGE]
     data = get(urls[0])
+    log("    BBLAM: ไฟล์", urls[0].rsplit("/", 1)[-1], len(data), "ไบต์")
     res, n_row, cache = {}, 0, {}
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         year = None
@@ -767,7 +769,7 @@ def bblam(funds, keep):
                         for p in cache[c]:
                             res.setdefault(p, {})[iso] = "วันหยุดทำการซื้อขาย (ตามตารางของ บลจ.)"
                         n_row += 1
-    log(f"    BBLAM: {n_row} แถว, {len(res)} โครงการ")
+    log(f"    BBLAM: {n_row} แถว, {len(res)} โครงการ, ตัวอย่างรหัส {sorted(cache)[:8]}")
     return res, [BBL_PAGE]
 
 
