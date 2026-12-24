@@ -7,6 +7,8 @@ on:
       name_a: { description: "ชื่อรอบ A", default: "PC" }
       run_b: { description: "run id รอบ B", required: true }
       name_b: { description: "ชื่อรอบ B", default: "GitHub" }
+      art_a: { description: "ชื่อ artifact รอบ A (site = update.yml, data = update-cloud.yml)", default: "site" }
+      art_b: { description: "ชื่อ artifact รอบ B", default: "data" }
 
 permissions:
   contents: read
@@ -18,9 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: site, path: a, run-id: "${{ inputs.run_a }}", github-token: "${{ github.token }}" }
+        with: { name: "${{ inputs.art_a }}", path: a, run-id: "${{ inputs.run_a }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
-        with: { name: site, path: b, run-id: "${{ inputs.run_b }}", github-token: "${{ github.token }}" }
+        with: { name: "${{ inputs.art_b }}", path: b, run-id: "${{ inputs.run_b }}", github-token: "${{ github.token }}" }
       - name: เทียบ
         env: { NAME_A: "${{ inputs.name_a }}", NAME_B: "${{ inputs.name_b }}" }
-        run: python3 tools/compare_runs.py a/data b/data
+        run: |
+          da=$(dirname "$(find a -name fund_index.js | head -1)"); db=$(dirname "$(find b -name fund_index.js | head -1)")
+          echo "A=$da B=$db"
+          python3 tools/compare_runs.py "$da" "$db"
