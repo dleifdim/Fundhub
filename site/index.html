@@ -514,6 +514,7 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .ss-leg{display:flex;gap:16px;font-size:12.5px;color:#4A5B4F;flex-wrap:wrap}.ss-leg span{display:inline-flex;align-items:center;gap:6px}.ss-leg i{display:inline-block;width:16px;height:3px}
 .ss-yrs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.ss-yrs div{background:#F4F7F5;border-radius:6px;padding:5px 8px;display:flex;justify-content:space-between;font-size:13px}.ss-yrs .up b{color:#1B7A3E}.ss-yrs .down b{color:#C62828}.ss-fn{font-size:11px;color:#5C6B61}
 .ss-t{width:100%;border-collapse:collapse;font-size:13.5px}.ss-t th{text-align:left;color:#5C6B61;font-weight:600;border-bottom:2px solid #B09B5E;padding:4px 6px}.ss-t td{border-bottom:1px solid #E3E8E4;padding:5px 6px}.ss-t td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.ss-t .up{color:#1B7A3E}.ss-t .down{color:#C62828}
+.fsdl{align-self:center;font-size:13.5px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;padding:6px 4px}.fsdl:hover{color:var(--ink)}
 /* หน้าข่าว: ไม่ให้แถบสารบัญหรือเนื้อหากว้างดันหน้าเกินจอมือถือ (ข้อความโดนตัดขวา) */
 main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100%}
 /* ปฏิทินเศรษฐกิจ (จาก Morning brief) */
@@ -875,7 +876,7 @@ function rowHtml(f) {
     <td class="r">${y == null ? na(f.ipo ? 'กองใหม่' : '–') : `<span class="num ${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`}</td>
     <td class="r">${t == null ? na() : `<span class="num">${t.toFixed(2)}%</span>`}</td>
     <td>${f.div ? esc(f.div) : na()}</td>
-    <td><div class="acts">${f.pdf ? `<a class="btn pri" href="${esc(f.pdf)}" target="_blank" rel="noopener">${ICON_DOC}Factsheet</a>` : `<span class="btn" aria-disabled="true">${ICON_DOC}Factsheet</span>`}</div></td></tr>`;
+    <td><div class="acts">${f.pdf ? `<a class="btn pri" href="${esc(fsView(f.pdf))}" target="_blank" rel="noopener" title="เปิดดูในเบราว์เซอร์">${ICON_DOC}Factsheet</a>` : `<span class="btn" aria-disabled="true">${ICON_DOC}Factsheet</span>`}</div></td></tr>`;
 }
 const DEF_DIR = { ret: 'desc', ytd: 'desc', r3: 'desc', ter: 'asc', risk: 'asc', code: 'asc', div: 'asc' };
 function sh(key, label, w, right) {
@@ -965,6 +966,8 @@ let MPORT = null, masterP = null;
 const loadMaster = () => masterP || (masterP = fetch('master/master.json?v=__BUILD__')
   .then((r) => (r.ok ? r.json() : null)).then((j) => (MPORT = j)).catch(() => null));
 let MIDX = null, PCODE = null;
+// เปิด factsheet ดูในเบราว์เซอร์เลย ไม่ต้องดาวน์โหลด: ไฟล์ของ ก.ล.ต. ส่งมาแบบให้ดาวน์โหลด จึงเปิดผ่านตัวแสดง PDF ของ Google
+function fsView(u) { u = safeUrl(u); return u ? 'https://docs.google.com/viewer?url=' + encodeURIComponent(u) : ''; }
 function sameMaster(isin, self) {  // กองไทยอื่นที่ลงทุนในกองทุนหลักตัวเดียวกัน (ใช้ข้อมูลจาก factsheet ของกองนั้นแทนได้)
   if (!MIDX) { MIDX = {}; for (const [p, i] of Object.entries(MPORT.p2i || {})) (MIDX[i] = MIDX[i] || []).push(p); }
   if (!PCODE) { PCODE = {}; for (const x of funds) if (x.proj && !PCODE[x.proj]) PCODE[x.proj] = x.code; }
@@ -984,7 +987,7 @@ const mSrc = (x, fsAsof) => {
   if (!x) return '';
   if (!x.asof && x.src === 'factsheet' && fsAsof && !x.via) x = { ...x, asof: fsAsof };  // วันที่ไม่ได้ระบุแยก: ใช้วันที่ของ factsheet
   const d = x.asof ? new Date(x.asof + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  const who = x.src === 'factsheet' ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">factsheet ของ${x.via ? ' ' + esc(x.via) : 'กองนี้'}</a>${x.via ? ' (ลงทุนในกองทุนหลักเดียวกัน)' : ''}` : x.src === 'single' ? 'ทรัสต์ที่ถือสินทรัพย์ชนิดเดียว'
+  const who = x.src === 'factsheet' ? `<a href="${esc((/secdocumentstorage/.test(x.url || '') ? fsView(x.url) : safeUrl(x.url)) || '#')}" target="_blank" rel="noopener">factsheet ของ${x.via ? ' ' + esc(x.via) : 'กองนี้'}</a>${x.via ? ' (ลงทุนในกองทุนหลักเดียวกัน)' : ''}` : x.src === 'single' ? 'ทรัสต์ที่ถือสินทรัพย์ชนิดเดียว'
     : x.url ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.src)}</a>` : esc(x.src || '');
   return [d && `ข้อมูล ณ ${d}`, who && `ที่มา: ${who}`].filter(Boolean).join(' · ');
 };
@@ -1986,9 +1989,9 @@ function renderDetail(f) {
         ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดกองทุนไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'}</p>` : ''}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px">
-        ${au ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>` : ''}
+        ${au ? (/\.pdf(\?|$)/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(fsView(au))}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ. เปิดดูในเบราว์เซอร์">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
         ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_DL}Export หน้านี้</button>` : ''}
-        ${pdf ? `<a class="btn pri dbtn" href="${esc(pdf)}" target="_blank" rel="noopener">${ICON_DOC}เปิด Factsheet (PDF)</a>` : ''}
+        ${pdf ? `<a class="btn pri dbtn" href="${esc(fsView(pdf))}" target="_blank" rel="noopener">${ICON_DOC}เปิดดู Factsheet</a><a class="fsdl" href="${esc(pdf)}" target="_blank" rel="noopener" title="ดาวน์โหลดไฟล์ PDF จาก ก.ล.ต.">ดาวน์โหลด PDF</a>` : ''}
       </div>
     </div>
     <div class="kpis">
@@ -2469,7 +2472,7 @@ function renderCompare() {
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><a class="fl" style="font-size:19px;font-weight:700;overflow-wrap:anywhere" href="#f=${encodeURIComponent(f.code)}">${esc(f.code)}</a><button type="button" class="x" data-rmc="${esc(f.code)}" aria-label="เอา ${esc(f.code)} ออกจากการเปรียบเทียบ"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <span style="font-size:15px;color:var(--ink2);line-height:1.45">${esc(f.name)}</span>
       <span style="font-size:13px;color:var(--faint)">${esc(amcShort(f.amc))} · ${esc(TYPE_LABEL[f.type])}</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">${f.pdf ? `<a class="btn pri" style="min-height:40px;font-size:14px;padding:0 12px" href="${esc(f.pdf)}" target="_blank" rel="noopener">Factsheet</a>` : ''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">${f.pdf ? `<a class="btn pri" style="min-height:40px;font-size:14px;padding:0 12px" href="${esc(fsView(f.pdf))}" target="_blank" rel="noopener">Factsheet</a>` : ''}</div>
     </div>`).join('');
   $('compareView').innerHTML = `
     <a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปเลือกกองทุน</a>
