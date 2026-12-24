@@ -888,6 +888,77 @@ def talis(funds, keep):
     return res, [TALIS_PAGE]
 
 
+# ------------------------------------------------------------------ abrdn (อเบอร์ดีน): ตาราง PDF ครึ่งปีต่อหน้า (2 เดือนต่อแถว อา.-ส., รหัสใต้วันที่หยุด)
+ABRDN_PDF = "https://www.aberdeeninvestments.com/docs?editionid=E-001137"
+
+
+def abrdn(funds, keep):
+    import io
+    import pdfplumber
+    data = get(ABRDN_PDF)
+    if data[:4] != b"%PDF":
+        log("    abrdn: ไม่ใช่ไฟล์ PDF", len(data))
+        return {}, [ABRDN_PDF]
+    res, n_row = {}, 0
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        for pg in pdf.pages:
+            ptxt = pg.extract_text() or ""
+            ym = re.search(r"year\s+(20\d\d)\s*\((January|July)", ptxt)
+            if not ym:
+                continue
+            year, start = int(ym.group(1)), (1 if ym.group(2) == "January" else 7)
+            allc = set(re.findall(r"\(([A-Z][A-Z0-9]+(?:-[A-Z0-9]+)*)\s*\)", re.sub(r"-\s+", "-", ptxt)))
+            allp = set()
+            for c in allc:
+                allp |= funds.projs_for(c)
+            words = pg.extract_words()
+            mid = pg.width / 2
+            nums = [w for w in words if re.fullmatch(r"\d{1,2}", w["text"]) and 1 <= int(w["text"]) <= 31 and w["top"] > 60]
+            marks = [w for w in words if re.fullmatch(r"[A-Z][A-Z0-9\-]*(,[A-Z]+)*,?", w["text"]) and w["text"] not in ("TH", "LUX") or re.fullmatch(r"(TH|LUX)(,\s*(TH|LUX))*,?", w["text"])]
+            for half in (0, 1):
+                hn = [w for w in nums if ((w["x0"] + w["x1"]) / 2 < mid) == (half == 0)]
+                if len(hn) < 30:
+                    continue
+                xs = _clusters([(w["x0"] + w["x1"]) / 2 for w in hn], 8)
+                if len(xs) != 7:
+                    continue
+                ys = sorted(set(round(w["top"]) for w in hn))
+                gaps = sorted([(ys[i + 1] - ys[i], (ys[i] + ys[i + 1]) / 2) for i in range(len(ys) - 1)], reverse=True)[:2]
+                cuts = sorted(g[1] for g in gaps)
+                band = lambda y: sum(y > c for c in cuts)
+                for w in marks:
+                    c = (w["x0"] + w["x1"]) / 2
+                    if (c < mid) != (half == 0):
+                        continue
+                    col = min(range(7), key=lambda k: abs(xs[k] - c))
+                    if abs(xs[col] - c) > 30:
+                        continue
+                    b = band(w["top"])
+                    above = [n for n in hn if band(n["top"]) == b and abs((n["x0"] + n["x1"]) / 2 - xs[col]) < 15 and n["top"] < w["top"] + 1]
+                    if not above:
+                        continue
+                    day = int(max(above, key=lambda n: n["top"])["text"])
+                    month = start + half * 3 + b
+                    try:
+                        dt = date(year, month, day)
+                    except ValueError:
+                        continue
+                    if (dt.weekday() + 1) % 7 != col or not keep(dt.isoformat()):
+                        continue
+                    toks = [t for t in re.split(r"[,\s]+", w["text"]) if t]
+                    for t in toks:
+                        if t in ("TH", "LUX"):
+                            projs, lab = allp, ("วันหยุดไทย" if t == "TH" else "กองทุนหลักที่ลักเซมเบิร์กไม่เปิดซื้อขาย")
+                        else:
+                            projs, lab = funds.projs_for(re.sub(r"-M$", "", t)), "วันหยุดทำการของกองทุน"
+                        for p in projs:
+                            x = res.setdefault(p, {})
+                            x[dt.isoformat()] = lab if dt.isoformat() not in x or lab in x[dt.isoformat()] else x[dt.isoformat()] + " · " + lab
+                        n_row += 1
+    log(f"    abrdn: {n_row} แถว, {len(res)} โครงการ")
+    return res, ["https://www.aberdeeninvestments.com/th-th/investor"]
+
+
 ADAPTERS = [
     ("Principal", principal),
     ("KAsset", kasset),
@@ -905,6 +976,7 @@ ADAPTERS = [
     ("KKP", kkp),
     ("AssetPlus", assetplus),
     ("Talis", talis),
+    ("abrdn", abrdn),
 ]
 
 
