@@ -642,6 +642,77 @@ def oneam(funds, keep):
     return res, [ONE_PAGE]
 
 
+# ------------------------------------------------------------------ TISCO: ปฏิทินกองทุนบนเว็บ บลจ. (ขอทีละเดือน)
+TISCO_PAGE = "https://www.tiscoasset.com/calendar/"
+TISCO_API = "https://fund.tiscoasset.com/api/inquiry-fund-calendar-cms?page_start=1&page_limit=2000"
+
+
+def tisco(funds, keep):
+    import time
+    today = date.today()
+    res, n_row, cache = {}, 0, {}
+    for i in range(13):
+        y, m = today.year + (today.month - 1 + i) // 12, (today.month - 1 + i) % 12 + 1
+        y2, m2 = (y + 1, 1) if m == 12 else (y, m + 1)
+        a = int((datetime(y, m, 1, tzinfo=timezone.utc) - timedelta(hours=7)).timestamp() * 1000)
+        b = int((datetime(y2, m2, 1, tzinfo=timezone.utc) - timedelta(hours=7)).timestamp() * 1000) - 1
+        req = urllib.request.Request(TISCO_API, data=json.dumps({"action_date_from": a, "action_date_to": b}).encode(),
+                                     headers={"User-Agent": UA, "Content-Type": "application/json", "Referer": "https://fund.tiscoasset.com/fund-calendar"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = json.loads(r.read().decode("utf-8-sig")).get("data") or []
+        except Exception as e:
+            log("    TISCO", y, m, e)
+            continue
+        time.sleep(0.3)
+        for h in data:
+            if h.get("action_type") != 1 and "วันหยุด" not in (h.get("action_desc") or ""):
+                continue
+            iso = _ms_date("Date(" + str(h.get("action_date")) + ")")
+            if not iso or not keep(iso):
+                continue
+            c = h.get("fund_short_name") or ""
+            if c not in cache:
+                cache[c] = funds.projs_for(c)
+            for p in cache[c]:
+                res.setdefault(p, {})[iso] = h.get("action_type_desc_th") or "วันหยุดรับคำสั่งซื้อ/ขายคืน/สับเปลี่ยน"
+            n_row += 1
+    log(f"    TISCO: {n_row} แถว, {len(res)} โครงการ")
+    return res, [TISCO_PAGE]
+
+
+# ------------------------------------------------------------------ DAOL: ปฏิทินกองทุนบนเว็บ บลจ. (ข้อมูลฝังในหน้า)
+DAOL_PAGE = "https://www.daolinvestment.co.th/mutual-fund/info/calendar"
+
+
+def daol(funds, keep):
+    html = get(DAOL_PAGE).decode("utf-8", "ignore")
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        log("    DAOL: ไม่พบข้อมูลในหน้า", len(html))
+        return {}, [DAOL_PAGE]
+    ev = json.loads(m.group(1)).get("props", {}).get("pageProps", {}).get("initialEvents") or []
+    res, cache, n_row = {}, {}, 0
+    for e in ev:
+        try:
+            d = json.loads(e.get("id") or "{}")
+        except Exception:
+            continue
+        iso, c = d.get("date"), d.get("fundCode") or e.get("fundCode")
+        if not iso or not c or not keep(iso) or not (d.get("holidayTh") or d.get("holidayEn")):
+            continue
+        if c not in cache:
+            cache[c] = funds.projs_for(c)
+        cn = re.sub(r"\s*\(.*?\)", "", d.get("country") or "").strip()
+        lab = (f"วันหยุด{cn}: " if cn else "") + (d.get("holidayTh") or d.get("holidayEn")).strip()
+        for p in cache[c]:
+            x = res.setdefault(p, {})
+            x[iso] = lab if iso not in x or lab in x[iso] else x[iso] + " · " + lab
+        n_row += 1
+    log(f"    DAOL: {len(ev)} รายการ, {n_row} แถว, {len(res)} โครงการ")
+    return res, [DAOL_PAGE]
+
+
 ADAPTERS = [
     ("Principal", principal),
     ("KAsset", kasset),
@@ -653,6 +724,8 @@ ADAPTERS = [
     ("LHFund", lhfund),
     ("MFC", mfc),
     ("ONEAM", oneam),
+    ("TISCO", tisco),
+    ("DAOL", daol),
 ]
 
 
@@ -686,7 +759,13 @@ def main():
     out = {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": {}, "proj": {}}
     only = [x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()]
     for amc, fn in ADAPTERS:
-        if only and amc not in only:
+        if only and amc not in only:   # รันเฉพาะบาง บลจ.: เก็บข้อมูลเดิมของ บลจ. อื่นไว้
+            for p, rows in old.get("proj", {}).items():
+                keepr = [r for r in rows if r[2] == amc and keep(r[0])]
+                if keepr:
+                    out["proj"].setdefault(p, []).extend(keepr)
+            if amc in old.get("sources", {}):
+                out["sources"][amc] = old["sources"][amc]
             continue
         log(f"• {amc}")
         _DEADLINE[0] = time.time() + float(os.environ.get("AMC_MIN", "14")) * 60
@@ -704,7 +783,7 @@ def main():
                 out["sources"][amc] = dict(old["sources"][amc], stale=True)
             continue
         for p, days in res.items():
-            out["proj"].setdefault(p, []).extend([[d, n, amc] for d, n in sorted(days.items())])
+            out["proj"].setdefault(p, []).extend([[d, re.sub(r"(?i)\bfund holiday\b", "วันหยุดทำการของกองทุน", n), amc] for d, n in sorted(days.items())])
         out["sources"][amc] = {"urls": used, "n": len(res), "asof": today.isoformat()}
         log(f"  {amc}: {len(res)} โครงการ")
     for p in out["proj"]:

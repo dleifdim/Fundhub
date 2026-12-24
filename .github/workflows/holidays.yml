@@ -23,7 +23,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,7 +36,7 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: python build_holidays.py
       - name: บันทึกและเผยแพร่
-        if: ${{ (inputs.dump == '' || inputs.dump == null) && (inputs.only == '' || inputs.only == null) }}
+        if: ${{ inputs.dump == '' || inputs.dump == null }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
