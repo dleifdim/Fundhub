@@ -155,8 +155,53 @@ def parse_principal(txt, funds, res, keep):
     log(f"    Principal: อ่านได้ {nrow} แถว")
 
 
+# ------------------------------------------------------------------ KAsset (กสิกรไทย)
+KASSET_PAGE = "https://www.kasikornasset.com/th/calendar/Pages/download.aspx"
+KASSET_PDF = "https://www.kasikornasset.com/th/calendar/Documents/HdayFIFt.pdf"
+
+
+def kasset(funds, keep):
+    txt = pdf_text(get(KASSET_PDF))
+    res, nrow = {}, 0
+    year, projs, cur = None, set(), None
+    for line in txt.split("\n"):
+        line = line.strip()
+        if not line:
+            continue
+        ym = re.search(r"ประจำปี\s*(25\d\d)", line)
+        if ym:
+            year, projs, cur = int(ym.group(1)) - 543, set(), None
+            continue
+        if line.startswith("ข้อมูล ณ") or line.startswith("FFS"):
+            cur = None
+            continue
+        mc = re.search(r"\(\s*(K-[A-Za-z0-9\-\(\)&\.]+?)\s*\)\s*$", line)
+        if mc and not re.match(r"\d", line):
+            projs, cur = funds.projs_for(mc.group(1)), None
+            continue
+        m = re.match(rf"(\d{{1,2}})\s+({MONTH_RE})\s*(.*)$", line)
+        if m and year and projs:
+            try:
+                iso = date(year, TH_MONTH[m.group(2)], int(m.group(1))).isoformat()
+            except ValueError:
+                cur = None
+                continue
+            cur = iso if keep(iso) else None
+            if cur:
+                for p in projs:
+                    res.setdefault(p, {})[cur] = "วันหยุด: " + m.group(3).strip()
+                nrow += 1
+            continue
+        if cur and projs:   # บรรทัดต่อของรายชื่อประเทศ
+            for p in projs:
+                res[p][cur] = (res[p][cur] + " " + line)[:140]
+    log(f"    KAsset: อ่านได้ {nrow} แถว, {len(res)} โครงการ")
+    return res, [KASSET_PAGE]
+
+
 ADAPTERS = [
     ("Principal", principal),
+    ("KAsset", kasset),
 ]
 
 

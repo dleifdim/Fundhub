@@ -544,6 +544,7 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
 .nav.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
 .nav.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}}
 @media (max-width:600px){.nav{scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav::-webkit-scrollbar{display:none}.nav a{flex:none}.sim-k b{font-size:18px}.sim-say{font-size:16.5px}.sim-btns .btn{flex:1}}
+.hd-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.hd-l li{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line,#E5E7EB);font-size:15px}.hd-l li:first-child{border-top:0}.hd-l b{flex:0 0 118px;font-weight:600}.hd-l span{color:var(--ink2)}.hd-more summary{cursor:pointer;color:var(--accent,#1F4A2D);font-size:15px;padding:6px 0}.hd-soon{display:inline-block;background:#FEF3C7;color:#92400E;border-radius:999px;padding:1px 10px;font-size:14px;font-weight:600}
 </style>
 <script src="lib/lwc.js"></script>
 </head>
@@ -1008,6 +1009,35 @@ function masterHtml(f) {
     <div class="mp-ct">${cs.map(([c, v]) => `<div class="mp-r"><span>${esc(c)}</span><i><b style="width:${Math.max(2, v / mx * 100).toFixed(1)}%"></b></i><em>${v.toFixed(2)}%</em></div>`).join('')}</div>
     <p class="note" style="margin:0">${mSrc(m.ctSrc, fsA)}</p>` : '';
   return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}${top}${ctry}<p class="note" style="margin:0">ข้อมูลของกองทุนหลักมักเปิดเผยช้ากว่าพอร์ตของกองไทย 1–2 เดือน ไม่ใช่คำแนะนำการลงทุน</p></section>`;
+}
+/* ---------- วันหยุดทำการซื้อขายของกอง (ดึงจากประกาศของแต่ละ บลจ.) ---------- */
+let HOLP = null;
+const loadHol = () => HOLP || (HOLP = fetch('holidays/holidays.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+const hdDate = (iso, o) => new Date(iso + 'T00:00:00').toLocaleDateString('th-TH', o || { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit' });
+function holHtml(f, H) {
+  const rows = H?.proj?.[f.proj] || [];
+  const foreign = !!(f.master || (f.region && f.region !== 'th'));
+  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  const up = rows.filter((r) => r[0] >= today);
+  if (!up.length && !foreign) return '';
+  const src = rows[0] && H.sources?.[rows[0][2]], link = safeUrl(src?.urls?.[0] || '');
+  const head = '<h2>วันหยุดทำการซื้อขาย</h2>';
+  const why = '<p class="note" style="margin:8px 0 0">กองที่ลงทุนต่างประเทศจะหยุดรับคำสั่งซื้อ ขายคืน และสับเปลี่ยนในวันหยุดของประเทศที่ลงทุนหรือของกองทุนหลักด้วย แม้วันนั้นจะเป็นวันทำการของไทย คำสั่งที่ส่งในวันหยุดจะนับเป็นของวันทำการถัดไป และวันได้รับเงินค่าขายคืนจะช้าออกไปตามจำนวนวันหยุด</p>';
+  if (!up.length) {
+    return `<section class="card panel hd">${head}<p style="margin:4px 0 0">เรายังไม่มีตารางวันหยุดของกองนี้ ${foreign ? 'กองนี้ลงทุนต่างประเทศ จึงอาจมีวันหยุดนอกเหนือจากวันหยุดไทย ' : ''}ตรวจวันหยุดล่าสุดได้ที่เว็บไซต์ของ ${esc(amcShort(f.amc))}</p>${why}</section>`;
+  }
+  const li = (r) => `<li><b>${hdDate(r[0])}</b><span>${esc(r[1])}</span></li>`;
+  const first = up.slice(0, 6), rest = up.slice(6);
+  const near = Math.round((new Date(up[0][0]) - new Date(today)) / 864e5);
+  return `<section class="card panel hd">${head}
+    <p style="margin:2px 0 8px">${near <= 7 ? `<span class="hd-soon">${near === 0 ? 'วันนี้' : near === 1 ? 'พรุ่งนี้' : 'อีก ' + near + ' วัน'}</span> ` : ''}วันหยุดที่จะถึง ${up.length} วัน</p>
+    <ul class="hd-l">${first.map(li).join('')}</ul>
+    ${rest.length ? `<details class="hd-more"><summary>ดูอีก ${rest.length} วัน</summary><ul class="hd-l">${rest.map(li).join('')}</ul></details>` : ''}
+    ${why}
+    <p class="note" style="margin:6px 0 0">ที่มา: ประกาศของ ${esc(rows[0][2])}${src?.asof ? ' ณ ' + hdDate(src.asof, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}${link ? ` · <a href="${esc(/\.pdf(\?|$)/i.test(link) ? fsView(link) : link)}" target="_blank" rel="noopener">ดูประกาศต้นฉบับ</a>` : ''} บลจ. อาจเปลี่ยนวันหยุดได้ ควรตรวจกับ บลจ. ก่อนส่งคำสั่ง</p></section>`;
+}
+function fillHol(f) {
+  loadHol().then((H) => { const el = document.getElementById('hdBox'); if (el && el.dataset.code === f.code) el.innerHTML = holHtml(f, H); });
 }
 function fillMaster(f) {
   if (!f?.master) return;
@@ -2009,8 +2039,8 @@ function renderDetail(f) {
         <section class="card panel"><h2>ค่าธรรมเนียม (% ต่อปี)</h2>${feesTable(f)}</section>
         ${siblingsPanel(f)}
       </div>
-      <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${f.master ? masterHtml(f) : ''}${divPanel(f)}${riskPanel(f)}${tradePanel(f)}${aboutPanel(f)}</div>
-    </div>` : navPanel(f) + divPanel(f) + aboutPanel(f) + siblingsPanel(f)}
+      <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${f.master ? masterHtml(f) : ''}${divPanel(f)}${riskPanel(f)}<div id="hdBox" data-code="${esc(f.code)}"></div>${tradePanel(f)}${aboutPanel(f)}</div>
+    </div>` : navPanel(f) + `<div id="hdBox" data-code="${esc(f.code)}"></div>` + divPanel(f) + aboutPanel(f) + siblingsPanel(f)}
     <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ควรอ่าน Factsheet ฉบับเต็มก่อนตัดสินใจ <a href="#about">เกี่ยวกับข้อมูลและวิธีคำนวณ</a></p>`;
 }
 
@@ -3234,8 +3264,8 @@ async function route() {
     if (!window.__DETAIL[bucketOf(f)]) loading($('detailView'));
     await loadAmc(bucketOf(f));
     if (!detOf(f)) await loadAmc(f.amc);   // ไฟล์ข้อมูลรุ่นเก่า (แยกตาม บลจ.)
-    if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); fillMaster(f); }
-    { await loadHist(bucketOf(f)); if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); fillMaster(f); mountCharts(); } }
+    if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); fillMaster(f); fillHol(f); }
+    { await loadHist(bucketOf(f)); if (seq === routeSeq) { renderDetail(f); fundNewsBox(f); fillMaster(f); fillHol(f); mountCharts(); } }
   } else if (cmp) {
     scrollTo(0, 0);
     const need = [...new Set(CMP.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))];
