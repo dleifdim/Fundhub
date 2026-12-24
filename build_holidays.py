@@ -133,7 +133,7 @@ def parse_principal(txt, funds, res, keep):
             continue
         year = int(ym.group(1)) - 543
         head = b[:ym.start()]
-        codes = re.findall(r"\(\s*(PRINCIPAL\s+[A-Za-z0-9&\-\. ]+?)\s*\)", head)
+        codes = re.findall(r"\(\s*([A-Z][A-Za-z0-9&\-\. ]{2,40}?)\s*\)", head)   # (PRINCIPAL APDI) (SIGNATURE GINCOME)
         projs = set()
         for c in codes:
             projs |= funds.projs_for(re.sub(r"\s+", " ", c), "Principal")
