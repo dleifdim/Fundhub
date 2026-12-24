@@ -434,7 +434,7 @@ UOB_TYPE = {"DT": "หยุดรับคำสั่งซื้อ ขาย
 def uobam(funds, keep):
     import time
     html = get(UOB_PAGE).decode("utf-8", "ignore")
-    lst = re.findall(r'data-value="(\d+)"\s+data-fund-code="([^"]+)"', html)
+    lst = re.findall(r'data-value=["\'](\d+)["\']\s+data-fund-code=["\']([^"\']+)', html)
     if not lst:
         log("    UOBAM: หน้าไม่มีรายชื่อกอง", len(html), re.sub(r"\s+", " ", html[:300]))
     res, n_row = {}, 0
@@ -484,7 +484,7 @@ def eastspring(funds, keep):
     hdr = {"User-Agent": UA}
     html = op.open(urllib.request.Request(ES_PAGE, headers=hdr), timeout=60).read().decode("utf-8", "ignore")
     tok = re.search(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"', html)
-    body = urllib.parse.urlencode({"__RequestVerificationToken": tok.group(1) if tok else "", "ActivityType": "วันหยุดกองทุนต่างประเทศ",
+    body = urllib.parse.urlencode({"__RequestVerificationToken": tok.group(1) if tok else "", "ActivityType": "5",
                                    "Year": "", "Month": ""}).encode()
     req = urllib.request.Request(ES_PAGE + "/GetAllData", data=body, headers=dict(hdr, **{"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
                                  "X-Requested-With": "XMLHttpRequest", "Referer": ES_PAGE}))
@@ -657,7 +657,8 @@ def tisco(funds, keep):
         a = int((datetime(y, m, 1, tzinfo=timezone.utc) - timedelta(hours=7)).timestamp() * 1000)
         b = int((datetime(y2, m2, 1, tzinfo=timezone.utc) - timedelta(hours=7)).timestamp() * 1000) - 1
         req = urllib.request.Request(TISCO_API, data=json.dumps({"action_date_from": a, "action_date_to": b}).encode(),
-                                     headers={"User-Agent": UA, "Content-Type": "application/json", "Referer": "https://fund.tiscoasset.com/fund-calendar"})
+                                     headers={"User-Agent": UA, "Content-Type": "application/json", "Accept": "application/json, text/plain, */*",
+                                              "Origin": "https://fund.tiscoasset.com", "Referer": "https://fund.tiscoasset.com/fund-calendar"})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = json.loads(r.read().decode("utf-8-sig")).get("data") or []
