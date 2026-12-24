@@ -514,7 +514,10 @@ def eastspring(funds, keep):
             if not nm:
                 continue
             k = _nm(nm)
-            projs = by_name.get(k) or base.get(re.sub(r"\(.*?\)", "", k)) or set()
+            projs = by_name.get(k) or base.get(re.sub(r"\(.*?\)", "", k)) or by_name.get(k.replace("rmf", "เพื่อการเลี้ยงชีพ")) or set()
+            if not projs:   # ชื่อย่อในประกาศสั้นกว่าชื่อเต็ม: หาชื่อที่ขึ้นต้นเหมือนกัน
+                cand = [v for kk, v in by_name.items() if kk.startswith(k) or k.startswith(kk)]
+                projs = cand[0] if len(cand) == 1 else set()
             if not projs:
                 miss.add(nm)
                 continue
