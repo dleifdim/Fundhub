@@ -35,7 +35,8 @@ def get(url, tries=3, timeout=60):
                 return r.read()
         except Exception as e:
             last = e
-            time.sleep(3 * (i + 1))
+            if i < tries - 1:
+                time.sleep(3 * (i + 1))
     raise last
 
 
@@ -199,9 +200,223 @@ def kasset(funds, keep):
     return res, [KASSET_PAGE]
 
 
+# ------------------------------------------------------------------ SCBAM (ไทยพาณิชย์): ไฟล์วันหยุดรายกองที่หน้ากองบนเว็บ บลจ. ใช้
+SCBAM_HOL = "https://www.scbam.com/funddata/holiday/holiday_{}.json"
+SCBAM_PAGE = "https://www.scbam.com/fund?code={}"
+TH_CTRY_SKIP = {"ไม่ระบุ"}
+
+
+def _ms_date(s):
+    m = re.search(r"Date\((-?\d+)", s or "")
+    if not m:
+        return None
+    return (datetime.fromtimestamp(int(m.group(1)) / 1000, timezone.utc) + timedelta(hours=7)).date().isoformat()
+
+
+def scbam(funds, keep):
+    import time
+    rows = [r for r in funds.rows if "SCB" in (r["amc"] or "").upper()]
+    res, n_ok, n_row = {}, 0, 0
+    seen = set()
+    for r in rows:
+        if r["proj"] in seen:
+            continue
+        try:
+            data = json.loads(get(SCBAM_HOL.format(urllib.parse.quote(r["code"])), tries=1, timeout=30).decode("utf-8-sig"))
+        except Exception:
+            continue
+        time.sleep(0.15)
+        if not data:
+            continue
+        seen.add(r["proj"])
+        n_ok += 1
+        day = {}
+        for h in data:
+            iso = _ms_date(h.get("HolidayDate"))
+            if not iso or not keep(iso):
+                continue
+            c = (h.get("Country") or "").strip()
+            nm = (h.get("HolidayDetail") or "").strip().lstrip("?").strip() or "วันหยุดทำการ"
+            if nm.lower() == "fund holiday":
+                nm = "วันหยุดทำการของกองทุน"
+            d = day.setdefault(iso, {"c": [], "n": nm})
+            if c and c not in TH_CTRY_SKIP and c not in d["c"]:
+                d["c"].append(c)
+        for iso, d in day.items():
+            res.setdefault(r["proj"], {})[iso] = (("วันหยุด" + " ".join(d["c"]) + ": ") if d["c"] else "") + d["n"]
+            n_row += 1
+    log(f"    SCBAM: กองที่มีไฟล์ {n_ok}, {n_row} แถว")
+    return res, ["https://www.scbam.com/funds"]
+
+
+# ------------------------------------------------------------------ KTAM (กรุงไทย): ปฏิทินวันหยุดกองทุนบนเว็บ บลจ. (รวมทุกกองในไฟล์เดียว)
+KTAM_PAGE = "https://www.ktam.co.th/globalinvest/th/holidays"
+KTAM_API = "https://www.ktam.co.th/globalinvest/webapi/api/Calendar/GetCalendar?lng=th&preview=Y&act=show&currentMonth=0&currentYear=0&fund=&selldate="
+
+
+def ktam(funds, keep):
+    data = json.loads(get(KTAM_API, timeout=120).decode("utf-8-sig"))
+    res, n_row, cache = {}, 0, {}
+    for h in data.get("holidays", []):
+        iso = (h.get("hdate") or "")[:10]
+        if not re.match(r"\d{4}-\d\d-\d\d$", iso) or not keep(iso) or h.get("show", "Y") != "Y":
+            continue
+        cn = (h.get("cname") or "").strip()
+        nm = (h.get("name") or h.get("name_en") or "วันหยุดทำการ").strip()
+        label = (f"วันหยุด{cn}: " if cn else "") + nm
+        for code in h.get("hdatefunds") or []:
+            if code not in cache:
+                cache[code] = funds.projs_for(code)
+            for p in cache[code]:
+                d = res.setdefault(p, {})
+                d[iso] = (d[iso] + " · " + label) if iso in d and label not in d[iso] else label
+            n_row += 1
+    log(f"    KTAM: {n_row} แถว, {len(res)} โครงการ")
+    return res, [KTAM_PAGE]
+
+
+# ------------------------------------------------------------------ Krungsri (กรุงศรี): ปฏิทิน PDF รายกอง (ตารางเดือนละช่อง จ.-ศ. มีรหัสประเทศใต้วันที่หยุด)
+KS_PAGE = "https://www.krungsriasset.com/TH/Fund-Transaction/Fund-Calendar/"
+KS_PDF = "https://www.krungsriasset.com/DataWeb/AYFWeb/pdf/fundcalendar/calendar_{}_TH.pdf"
+KS_CODE = {"THA": "ไทย", "GBR": "อังกฤษ", "LUX": "ลักเซมเบิร์ก", "EU": "ยุโรป", "USA": "สหรัฐฯ", "US": "สหรัฐฯ", "IRL": "ไอร์แลนด์",
+           "HKG": "ฮ่องกง", "CHN": "จีน", "JPN": "ญี่ปุ่น", "SGP": "สิงคโปร์", "IND": "อินเดีย", "VNM": "เวียดนาม", "KOR": "เกาหลีใต้",
+           "TWN": "ไต้หวัน", "AUS": "ออสเตรเลีย", "FRA": "ฝรั่งเศส", "DEU": "เยอรมนี", "CHE": "สวิตเซอร์แลนด์", "IDN": "อินโดนีเซีย"}
+
+
+def _clusters(vals, gap):
+    vals = sorted(vals)
+    out = [[vals[0]]] if vals else []
+    for v in vals[1:]:
+        if v - out[-1][-1] > gap:
+            out.append([v])
+        else:
+            out[-1].append(v)
+    return [sum(c) / len(c) for c in out]
+
+
+def parse_ks_pdf(data, legend=None):
+    import io
+    import pdfplumber
+    legend = dict(KS_CODE, **(legend or {}))
+    out = {}
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        texts = pdf_text(data, "pdfium").split("ประกาศ")
+        for pg in pdf.pages:
+            words = pg.extract_words(keep_blank_chars=False, use_text_flow=False)
+            ptxt = pg.extract_text() or ""
+            ym = re.findall(r"(25\d\d)", ptxt)
+            if not ym:
+                continue
+            year = int(ym[0]) - 543
+            start = 7 if ("กรกฎาคม" in ptxt or "ธันวาคม" in ptxt and "มกราคม" not in ptxt) else 1
+            for m in re.finditer(r"([A-Z]{2,4})\s*=\s*วันหยุด\s*(\S+)", ptxt):
+                legend.setdefault(m.group(1), m.group(2))
+            nums = [w for w in words if re.fullmatch(r"\d{1,2}", w["text"]) and 1 <= int(w["text"]) <= 31]
+            codes = [w for w in words if re.fullmatch(r"[A-Z]{2,4}(,[A-Z]{2,4})*,?", w["text"])]
+            if len(nums) < 40:
+                continue
+            # แถวเดือนบน/ล่าง: แบ่งตามช่องว่างแนวตั้งที่กว้างที่สุดของตัวเลข
+            ys = sorted(set(round(w["top"]) for w in nums))
+            gaps = [(ys[i + 1] - ys[i], i) for i in range(len(ys) - 1)]
+            g, gi = max(gaps)
+            ysplit = (ys[gi] + ys[gi + 1]) / 2 if g > 40 else 1e9
+            xs = _clusters([(w["x0"] + w["x1"]) / 2 for w in nums], 6)
+            if len(xs) != 15:
+                continue
+            for half in (0, 1):
+                inb = lambda w: (w["top"] < ysplit) if half == 0 else (w["top"] >= ysplit)
+                bn = [w for w in nums if inb(w)]
+                if not bn:
+                    continue
+                rows = _clusters([w["top"] for w in bn], 4)
+                for mi in range(3):
+                    cx = xs[mi * 5: mi * 5 + 5]
+                    lo, hi = cx[0] - 25, cx[4] + 25
+                    month = start + half * 3 + mi
+                    cell = {}
+                    for w in bn:
+                        c = (w["x0"] + w["x1"]) / 2
+                        if lo <= c <= hi:
+                            col = min(range(5), key=lambda k: abs(cx[k] - c))
+                            row = min(range(len(rows)), key=lambda k: abs(rows[k] - w["top"]))
+                            cell[(row, col)] = int(w["text"])
+                    for w in codes:
+                        if not inb(w):
+                            continue
+                        c = (w["x0"] + w["x1"]) / 2
+                        if not (lo <= c <= hi):
+                            continue
+                        col = min(range(5), key=lambda k: abs(cx[k] - c))
+                        above = [k for k in range(len(rows)) if rows[k] < w["top"] - 2]
+                        if not above:
+                            continue
+                        row = max(above, key=lambda k: rows[k])
+                        day = cell.get((row, col))
+                        if not day:
+                            continue
+                        try:
+                            dt = date(year, month, day)
+                        except ValueError:
+                            continue
+                        if dt.weekday() != col:      # ตรวจว่าวันในสัปดาห์ตรงช่อง จ.-ศ.
+                            continue
+                        for cc in w["text"].strip(",").split(","):
+                            out.setdefault(dt.isoformat(), [])
+                            if cc not in out[dt.isoformat()]:
+                                out[dt.isoformat()].append(cc)
+    lab = {}
+    for iso, cc in out.items():
+        names = [legend.get(c, "กองทุนหลักไม่เปิดซื้อขาย" if c == "NDL" else c) for c in cc]
+        lab[iso] = "วันหยุด: " + ", ".join(names)
+    return lab
+
+
+def krungsri(funds, keep):
+    import time
+    rows = [r for r in funds.rows if "KRUNGSRI" in (r["amc"] or "").upper() or r["code"].upper().startswith("KF")]
+    codes = []
+    try:
+        html = get(KS_PAGE, tries=1).decode("utf-8", "ignore")
+        codes = sorted(set(re.findall(r"calendar_([^/\"']+?)_TH\.pdf", html)))
+    except Exception as e:
+        log("    Krungsri: เปิดหน้ารวมไม่ได้", e)
+    if not codes:
+        codes = sorted(set(r["code"] for r in rows))
+    res, n_ok, n_row = {}, 0, 0
+    for c in codes:
+        try:
+            data = get(KS_PDF.format(urllib.parse.quote(c)), tries=1, timeout=40)
+        except Exception:
+            continue
+        time.sleep(0.2)
+        if data[:4] != b"%PDF":
+            continue
+        try:
+            lab = parse_ks_pdf(data)
+        except Exception as e:
+            log("    Krungsri อ่าน", c, "ไม่ได้", e)
+            continue
+        projs = funds.projs_for(c)
+        if not lab or not projs:
+            continue
+        n_ok += 1
+        if n_ok == 1:
+            log("    ตัวอย่าง", c, sorted(lab.items())[:8])
+        for iso, l in lab.items():
+            if keep(iso):
+                for p in projs:
+                    res.setdefault(p, {})[iso] = l
+                n_row += 1
+    log(f"    Krungsri: อ่าน PDF ได้ {n_ok} กอง, {n_row} แถว, {len(res)} โครงการ")
+    return res, [KS_PAGE]
+
+
 ADAPTERS = [
     ("Principal", principal),
     ("KAsset", kasset),
+    ("SCBAM", scbam),
+    ("KTAM", ktam),
+    ("Krungsri", krungsri),
 ]
 
 
@@ -243,7 +458,7 @@ def main():
         except Exception as e:
             log(f"  {amc} อ่านไม่ได้ ({e}) ใช้ข้อมูลเดิม")
             res, used = None, None
-        if res is None:   # ล้มเหลว: เก็บของเดิมของ บลจ. นี้ไว้
+        if not res:   # ล้มเหลวหรือไม่ได้ข้อมูล: เก็บของเดิมของ บลจ. นี้ไว้
             for p, rows in old.get("proj", {}).items():
                 keepr = [r for r in rows if r[2] == amc and keep(r[0])]
                 if keepr:
