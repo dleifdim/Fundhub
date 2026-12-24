@@ -742,9 +742,21 @@ def fetch_nav(api, cache, targets, years):
                 ok = pull(since, None)
         if back:
             until = (date.fromisoformat(old[0][0]) - timedelta(days=1)).isoformat()
+            def pull_range(a, b):
+                if not pull(a, None if generic else cls, b) and not generic:
+                    pull(a, None, b)
             try:
-                if not pull(start_all, None if generic else cls, until) and not generic:
-                    pull(start_all, None, until)
+                try:
+                    pull_range(start_all, until)
+                except Exception as e1:
+                    # API บางครั้งตอบ 400 ตอนเปิดหน้าถัดไปของช่วงยาวหลายสิบปี: แบ่งขอทีละ 2 ปี
+                    log(f"    {code}: ขอช่วงยาวไม่ได้ ({str(e1)[:60]}) แบ่งขอทีละ 2 ปี")
+                    a = date.fromisoformat(start_all)
+                    end = date.fromisoformat(until)
+                    while a <= end:
+                        b = min(end, date(a.year + 2, a.month, min(a.day, 28)) - timedelta(days=1))
+                        pull_range(a.isoformat(), b.isoformat())
+                        a = b + timedelta(days=1)
                 with lock:
                     full_set.add(fid)   # ดึงย้อนหลังแล้ว (ได้หรือไม่ได้ก็ไม่ต้องลองซ้ำ)
                     nback[0] += 1
