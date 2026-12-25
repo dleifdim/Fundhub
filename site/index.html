@@ -1067,7 +1067,7 @@ function holHtml(f, H) {
   const first = up.slice(0, 6), rest = up.slice(6);
   const near = Math.round((new Date(up[0][0]) - new Date(today)) / 864e5);
   return `<section class="card panel hd">${head}
-    <p style="margin:2px 0 8px">${near <= 7 ? `<span class="hd-soon">${near === 0 ? 'วันนี้' : near === 1 ? 'พรุ่งนี้' : 'อีก ' + near + ' วัน'}</span> ` : ''}วันหยุดที่จะถึง ${up.length} วัน</p>
+    ${near <= 7 ? `<p style="margin:2px 0 8px"><span class="hd-soon">${near === 0 ? 'หยุดวันนี้' : near === 1 ? 'หยุดพรุ่งนี้' : 'หยุดอีก ' + near + ' วัน'}</span></p>` : '<div style="height:4px"></div>'}
     <ul class="hd-l">${first.map(li).join('')}</ul>
     ${rest.length ? `<details class="hd-more"><summary>ดูอีก ${rest.length} วัน</summary><ul class="hd-l">${rest.map(li).join('')}</ul></details>` : ''}
     ${why}
