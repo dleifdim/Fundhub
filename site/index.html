@@ -1021,6 +1021,7 @@ function amcFs(f, au) {
   if (f.amc === 'C0000005022') return { u: `https://aspdocumentsprd.blob.core.windows.net/public/PB_Fundfactsheet/${encodeURIComponent(f.code)}_fundfactsheet.pdf`, pdf: true };   // Asset Plus: หนังสือชี้ชวนส่วนสรุป
   if (f.amc === 'C0000006099') return { u: `https://www.xspringcapital.com/th/xspring-am/all-fund/${encodeURIComponent(f.code.toLowerCase())}`, pdf: false };   // Xspring: เว็บย้ายที่อยู่ ลิงก์เดิมพาไปหน้าแรก
   { const m = /uobam\.co\.th\/(?:th|en)\/mutual-fund\/(\d+)(?:[/?#]|$)/i.exec(au); if (m) return { u: `https://www.uobam.co.th/th/factsheet/amcs/999/funds/${m[1]}`, pdf: true }; }   // UOB: หนังสือชี้ชวนส่วนสรุป ใช้เลขกองเดียวกับหน้ากอง
+  if (f.amc === 'C0000005025') return /AM(%20|\s)+Sum(%20|\s)/i.test(au) ? { u: au, pdf: true } : null;   // KKP: ใช้เฉพาะไฟล์ "AM Sum" (ส่วนสรุป) ไม่ใช้ไฟล์โครงการ (PROJ) หรือหนังสือชี้ชวน
   { const m = /eastspring\.co\.th\/.*[?&]fundcode=([A-Za-z0-9]+)(?:&|$)/i.exec(au); if (m) return { u: `https://www.eastspring.co.th/THDocs/FS/${m[1]}_03.pdf`, pdf: true }; }   // รหัสภายในของ Eastspring เช่น 20A, SGI
   if (/principal\.th\/.*_Prospectus_Mini\.pdf$/i.test(au)) return { u: au.replace(/_Prospectus_Mini\.pdf$/i, '_FFS.pdf'), pdf: true };
   if (/documents\.mfcfund\.com\/.*\/Q&A\/QA_/i.test(au)) return { u: au.replace(/\/Q&A\/QA_/i, '/FactSheet/FS_'), pdf: true };
