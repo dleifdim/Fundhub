@@ -2121,7 +2121,7 @@ function renderDetail(f) {
         ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดกองทุนไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'}</p>` : ''}
       </div>
       <div class="dacts">
-        ${au && au !== fsU ? (/\.pdf(\?|$)/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
+        ${au && au !== fsU ? (/\.pdf(\?|$)|pros|prospectus/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
         ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_SHARE}Export กองนี้</button>` : ''}
         ${fsU ? `<a class="btn pri dbtn" id="fsBtn" data-code="${esc(f.code)}" href="${esc(fsU)}" target="_blank" rel="noopener" title="${afs?.pdf ? 'Factsheet บนเว็บ บลจ.' : 'Factsheet บนเว็บ ก.ล.ต.'}">${ICON_DOC}เปิดดู Factsheet</a>` : ''}${pdf ? `<a class="btn dbtn dbtn-silver" href="${esc(pdf)}" target="_blank" rel="noopener" download title="ดาวน์โหลดไฟล์ Factsheet จากเว็บ ก.ล.ต.">${ICON_DL}Download Factsheet</a>` : ''}
       </div>
