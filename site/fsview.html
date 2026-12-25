@@ -41,6 +41,7 @@ const $ = i => document.getElementById(i), msg = $('msg'), pages = $('pages');
 if (name) { $('ttl').textContent = 'Factsheet ' + name; document.title = 'Factsheet ' + name; }
 $('dl').href = src || '#'; $('og').href = src || '#';
 
+let why = '';
 function fail() {
   pages.textContent = '';
   msg.style.display = '';
@@ -50,6 +51,7 @@ function fail() {
   msg.append(p);
   const add = (h, t) => { if (!h) return; const a = document.createElement('a'); a.href = h; a.textContent = t; msg.append(a); };
   add(web, 'ไปเว็บไซต์ บลจ.'); add(src, 'ดาวน์โหลดไฟล์ ก.ล.ต.');
+  if (why) { const d = document.createElement('p'); d.style.cssText = 'font-size:13px;color:var(--mute);margin-top:10px'; d.textContent = 'สาเหตุ: ' + why; msg.append(d); }
   if (web) setTimeout(() => location.replace(web), 1500);
 }
 
@@ -79,7 +81,7 @@ async function start() {
     pdf = await pdfjsLib.getDocument({ data: buf, standardFontDataUrl: 'vendor/pdfjs/standard_fonts/' }).promise;
     msg.style.display = 'none';
     await draw();
-  } catch (e) { console.warn(e); fail(); }
+  } catch (e) { why = (e && e.message) || String(e); fail(); }
 }
 $('zi').onclick = () => { if (pdf && zoom < 2.5) { zoom += .25; draw(); } };
 $('zo').onclick = () => { if (pdf && zoom > .5) { zoom -= .25; draw(); } };
