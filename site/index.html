@@ -895,7 +895,7 @@ function rowHtml(f) {
     <td class="r">${y == null ? na(f.ipo ? 'กองใหม่' : '–') : `<span class="num ${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`}</td>
     <td class="r">${t == null ? na() : `<span class="num">${t.toFixed(2)}%</span>`}</td>
     <td>${f.div ? esc(f.div) : na()}</td>
-    <td><div class="acts">${f.pdf ? `<a class="btn pri" href="${esc(fsView(f.pdf))}" target="_blank" rel="noopener" title="เปิดดูในเบราว์เซอร์">${ICON_DOC}Factsheet</a>` : `<span class="btn" aria-disabled="true">${ICON_DOC}Factsheet</span>`}</div></td></tr>`;
+    <td><div class="acts">${fsHref(f) ? `<a class="btn pri" href="${esc(fsHref(f))}" target="_blank" rel="noopener" title="เปิดดู Factsheet">${ICON_DOC}Factsheet</a>` : `<span class="btn" aria-disabled="true">${ICON_DOC}Factsheet</span>`}</div></td></tr>`;
 }
 const DEF_DIR = { ret: 'desc', ytd: 'desc', r3: 'desc', ter: 'asc', risk: 'asc', code: 'asc', div: 'asc' };
 function sh(key, label, w, right) {
@@ -986,7 +986,27 @@ const loadMaster = () => masterP || (masterP = fetch('master/master.json?v=__BUI
   .then((r) => (r.ok ? r.json() : null)).then((j) => (MPORT = j)).catch(() => null));
 let MIDX = null, PCODE = null;
 // เปิด factsheet ดูในเบราว์เซอร์เลย ไม่ต้องดาวน์โหลด: ไฟล์ของ ก.ล.ต. ส่งมาแบบให้ดาวน์โหลด จึงเปิดผ่านตัวแสดง PDF ของ Google
-function fsView(u) { u = safeUrl(u); return u ? 'https://docs.google.com/viewer?url=' + encodeURIComponent(u) : ''; }
+/* เปิด PDF ตรง ๆ ในเบราว์เซอร์ (เดิมผ่าน Google Docs Viewer ซึ่งบางองค์กรบล็อก) */
+function fsView(u) { return safeUrl(u) || ''; }
+/* ลิงก์ Factsheet บนเว็บ บลจ. ของกองนี้ (ใช้แทนไฟล์บนเว็บ ก.ล.ต. ที่บางองค์กรเปิดไม่ได้)
+   รูปแบบที่ตรวจแล้ว: KAsset, กรุงศรี, พรินซิเพิล (PDF factsheet), SCBAM (หน้ากองบนเว็บ), LH (ลิงก์ factsheet อยู่แล้ว)
+   บลจ. อื่นใช้ลิงก์ที่ บลจ. แจ้งไว้กับ ก.ล.ต. (หน้ากองหรือเอกสารสรุปข้อมูลสำคัญ) */
+/* ลิงก์ Factsheet สำหรับปุ่มในตาราง/หน้าเปรียบเทียบ: เว็บ บลจ. ถ้าสร้างได้ ไม่งั้นไฟล์ ก.ล.ต. */
+function fsHref(f) {
+  const a = ['C0000000021', 'C0000000709', 'C0000000239'].includes(f.amc) ? amcFs(f) : null;
+  return a?.u || safeUrl(f.pdf) || '';
+}
+function amcFs(f, au) {
+  const c = encodeURIComponent(f.code).replace(/%28/g, '(').replace(/%29/g, ')');
+  au = au || '';
+  if (f.amc === 'C0000000021' || /kasikornasset\.com/.test(au)) return { u: `https://www.kasikornasset.com/FundDocument/Fund_Fact_Sheet/${c}.pdf`, pdf: true };
+  if (f.amc === 'C0000000709' || /krungsriasset\.com/.test(au)) return { u: `https://www.krungsriasset.com/DataWeb/AYFWeb/th/pdf/FFS_${c}_TH.pdf`, pdf: true };
+  if (f.amc === 'C0000000239' || /scbam\.com/.test(au)) return { u: `https://www.scbam.com/fund?code=${c}`, pdf: false };
+  if (/principal\.th\/.*_Prospectus_Mini\.pdf$/i.test(au)) return { u: au.replace(/_Prospectus_Mini\.pdf$/i, '_FFS.pdf'), pdf: true };
+  if (/documents\.mfcfund\.com\/.*\/Q&A\/QA_/i.test(au)) return { u: au.replace(/\/Q&A\/QA_/i, '/FactSheet/FS_'), pdf: true };
+  const v = safeUrl(au);
+  return v ? { u: v, pdf: /\.pdf(\?|$)/i.test(v) } : null;
+}
 function sameMaster(isin, self) {  // กองไทยอื่นที่ลงทุนในกองทุนหลักตัวเดียวกัน (ใช้ข้อมูลจาก factsheet ของกองนั้นแทนได้)
   if (!MIDX) { MIDX = {}; for (const [p, i] of Object.entries(MPORT.p2i || {})) (MIDX[i] = MIDX[i] || []).push(p); }
   if (!PCODE) { PCODE = {}; for (const x of funds) if (x.proj && !PCODE[x.proj]) PCODE[x.proj] = x.code; }
@@ -2059,7 +2079,7 @@ function idLine(f) {
   return `<div class="idl">${sent ? `<p>${esc(sent)}</p>` : ''}${tags.length ? `<div class="idl-t">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`;
 }
 function renderDetail(f) {
-  const d = detOf(f), r = f.risk, y = f.ret, t = f.ter, dv = f.div, pdf = f.pdf, au = amcUrlOf(f);
+  const d = detOf(f), r = f.risk, y = f.ret, t = f.ter, dv = f.div, pdf = f.pdf, au = amcUrlOf(f), afs = amcFs(f, au);
   const asof = fact(f, 'urls')[0]?.as_of_date;
   const asofTh = asof ? new Date(asof + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const m = fact(f, 'minimums')[0], sub = fact(f, 'periods').find((p) => /sub/i.test(p.type || ''));
@@ -2080,9 +2100,9 @@ function renderDetail(f) {
         ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดกองทุนไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'}</p>` : ''}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px">
-        ${au ? (/\.pdf(\?|$)/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(fsView(au))}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ. เปิดดูในเบราว์เซอร์">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
+        ${au && au !== afs?.u ? (/\.pdf(\?|$)/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
         ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_DL}Export หน้านี้</button>` : ''}
-        ${pdf ? `<a class="btn pri dbtn" href="${esc(fsView(pdf))}" target="_blank" rel="noopener">${ICON_DOC}เปิดดู Factsheet</a><a class="fsdl" href="${esc(pdf)}" target="_blank" rel="noopener" title="ดาวน์โหลดไฟล์ PDF จาก ก.ล.ต.">ดาวน์โหลด PDF</a>` : ''}
+        ${afs ? `<a class="btn pri dbtn" href="${esc(afs.u)}" target="_blank" rel="noopener" title="${afs.pdf ? 'Factsheet บนเว็บ บลจ.' : 'หน้ากองทุนบนเว็บ บลจ. มีลิงก์ Factsheet'}">${ICON_DOC}${afs.pdf ? 'เปิดดู Factsheet' : 'Factsheet (เว็บ บลจ.)'}</a>` : ''}${pdf ? `<a class="${afs ? 'fsdl' : 'btn pri dbtn'}" href="${esc(pdf)}" target="_blank" rel="noopener" title="ไฟล์ Factsheet บนเว็บ ก.ล.ต.">${afs ? 'Factsheet จาก ก.ล.ต.' : ICON_DOC + 'เปิดดู Factsheet'}</a>` : ''}
       </div>
     </div>
     <div class="kpis">
@@ -2563,7 +2583,7 @@ function renderCompare() {
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><a class="fl" style="font-size:19px;font-weight:700;overflow-wrap:anywhere" href="#f=${encodeURIComponent(f.code)}">${esc(f.code)}</a><button type="button" class="x" data-rmc="${esc(f.code)}" aria-label="เอา ${esc(f.code)} ออกจากการเปรียบเทียบ"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <span style="font-size:15px;color:var(--ink2);line-height:1.45">${esc(f.name)}</span>
       <span style="font-size:13px;color:var(--faint)">${esc(amcShort(f.amc))} · ${esc(TYPE_LABEL[f.type])}</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">${f.pdf ? `<a class="btn pri" style="min-height:40px;font-size:14px;padding:0 12px" href="${esc(fsView(f.pdf))}" target="_blank" rel="noopener">Factsheet</a>` : ''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">${fsHref(f) ? `<a class="btn pri" style="min-height:40px;font-size:14px;padding:0 12px" href="${esc(fsHref(f))}" target="_blank" rel="noopener">Factsheet</a>` : ''}</div>
     </div>`).join('');
   $('compareView').innerHTML = `
     <a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปเลือกกองทุน</a>
