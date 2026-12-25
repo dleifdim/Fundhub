@@ -65,11 +65,16 @@ def funds():
     return rows, det
 
 
-def wanted(rows, det, fsl):
+def wanted(rows, det, fsl, broken=()):
     out = set()
     for r in rows:
         m = SEC.match(r["pdf"])
-        if not m or r["code"] in fsl or r["amc"] in DIRECT:
+        if not m:
+            continue
+        if r["code"] in broken:   # ลิงก์บนเว็บ บลจ. เสีย (tools/check_fslinks.py): ใช้สำเนาแทน
+            out.add(m.group(1))
+            continue
+        if r["code"] in fsl or r["amc"] in DIRECT:
             continue
         au = ((det.get(r["code"], {}).get("urls") or [{}])[0].get("amc_url_factsheet") or "")
         if r["amc"] == "UOBAM" and re.search(r"uobam\.co\.th/(th|en)/mutual-fund/\d+", au, re.I):
@@ -96,8 +101,13 @@ def main():
         fsl = json.load(open(os.path.join(os.path.dirname(__file__), "..", "site", "fslinks.json"), encoding="utf-8")).get("links", {})
     except Exception:
         pass
+    broken = set()
+    try:
+        broken = set(json.load(open(os.path.join(os.path.dirname(__file__), "..", "site", "fsbroken.json"), encoding="utf-8")).get("codes", []))
+    except Exception:
+        pass
     rows, det = funds()
-    need = sorted(wanted(rows, det, fsl))
+    need = sorted(wanted(rows, det, fsl, broken))
     log(f"ต้องมีสำเนา {len(need)} ไฟล์")
     try:
         manifest = json.loads(req(f"{PUBLIC}/fs/manifest.json?t={int(time.time())}")[1])
