@@ -1001,10 +1001,10 @@ let FSL = {};
 const FSLP = fetch('fslinks.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j) => {
   FSL = j?.links || {};
   const b = document.getElementById('fsBtn'), c = b?.dataset.code;
-  if (b && c && FSL[c]) { b.href = FSL[c]; b.lastChild.textContent = 'เปิดดู Factsheet'; }
+  if (b && c && FSL[c]) { b.href = FSL[c].replace(/ /g, '%20'); b.lastChild.textContent = 'เปิดดู Factsheet'; }
 }).catch(() => {});
 function amcFs(f, au) {
-  if (FSL[f.code]) return { u: FSL[f.code], pdf: true };
+  if (FSL[f.code]) return { u: FSL[f.code].replace(/ /g, '%20'), pdf: true };
   const c = encodeURIComponent(f.code).replace(/%28/g, '(').replace(/%29/g, ')');
   au = au || '';
   if (f.amc === 'C0000000021' || /kasikornasset\.com/.test(au)) return { u: `https://www.kasikornasset.com/FundDocument/Fund_Fact_Sheet/${c}.pdf`, pdf: true };
