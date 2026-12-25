@@ -41,6 +41,15 @@ try:
     nav_i = c.index("nav")
     n, nv = len(idx["rows"]), sum(1 for r in idx["rows"] if r[nav_i])
     line = f"ข้อมูลกองทุนอัปเดตล่าสุด {gen.astimezone(BKK):%d/%m/%Y %H:%M} น. ({ago(gen)}ก่อน) · {n:,} กอง มี NAV {nv:,} กอง"
+    if NOW - gen > timedelta(hours=14) and not os.environ.get("DRY"):
+        # พลาดรอบตามเวลา: สั่งรอบดึงข้อมูลให้เอง (ถ้ายังไม่มีรอบที่รอ/กำลังรัน)
+        busy = gh("api", f"repos/{REPO}/actions/workflows/update-cloud.yml/runs?per_page=5", "-q",
+                  '[.workflow_runs[] | select(.status != "completed")] | length').stdout.strip()
+        if busy in ("", "0"):
+            r = gh("api", "-X", "POST", f"repos/{REPO}/actions/workflows/update-cloud.yml/dispatches", "-f", "ref=main")
+            notes.append("ข้อมูลเก่าเกิน 14 ชั่วโมง สั่งรอบดึงข้อมูลให้แล้ว" + ("" if r.returncode == 0 else f" (สั่งไม่สำเร็จ: {r.stderr.strip()[:200]})"))
+        else:
+            notes.append("ข้อมูลเก่าเกิน 14 ชั่วโมง มีรอบดึงข้อมูลกำลังรันอยู่")
     if NOW - gen > timedelta(hours=26):
         problems.append(line + " → เก่าเกิน 26 ชั่วโมง")
     else:
