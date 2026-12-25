@@ -999,7 +999,7 @@ function fsView(u) { return safeUrl(u) || ''; }
 /* ลิงก์ Factsheet สำหรับปุ่มในตาราง/หน้าเปรียบเทียบ: เว็บ บลจ. ถ้าสร้างได้ ไม่งั้นไฟล์ ก.ล.ต. */
 function fsHref(f) {
   const a = FSL[f.code] || ['C0000000021', 'C0000000709', 'C0000000239', 'C0000000460', 'C0000000569'].includes(f.amc) ? amcFs(f) : null;
-  return a?.u || safeUrl(f.pdf) || '';
+  return (a?.pdf && a.u) || safeUrl(f.pdf) || '';
 }
 /* ลิงก์ Factsheet ที่อ่านจากเว็บ บลจ. ไว้ล่วงหน้า (tools/build_fslinks.py) เช่น Talis ที่ชื่อไฟล์เปลี่ยนตามวันที่ */
 let FSL = {};
@@ -1023,7 +1023,10 @@ function amcFs(f, au) {
   if (/documents\.mfcfund\.com\/.*\/Q&A\/QA_/i.test(au)) return { u: au.replace(/\/Q&A\/QA_/i, '/FactSheet/FS_'), pdf: true };
   if (/talisam\.co\.th\/[^/?#]+\/?$/i.test(au)) return { u: au.replace(/\/?$/, '-report/'), pdf: false };   // หน้าเอกสารกองทุน
   const v = safeUrl(au);
-  return v ? { u: v, pdf: /\.pdf(\?|$)/i.test(v) } : null;
+  if (!v) return null;
+  // ลิงก์ที่ บลจ. แจ้ง ก.ล.ต. บางแห่งเป็นหนังสือชี้ชวนฉบับเต็ม/เอกสาร Q&A ไม่ใช่ factsheet แบบย่อ: ไม่ใช้เป็นปุ่ม Factsheet
+  if (/pros|prospectus|q&a|_qa\b|_qa\.|full/i.test(v) && !/summary|fact|ffs|_sum/i.test(v)) return null;
+  return { u: v, pdf: /\.pdf(\?|$)/i.test(v) };
 }
 function sameMaster(isin, self) {  // กองไทยอื่นที่ลงทุนในกองทุนหลักตัวเดียวกัน (ใช้ข้อมูลจาก factsheet ของกองนั้นแทนได้)
   if (!MIDX) { MIDX = {}; for (const [p, i] of Object.entries(MPORT.p2i || {})) (MIDX[i] = MIDX[i] || []).push(p); }
@@ -2097,7 +2100,7 @@ function idLine(f) {
   return `<div class="idl">${sent ? `<p>${esc(sent)}</p>` : ''}${tags.length ? `<div class="idl-t">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`;
 }
 function renderDetail(f) {
-  const d = detOf(f), r = f.risk, y = f.ret, t = f.ter, dv = f.div, pdf = f.pdf, au = amcUrlOf(f), afs = amcFs(f, au);
+  const d = detOf(f), r = f.risk, y = f.ret, t = f.ter, dv = f.div, pdf = f.pdf, au = amcUrlOf(f), afs = amcFs(f, au), fsU = afs?.pdf ? afs.u : safeUrl(pdf);
   const asof = fact(f, 'urls')[0]?.as_of_date;
   const asofTh = asof ? new Date(asof + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const m = fact(f, 'minimums')[0], sub = fact(f, 'periods').find((p) => /sub/i.test(p.type || ''));
@@ -2118,9 +2121,9 @@ function renderDetail(f) {
         ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดกองทุนไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'}</p>` : ''}
       </div>
       <div class="dacts">
-        ${au && au !== afs?.u ? (/\.pdf(\?|$)/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
+        ${au && au !== fsU ? (/\.pdf(\?|$)/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
         ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_SHARE}Export กองนี้</button>` : ''}
-        ${afs ? `<a class="btn pri dbtn" id="fsBtn" data-code="${esc(f.code)}" href="${esc(afs.u)}" target="_blank" rel="noopener" title="${afs.pdf ? 'Factsheet บนเว็บ บลจ.' : 'หน้ากองทุนบนเว็บ บลจ. มีลิงก์ Factsheet'}">${ICON_DOC}${afs.pdf ? 'เปิดดู Factsheet' : 'Factsheet (เว็บ บลจ.)'}</a>` : ''}${pdf ? `<a class="btn dbtn dbtn-silver" href="${esc(pdf)}" target="_blank" rel="noopener" download title="ดาวน์โหลดไฟล์ Factsheet จากเว็บ ก.ล.ต.">${ICON_DL}Download Factsheet</a>` : ''}
+        ${fsU ? `<a class="btn pri dbtn" id="fsBtn" data-code="${esc(f.code)}" href="${esc(fsU)}" target="_blank" rel="noopener" title="${afs?.pdf ? 'Factsheet บนเว็บ บลจ.' : 'Factsheet บนเว็บ ก.ล.ต.'}">${ICON_DOC}เปิดดู Factsheet</a>` : ''}${pdf ? `<a class="btn dbtn dbtn-silver" href="${esc(pdf)}" target="_blank" rel="noopener" download title="ดาวน์โหลดไฟล์ Factsheet จากเว็บ ก.ล.ต.">${ICON_DL}Download Factsheet</a>` : ''}
       </div>
     </div>
     <div class="kpis">
