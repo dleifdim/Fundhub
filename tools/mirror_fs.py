@@ -81,7 +81,9 @@ def wanted(rows, det, fsl):
 
 
 def aws(*args, body=None):
-    acct = os.environ["R2_ACCOUNT_ID"]
+    raw = os.environ["R2_ACCOUNT_ID"]
+    m = re.search(r"[0-9a-f]{32}", raw, re.I)   # ใส่มาเป็น endpoint เต็มก็ได้
+    acct = m.group(0) if m else raw.strip()
     cmd = ["aws", "s3api", *args, "--endpoint-url", f"https://{acct}.r2.cloudflarestorage.com", "--region", "auto"]
     return subprocess.run(cmd, check=True, capture_output=True, text=True)
 
