@@ -1015,8 +1015,24 @@ fetch('fsmirror.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j
 }).catch(() => {});
 /* กองที่ลิงก์ factsheet บนเว็บ บลจ. เสีย (เช็กทุกเดือนโดย tools/check_fslinks.py): ใช้สำเนาของ ก.ล.ต. บน R2 แทน */
 let FSB = null;
-const fsFix = (f, a, pdf) => { if (a?.pdf && FSB?.has(f.code)) { const m = fsMirror(pdf); if (m) return { u: m, pdf: true, mir: true }; } return a; };
-const fsBtnFix = () => { const b = document.getElementById('fsBtn'), c = b?.dataset.code; if (b && c && FSB?.has(c)) { const m = fsMirror(b.dataset.sec); if (m) { b.href = m; b.lastChild.textContent = 'เปิดดู Factsheet'; b.title = 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)'; b.hidden = false; } } };
+const fsFix = (f, a, pdf) => {
+  if (!(a?.pdf && FSB?.has(f.code))) return a;
+  const m = fsMirror(pdf); if (m) return { u: m, pdf: true, mir: true };
+  // ชนิดหน่วยที่ไม่มีไฟล์ของตัวเอง: ใช้ factsheet ของชนิดหน่วยอื่นในกองเดียวกัน
+  for (const s of (f.proj ? funds.filter((x) => x.proj === f.proj && x.code !== f.code) : [])) {
+    if (!FSB.has(s.code)) { const b = amcFs(s, ''); if (b?.pdf) return { u: b.u, pdf: true, sib: s.code }; }
+    const m2 = fsMirror(s.pdf); if (m2) return { u: m2, pdf: true, mir: true, sib: s.code };
+  }
+  return null;
+};
+const fsBtnFix = () => {
+  const b = document.getElementById('fsBtn'), f = b && byCode.get(b.dataset.code);
+  if (!f || !FSB?.has(f.code) || b.dataset.mir) return;
+  const a = fsFix(f, { pdf: true }, f.pdf);
+  if (!a) { b.hidden = true; return; }
+  b.href = a.u; b.lastChild.textContent = 'เปิดดู Factsheet'; b.hidden = false;
+  b.title = a.sib ? `Factsheet ของ ${a.sib} (กองเดียวกัน)` : 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)';
+};
 fetch('fsbroken.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j) => { if (Array.isArray(j?.codes)) { FSB = new Set(j.codes); fsBtnFix(); } }).catch(() => {});
 const FSLP = fetch('fslinks.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j) => {
   FSL = j?.links || {};
@@ -2143,7 +2159,7 @@ function renderDetail(f) {
       <div class="dacts">
         ${webU ? (/\.pdf(\?|$)|pros|prospectus/i.test(webU) ? `<a class="btn dbtn dbtn-web" href="${esc(webU)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(webU)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
         ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_SHARE}Export กองนี้</button>` : ''}
-        ${fsU ? `<a class="btn pri dbtn" id="fsBtn" data-code="${esc(f.code)}" data-sec="${esc(safeUrl(pdf))}" href="${esc(fsU)}" target="_blank" rel="noopener"${fsU === safeUrl(pdf) ? ' hidden' : ''} title="${afs?.mir ? 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)' : afs?.pdf ? 'Factsheet บนเว็บ บลจ.' : fsU === fsMir ? 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)' : 'ไปหน้ากองทุนบนเว็บ บลจ. แล้วเลือก Factsheet'}">${ICON_DOC}${fsU === fsWeb ? 'Factsheet (เว็บ บลจ.)' : 'เปิดดู Factsheet'}</a>` : ''}${pdf ? `<a class="btn dbtn dbtn-silver" href="${esc(pdf)}" target="_blank" rel="noopener" download title="ดาวน์โหลดไฟล์ Factsheet จากเว็บ ก.ล.ต.">${ICON_DL}Download Factsheet</a>` : ''}
+        ${fsU ? `<a class="btn pri dbtn" id="fsBtn" data-code="${esc(f.code)}" data-sec="${esc(safeUrl(pdf))}" href="${esc(fsU)}" target="_blank" rel="noopener"${fsU === safeUrl(pdf) ? ' hidden' : ''} ${afs?.mir || afs?.sib ? ' data-mir="1"' : ''} title="${afs?.sib ? `Factsheet ของ ${esc(afs.sib)} (กองเดียวกัน)` : afs?.mir ? 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)' : afs?.pdf ? 'Factsheet บนเว็บ บลจ.' : fsU === fsMir ? 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)' : 'ไปหน้ากองทุนบนเว็บ บลจ. แล้วเลือก Factsheet'}">${ICON_DOC}${fsU === fsWeb ? 'Factsheet (เว็บ บลจ.)' : 'เปิดดู Factsheet'}</a>` : ''}${pdf ? `<a class="btn dbtn dbtn-silver" href="${esc(pdf)}" target="_blank" rel="noopener" download title="ดาวน์โหลดไฟล์ Factsheet จากเว็บ ก.ล.ต.">${ICON_DL}Download Factsheet</a>` : ''}
       </div>
     </div>
     <div class="kpis">
