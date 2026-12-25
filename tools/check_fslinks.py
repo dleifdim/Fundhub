@@ -72,7 +72,7 @@ def check(url):
     """'ok' | 'broken' | 'unknown'"""
     try:
         r = urllib.request.Request(url, headers={"User-Agent": UA, "Range": "bytes=0-7"})
-        with urllib.request.urlopen(r, timeout=40) as resp:
+        with urllib.request.urlopen(r, timeout=25) as resp:
             head = resp.read(8)
             if head.startswith(b"%PDF"):
                 return "ok"
@@ -111,10 +111,16 @@ def main():
     def run_host(item):
         host, urls = item
         stat = defaultdict(int)
+        streak = 0
         for u in urls:
+            if streak >= 5:   # เว็บนี้ปฏิเสธหรือเชื่อมต่อไม่ได้ติดกัน: หยุดเช็กเว็บนี้ ใช้ลิงก์เดิม
+                result[u] = "unknown"
+                stat["skipped"] += 1
+                continue
             s = check(u)
             result[u] = s
             stat[s] += 1
+            streak = streak + 1 if s == "unknown" else 0
             time.sleep(0.5)   # ไม่ยิงถี่ใส่เว็บเดียว
         return host, dict(stat)
     with ThreadPoolExecutor(8) as ex:
