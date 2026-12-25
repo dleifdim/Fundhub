@@ -10,6 +10,7 @@ import re
 import sys
 import time
 import html
+import urllib.request
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
@@ -88,7 +89,31 @@ def eastspring(rows):
     return out
 
 
-ADAPTERS = {"Talis": talis, "Eastspring": eastspring}
+def bblam(rows):
+    """Factsheet ของ บลจ.บัวหลวง อยู่บนเว็บธนาคารกรุงเทพ: {รหัสตัวเล็กไม่มีขีด}-factsheet-th.pdf · ตรวจว่ามีไฟล์จริงก่อนเก็บ"""
+    base = "https://www.bangkokbank.com/content/dam/bangkokbank/business-units/personal-banking/save-and-invest/mutual-funds/fact-sheet/"
+    codes = [r["code"] for r in rows if r["amc"] == "BBLAM"]
+
+    def one(code):
+        u = base + re.sub(r"[^a-z0-9]", "", code.lower()) + "-factsheet-th.pdf"
+        try:
+            req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": "FundHub/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                ok = r.status == 200 and "pdf" in (r.headers.get("Content-Type") or "").lower()
+            return code, u if ok else None
+        except Exception:
+            return code, None
+
+    out = {}
+    with ThreadPoolExecutor(6) as ex:
+        for code, u in ex.map(one, codes):
+            if u:
+                out[code] = u
+    log(f"BBLAM: {len(out)}/{len(codes)} กอง")
+    return out
+
+
+ADAPTERS = {"Talis": talis, "Eastspring": eastspring, "BBLAM": bblam}
 
 
 def main():
