@@ -3020,9 +3020,9 @@ const TX_DEF = { sal: 50000, bonus: 0, inc2: 0, inc8: 0, inc5: 0, wht: 0,
   life: 0, health: 0, spLife: 0, pHealth: 0, pension: 0,
   pvd: 0, gpf: 0, teach: 0, nsf: 0,
   se: 0, oth: 0, donP: 0, donE: 0, donG: 0,
-  rmf: '', esg: '', esgx: 0, ltfx: 0 };
+  rmf: '', esg: '', esgx: 0, ltfx: 0, whtMode: '' };
 let TX = { ...TX_DEF };
-try { const s = JSON.parse(localStorage.getItem('fundhub-tax2') || 'null'); if (s) TX = { ...TX_DEF, ...s }; } catch {}
+try { const s = JSON.parse(localStorage.getItem('fundhub-tax2') || 'null'); if (s) { TX = { ...TX_DEF, ...s }; if (!s.whtMode && +s.wht > 0) TX.whtMode = 'known'; } } catch {}
 const baht = (v) => Math.round(v).toLocaleString('th-TH') + ' บาท';
 const nz = (v) => Math.max(0, +v || 0);
 const PLAN_KEYS = ['rmf', 'esg', 'esgx', 'ltfx'];
@@ -3129,7 +3129,7 @@ function taxFundList(tags, id) {
 }
 const TX_SECTIONS = [
   ['1. รายได้ทั้งปี', [['sal', 'เงินเดือน (ต่อเดือน)'], ['bonus', 'โบนัสทั้งปี'], ['inc2', 'ค่าจ้างฟรีแลนซ์ / ค่านายหน้า 40(2)', 'รวมกับเงินเดือน หักค่าใช้จ่าย 50% ไม่เกิน 100,000'],
-    ['inc8', 'ขายของออนไลน์ / ธุรกิจ 40(8)', 'หักค่าใช้จ่ายแบบเหมา 60%'], ['inc5', 'ค่าเช่าบ้าน / อาคาร 40(5)', 'หักค่าใช้จ่ายแบบเหมา 30%'], ['wht', 'ภาษีที่ถูกหัก ณ ที่จ่ายทั้งปี', 'ดูจากหนังสือรับรอง 50 ทวิ เพื่อคำนวณเงินคืน']]],
+    ['inc8', 'ขายของออนไลน์ / ธุรกิจ 40(8)', 'หักค่าใช้จ่ายแบบเหมา 60%'], ['inc5', 'ค่าเช่าบ้าน / อาคาร 40(5)', 'หักค่าใช้จ่ายแบบเหมา 30%']]],
   ['2. ครอบครัว', 'family'],
   ['3. ประกันสังคมและที่อยู่อาศัย', [['ss', 'เงินสมทบประกันสังคม', 'ปี 2569 สูงสุด 10,500 (875 × 12)'], ['home', 'ดอกเบี้ยเงินกู้ซื้อที่อยู่อาศัย', 'ไม่เกิน 100,000'], ['solar', 'ค่าติดตั้งโซลาร์รูฟท็อป', 'ตามจริง ไม่เกิน 200,000 ตามเงื่อนไขกรมสรรพากร']]],
   ['4. ประกัน', [['life', 'เบี้ยประกันชีวิต / สะสมทรัพย์', 'ไม่เกิน 100,000'], ['health', 'เบี้ยประกันสุขภาพตนเอง', 'ไม่เกิน 25,000 รวมประกันชีวิตไม่เกิน 100,000'],
@@ -3156,11 +3156,27 @@ function txFamily() {
   <div style="display:flex;flex-wrap:wrap;gap:8px 20px">${cb('kid1', 'มีบุตรคนแรก (30,000)')}${cb('fa', 'บิดาของตนเอง')}${cb('mo', 'มารดาของตนเอง')}${cb('sfa', 'บิดาคู่สมรส', !noinc)}${cb('smo', 'มารดาคู่สมรส', !noinc)}</div>
   <p class="note">บุตรต้องอายุไม่เกิน 20 ปี หรือ 20–25 ปีที่ยังเรียนอยู่ · บิดามารดาลดหย่อนคนละ 30,000 ต้องอายุ 60 ปีขึ้นไปและมีเงินได้ไม่เกิน 30,000 ต่อปี (บิดามารดาคู่สมรสใช้ได้เมื่อคู่สมรสไม่มีเงินได้)</p>`;
 }
+/* ประมาณภาษีหัก ณ ที่จ่ายที่นายจ้างมักหัก: จากเงินเดือน+โบนัส หักค่าใช้จ่าย ลดหย่อนส่วนตัว ครอบครัว ประกันสังคม PVD/กบข. และ 3% ของเงินได้ 40(2) */
+function whtEstimate() {
+  const n = (k) => nz(TX[k]), salY = n('sal') * 12, wage = salY + n('bonus'), noinc = TX.status === 'spouse_noinc';
+  const par = [TX.fa, TX.mo, noinc && TX.sfa, noinc && TX.smo].filter(Boolean).length;
+  const ded = 60000 + (noinc ? 60000 : 0) + par * 30000 + (TX.kid1 ? 30000 : 0) + n('kidsB') * 30000 + n('kidsA') * 60000 + n('dis') * 60000
+    + Math.min(n('ss'), 10500) + Math.min(n('pvd'), salY * 0.15) + Math.min(n('gpf'), salY * 0.3);
+  return pit(Math.max(0, wage - Math.min(wage * 0.5, 100000) - ded)) + n('inc2') * 0.03;
+}
+function txWht() {
+  const m = TX.whtMode;
+  return `<div class="tx" id="txWht" style="margin-top:4px">
+    <label><span>เงินได้ของคุณถูกหักภาษี ณ ที่จ่ายไหม</span><select data-tx="whtMode">${[['', 'เลือกคำตอบ'], ['known', 'ถูกหัก และรู้ยอด (ดูจาก 50 ทวิ)'], ['est', 'ถูกหัก แต่ไม่รู้ยอด (ให้ประมาณให้)'], ['none', 'ไม่ถูกหักเลย']].map(([v, l]) => `<option value="${v}"${m === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <small class="note">ใช้คำนวณว่าตอนยื่นภาษีจะได้เงินคืนหรือต้องจ่ายเพิ่ม · พนักงานประจำส่วนใหญ่ถูกหักทุกเดือน</small></label>
+    ${m === 'known' ? txField('wht', 'ภาษีที่ถูกหัก ณ ที่จ่ายทั้งปี', 'รวมทุกใบ 50 ทวิ ของปี 2569 (ถ้ายังไม่ถึงสิ้นปี ใส่ยอดที่คาดว่าจะถูกหักทั้งปี)') : ''}
+  </div>`;
+}
 function renderTax() {
   $('taxView').innerHTML = `<div><h1>วางแผนลดหย่อนภาษี</h1><p class="lead">คำนวณวงเงิน RMF, ThaiESG และ ThaiESGX ที่ยังซื้อได้ พร้อมภาษีที่ประหยัดได้ ปีภาษี 2569</p></div>
     <section class="card panel"><h2>ข้อมูลของคุณ</h2>
       ${TX_SECTIONS.map(([title, f], i) => `<details class="txsec"${i < 2 ? ' open' : ''}><summary>${title}<span class="note" data-txsum="${i}"></span></summary>
-        ${f === 'family' ? txFamily() : `<div class="tx">${f.map((x) => txField(...x)).join('')}</div>`}</details>`).join('')}
+        ${f === 'family' ? txFamily() : `<div class="tx">${f.map((x) => txField(...x)).join('')}</div>${i === 0 ? txWht() : ''}`}</details>`).join('')}
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="bar" data-txreset style="width:auto;padding:0 18px">ล้างค่าที่กรอก</button><p class="note">ข้อมูลที่กรอกจำไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ได้ส่งไปที่ไหน</p></div>
     </section>
     <div id="taxOut" style="display:flex;flex-direction:column;gap:20px"></div>
@@ -3168,6 +3184,14 @@ function renderTax() {
     <section class="card panel"><h2>กองทุน RMF</h2><div data-txlist="rmf"></div></section>
     <div class="note"><b>เงื่อนไขหลักปี 2569</b><ul class="tnote"><li>ThaiESG และ ThaiESGX (เงินใหม่) ใช้วงเงินร่วมกันไม่เกิน 30% ของเงินได้และไม่เกิน 300,000 บาท ถือ 5 ปีนับจากวันซื้อ</li><li>ThaiESGX ที่สับเปลี่ยนจาก LTF ทยอยใช้สิทธิปีละไม่เกิน 50,000 บาท (ปี 2569–2572)</li><li>RMF ไม่เกิน 30% ของเงินได้ และเมื่อรวมกองทุนสำรองเลี้ยงชีพ กบข. กอช. กองทุนครูเอกชน ประกันบำนาญ ไม่เกิน 500,000 บาท ถือไม่น้อยกว่า 5 ปีและขายได้เมื่ออายุ 55 ปี</li><li>SSF ที่ซื้อใหม่ตั้งแต่ปี 2568 ไม่ได้สิทธิลดหย่อนแล้ว</li><li>ผู้มีเงินได้นอกจากเงินเดือนตั้งแต่ 120,000 บาท ต้องเทียบภาษีขั้นต่ำ 0.5% ของเงินได้ส่วนนั้นด้วย (ถ้าไม่เกิน 5,000 บาทได้รับยกเว้น)</li><li>ตัวเลขทั้งหมดเป็นการประมาณ ไม่ใช่คำแนะนำด้านภาษีหรือการลงทุน โปรดตรวจเงื่อนไขกับกรมสรรพากรและ บลจ. ก่อนซื้อ</li></ul></div>`;
   renderTaxOut(); renderTaxLists();
+}
+function whtCard(r) {
+  const m = TX.whtMode;
+  if (!m) return `<div class="card kpi"><span>ได้เงินคืน หรือต้องจ่ายเพิ่ม?</span><b style="font-size:18px;line-height:1.4">ตอบอีก 1 คำถาม</b><small><button type="button" class="linkbtn" data-txgo style="background:none;border:0;padding:0;font:inherit;color:var(--acc);text-decoration:underline;cursor:pointer">บอกว่าเงินได้ถูกหักภาษี ณ ที่จ่ายไหม →</button></small></div>`;
+  const paid = m === 'known' ? nz(TX.wht) : m === 'est' ? whtEstimate() : 0, refund = paid - r.tax;
+  const note = m === 'known' ? `เทียบกับที่ถูกหัก ณ ที่จ่าย ${baht(paid)}` : m === 'est' ? `ประมาณว่าถูกหัก ณ ที่จ่ายราว ${baht(paid)} จากเงินเดือนและลดหย่อนพื้นฐาน · ยอดจริงดูใน 50 ทวิ` : 'ไม่ได้ถูกหัก ณ ที่จ่าย จึงต้องจ่ายทั้งหมดตอนยื่นภาษี';
+  if (Math.round(refund) === 0) return `<div class="card kpi"><span>ตอนยื่นภาษี</span><b>ไม่ต้องจ่ายเพิ่ม</b><small>${note}</small></div>`;
+  return `<div class="card kpi"><span>${refund > 0 ? 'ได้เงินภาษีคืน' : 'ต้องจ่ายภาษีเพิ่ม'}${m === 'est' ? 'ประมาณ' : 'ราว'}</span><b class="${refund > 0 ? 'up' : 'down'}">${baht(Math.abs(refund))}</b><small>${note}</small></div>`;
 }
 function renderTaxOut() {
   const r = taxCalc(), none = taxCalc({ rmf: 0, esg: 0, esgx: 0, ltfx: 0 }), full = taxCalc({ rmf: '', esg: '', esgx: 0 });
@@ -3184,7 +3208,6 @@ function renderTaxOut() {
   const groups = { 1: ['ครอบครัว'], 2: ['ประกันสังคม & ที่อยู่อาศัย'], 3: ['ประกัน'], 4: ['กลุ่มเกษียณ (รวม ≤ 500,000)'], 5: ['อื่น ๆ', 'เงินบริจาค'] };
   document.querySelectorAll('[data-txsum]').forEach((el) => { const i = +el.dataset.txsum;
     el.textContent = i === 0 ? `รวม ${baht(r.inc)}` : ` ลดหย่อนได้ ${baht(r.rows.filter((x) => groups[i].includes(x[0]) && !/RMF|ThaiESG/.test(x[1])).reduce((s, x) => s + x[3], 0))}`; });
-  const refund = r.wht - r.tax;
   const planInp = (k, val) => `<input type="text" inputmode="numeric" data-tx="${k}" value="${Math.round(val).toLocaleString('th-TH')}" aria-label="จำนวนที่จะซื้อ" style="font-size:16px;padding:0 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:150px;text-align:right">`;
   const lower = BRACKETS.map((b) => b[0]).filter((c) => c < r.net).pop() || 0, toLower = r.rate > 0 ? r.net - lower : 0;
   const grp = [...new Set(r.rows.map((x) => x[0]))];
@@ -3192,7 +3215,7 @@ function renderTaxOut() {
       <div class="card kpi"><span>เงินได้สุทธิ</span><b>${baht(r.net)}</b><small>อัตราภาษีขั้นสูงสุด ${Math.round(r.rate * 100)}%</small></div>
       <div class="card kpi"><span>ภาษีที่ต้องจ่ายทั้งปี</span><b>${baht(r.tax)}</b><small>คิดเป็น ${r.inc ? (r.tax / r.inc * 100).toFixed(2) : '0.00'}% ของเงินได้${r.altUse ? ' · ใช้ภาษีขั้นต่ำ 0.5%' : ''}</small></div>
       <div class="card kpi"><span>ประหยัดภาษีจากกองทุน</span><b class="up">${baht(saved)}</b><small>${invest ? `ลงทุน ${baht(invest)} ได้คืน ${(saved / invest * 100).toFixed(1)}%` : 'ยังไม่ได้ใส่ยอดซื้อกองทุน'}</small></div>
-      ${r.wht ? `<div class="card kpi"><span>${refund >= 0 ? 'ได้เงินภาษีคืนราว' : 'ต้องจ่ายภาษีเพิ่มราว'}</span><b class="${refund >= 0 ? 'up' : 'down'}">${baht(Math.abs(refund))}</b><small>เทียบกับที่ถูกหัก ณ ที่จ่าย ${baht(r.wht)}</small></div>` : ''}
+      ${whtCard(r)}
     </div>
     <section class="card panel"><h2>วางแผนซื้อกองทุนลดหย่อนภาษี</h2>
       <div style="overflow-x:auto"><table class="dt" style="min-width:640px"><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">ซื้อได้สูงสุด</th><th scope="col" class="r">จะซื้อ</th><th scope="col">เงื่อนไข</th></tr></thead><tbody>
@@ -3239,7 +3262,7 @@ $('taxView').addEventListener('change', (e) => {
   else if (i.tagName === 'SELECT') TX[k] = i.value;
   else { const raw = i.value.replace(/[^\d.]/g, ''); TX[k] = raw === '' && (k === 'rmf' || k === 'esg') ? '' : +raw || 0; if (!PLAN_KEYS.includes(k)) i.value = fmtv(TX[k]); }
   saveTX();
-  if (k === 'status') { const y = scrollY; renderTax(); scrollTo(0, y); return; }
+  if (k === 'status' || k === 'whtMode') { const y = scrollY; renderTax(); scrollTo(0, y); return; }
   renderTaxOut();
 });
 $('taxView').addEventListener('click', (e) => {
@@ -3248,6 +3271,7 @@ $('taxView').addEventListener('click', (e) => {
   if (al) { const o = TXS[al.dataset.txall]; o.all = !o.all; renderTaxLists(); }
   if (e.target.closest('[data-txmax]')) { TX.rmf = ''; TX.esg = ''; TX.esgx = 0; saveTX(); renderTaxOut(); }
   if (e.target.closest('[data-txzero]')) { TX.rmf = 0; TX.esg = 0; TX.esgx = 0; TX.ltfx = 0; saveTX(); renderTaxOut(); }
+  if (e.target.closest('[data-txgo]')) { const w = $('txWht'); if (w) { w.closest('details').open = true; w.scrollIntoView({ behavior: 'smooth', block: 'center' }); w.querySelector('select')?.focus({ preventScroll: true }); } }
   if (e.target.closest('[data-txreset]')) { TX = { ...TX_DEF }; saveTX(); const y = scrollY; renderTax(); scrollTo(0, y); }
 });
 $('taxView').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input[data-tx]')) e.target.dispatchEvent(new Event('change', { bubbles: true })); });
