@@ -687,6 +687,12 @@ const signed = (v, d = 2) => (v == null ? '' : (v >= 0 ? '+' : '−') + Math.abs
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 /* บันทึกไฟล์: บนเว็บปกติใช้ลิงก์ดาวน์โหลด, ใน Claude artifact ต้องขอผ่าน capability downloads */
 let DLNS = null;
+/* จับภาพด้วย html2canvas โดยคัดลอกเฉพาะส่วนที่จะจับภาพ ไม่คัดลอกทั้งหน้า (หน้ากองมีตาราง กราฟ และ iframe จำนวนมาก
+   ซึ่งบน Safari iPhone ทำให้หน่วยความจำไม่พอจนสร้างไฟล์ไม่สำเร็จ) */
+function snap(el, o = {}) {
+  return window.html2canvas(el, { logging: false, useCORS: true, ...o,
+    ignoreElements: (n) => n.nodeType === 1 && !/^(HTML|HEAD|BODY|STYLE|LINK|META|TITLE)$/.test(n.tagName) && !n.closest('head') && !n.contains(el) && !el.contains(n) });
+}
 async function saveFile(name, blob) {
   if (typeof window.claude?.use === 'function') {
     try {
@@ -1739,15 +1745,15 @@ async function simExport(kind, btn) {
     document.body.appendChild(host); host.innerHTML = simSlide(D); await document.fonts.ready; await new Promise((r) => requestAnimationFrame(r));
     if (kind === 'pptx') {
       const pp = new window.PptxGenJS(); pp.layout = 'LAYOUT_WIDE'; pp.title = name; pp.theme = { headFontFace: PPT_FONT, bodyFontFace: PPT_FONT };
-      try { await pptxSlide(pp, host.firstElementChild); } catch (e) { console.error(e); const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff', width: 1280, height: 720, windowWidth: 1280 }); pp.addSlide().addImage({ data: cv.toDataURL('image/jpeg', 0.92), x: 0, y: 0, w: 13.333, h: 7.5 }); }
+      try { await pptxSlide(pp, host.firstElementChild); } catch (e) { console.error(e); const cv = await snap(host.firstElementChild, { scale: 2, backgroundColor: '#fff', width: 1280, height: 720, windowWidth: 1280 }); pp.addSlide().addImage({ data: cv.toDataURL('image/jpeg', 0.92), x: 0, y: 0, w: 13.333, h: 7.5 }); }
       await saveFile(name + '.pptx', await pp.write({ outputType: 'blob' }));
     } else {
-      const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff', width: 1280, height: 720, windowWidth: 1280 });
+      const cv = await snap(host.firstElementChild, { scale: 2, backgroundColor: '#fff', width: 1280, height: 720, windowWidth: 1280 });
       const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], hotfixes: ['px_scaling'], compress: true });
       pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 1280, 720); await saveFile(name + '.pdf', pdf.output('blob'));
     }
     btn.textContent = 'ดาวน์โหลดแล้ว ✓';
-  } catch (e) { console.error(e); btn.textContent = 'สร้างไฟล์ไม่สำเร็จ'; }
+  } catch (e) { console.error(e); btn.textContent = 'สร้างไฟล์ไม่สำเร็จ'; alert(`สร้างไฟล์ไม่สำเร็จ (${e?.message || e}) ลองใหม่อีกครั้ง`); }
   finally { host.remove(); btn.disabled = false; setTimeout(() => { btn.textContent = lab; }, 2500); }
 }
 document.addEventListener('click', (e) => {
@@ -2420,7 +2426,7 @@ async function pptxSlide(pp, el) {
   const hd = el.querySelector('.xs-hd'), tt = hd?.querySelector('.xs-tt');
   if (hd) {
     if (tt) tt.style.visibility = 'hidden';
-    const c = await window.html2canvas(hd, { scale: 2, backgroundColor: null, logging: false });
+    const c = await snap(hd, { scale: 2, backgroundColor: null, logging: false });
     if (tt) tt.style.visibility = '';
     sl.addImage({ data: c.toDataURL('image/png'), ...P(hd.getBoundingClientRect()) });
   }
@@ -2451,7 +2457,7 @@ async function pptxSlide(pp, el) {
     try {
       let data;
       if (g.tagName === 'svg') data = await svgPng(g, r);
-      else { const c = await window.html2canvas(g, { scale: 2, backgroundColor: null, logging: false }); data = c.toDataURL('image/png'); }
+      else { const c = await snap(g, { scale: 2, backgroundColor: null, logging: false }); data = c.toDataURL('image/png'); }
       sl.addImage({ data, ...P(r) });
     } catch (e) { console.warn('pptx image', e); }
   }
@@ -2514,7 +2520,7 @@ async function saveExport(codes, kind, t0) {
       host.innerHTML = exportSlide(fs[i], XL, false); host.firstElementChild.removeAttribute('id');
       await new Promise((r) => requestAnimationFrame(r));
       if (kind === 'pptx') { try { await pptxSlide(pp, host.firstElementChild); continue; } catch (e) { console.error(e); } }
-      const cv = await window.html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: 1280, height: 720, windowWidth: 1280 });
+      const cv = await snap(host.firstElementChild, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, width: 1280, height: 720, windowWidth: 1280 });
       if (kind === 'pptx') { pp.addSlide().addImage({ data: cv.toDataURL('image/jpeg', 0.92), x: 0, y: 0, w: 13.333, h: 7.5 }); continue; }
       imgs.push(cv.toDataURL('image/jpeg', 0.92));
     }
@@ -2528,8 +2534,8 @@ async function saveExport(codes, kind, t0) {
     btn.textContent = 'ดาวน์โหลดแล้ว ✓';
   } catch (err) {
     console.error(err);
-    if (kind === 'pdf') { document.title = name; window.print(); setTimeout(() => (document.title = t0), 1000); }
     btn.textContent = 'สร้างไฟล์ไม่สำเร็จ';
+    alert(`สร้างไฟล์${kind === 'pdf' ? ' PDF' : ' PowerPoint'} ไม่สำเร็จ (${err?.message || err}) ลองใหม่อีกครั้ง หรือลดจำนวนกองในไฟล์`);
   } finally { host.remove(); ['xpPrint', 'xpPptx'].forEach((id) => { const x = $(id); if (x) x.disabled = false; }); setTimeout(() => { const x = kind === 'pdf' ? $('xpPrint') : $('xpPptx'); if (x) x.textContent = lab; }, 2500); }
 }
 function closeExport() { const ov = $('expView'); ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('xp-on'); if (ov._fit) window.removeEventListener('resize', ov._fit); }
