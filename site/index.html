@@ -707,6 +707,7 @@ const safeId = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, '_');
 const ICON_CHART = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>';
 const ICON_WEB = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
 const ICON_DL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+const ICON_SHARE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
 const ICON_DOC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
 
 /* ---------- detail data (lazy, per AMC) ---------- */
@@ -2114,7 +2115,7 @@ function renderDetail(f) {
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px">
         ${au && au !== afs?.u ? (/\.pdf(\?|$)/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
-        ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_DL}Export กองนี้</button>` : ''}
+        ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_SHARE}Export กองนี้</button>` : ''}
         ${afs ? `<a class="btn pri dbtn" id="fsBtn" data-code="${esc(f.code)}" href="${esc(afs.u)}" target="_blank" rel="noopener" title="${afs.pdf ? 'Factsheet บนเว็บ บลจ.' : 'หน้ากองทุนบนเว็บ บลจ. มีลิงก์ Factsheet'}">${ICON_DOC}${afs.pdf ? 'เปิดดู Factsheet' : 'Factsheet (เว็บ บลจ.)'}</a>` : ''}${pdf ? `<a class="btn dbtn dbtn-silver" href="${esc(pdf)}" target="_blank" rel="noopener" download title="ดาวน์โหลดไฟล์ Factsheet จากเว็บ ก.ล.ต.">${ICON_DL}Download Factsheet</a>` : ''}
       </div>
     </div>
