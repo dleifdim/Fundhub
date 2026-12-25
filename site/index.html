@@ -687,11 +687,29 @@ const signed = (v, d = 2) => (v == null ? '' : (v >= 0 ? '+' : '−') + Math.abs
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 /* บันทึกไฟล์: บนเว็บปกติใช้ลิงก์ดาวน์โหลด, ใน Claude artifact ต้องขอผ่าน capability downloads */
 let DLNS = null;
-/* จับภาพด้วย html2canvas โดยคัดลอกเฉพาะส่วนที่จะจับภาพ ไม่คัดลอกทั้งหน้า (หน้ากองมีตาราง กราฟ และ iframe จำนวนมาก
-   ซึ่งบน Safari iPhone ทำให้หน่วยความจำไม่พอจนสร้างไฟล์ไม่สำเร็จ) */
-function snap(el, o = {}) {
-  return window.html2canvas(el, { logging: false, useCORS: true, ...o,
-    ignoreElements: (n) => n.nodeType === 1 && !/^(HTML|HEAD|BODY|STYLE|LINK|META|TITLE)$/.test(n.tagName) && !n.closest('head') && !n.contains(el) && !el.contains(n) });
+/* จับภาพด้วย html2canvas โดยคัดลอกเฉพาะส่วนที่จะจับภาพ ไม่คัดลอกทั้งหน้า (ประหยัดหน่วยความจำบน iPhone)
+   Safari บน iPhone ถือว่าภาพพื้นหลัง CSS แบบ data: URL ทำให้ canvas "ไม่ปลอดภัย" แล้วอ่านภาพออกมาไม่ได้
+   ("The operation is insecure") จึงตัดลายพื้นหลังแบบ url() ออกในสำเนาที่ใช้จับภาพ (เหลือสีไล่ระดับไว้)
+   ถ้ายังอ่านภาพไม่ได้อีก จะจับภาพใหม่โดยไม่ใส่ SVG */
+async function snap(el, o = {}) {
+  const keep = (n) => n.nodeType !== 1 || /^(HTML|HEAD|BODY|STYLE|LINK|META|TITLE)$/.test(n.tagName) || n.closest('head') || n.contains(el) || el.contains(n);
+  const strip = (doc) => {
+    const w = doc.defaultView; if (!w) return;
+    doc.querySelectorAll('*').forEach((n) => {
+      const bi = w.getComputedStyle(n).backgroundImage;
+      if (bi && bi.includes('url(')) {
+        const rest = bi.split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => !/^url\(/.test(x)).join(', ');
+        n.style.setProperty('background-image', rest || 'none', 'important');
+      }
+    });
+  };
+  const run = (noSvg) => window.html2canvas(el, { logging: false, useCORS: true, ...o,
+    ignoreElements: (n) => !keep(n) || (noSvg && n.tagName && n.tagName.toLowerCase() === 'svg'),
+    onclone: (doc) => { strip(doc); o.onclone?.(doc); } });
+  const ok = (c) => { try { c.getContext('2d').getImageData(0, 0, 1, 1); return true; } catch (e) { return false; } };
+  const c = await run(false); if (ok(c)) return c;
+  const c2 = await run(true); if (ok(c2)) return c2;
+  throw new Error('เบราว์เซอร์ไม่อนุญาตให้อ่านภาพที่สร้าง');
 }
 async function saveFile(name, blob) {
   if (typeof window.claude?.use === 'function') {
