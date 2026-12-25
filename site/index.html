@@ -1016,6 +1016,7 @@ function amcFs(f, au) {
   if (f.amc === 'C0000000709' || /krungsriasset\.com/.test(au)) return { u: `https://www.krungsriasset.com/DataWeb/AYFWeb/th/pdf/FFS_${c}_TH.pdf`, pdf: true };
   if (f.amc === 'C0000000460' || /ktam\.co\.th/.test(au)) return { u: `https://www.ktam.co.th/document_fund/fundfactsheet/Factsheet_th_${c}.pdf`, pdf: true };
   if (f.amc === 'C0000000569' || /one-asset\.com/.test(au)) return { u: `https://www.one-asset.com/doc_fund/Fund%20Summary%20Prospectus/${c}_summary_prospectus.pdf`, pdf: true };
+  if (f.amc === 'C0000000329') return { u: `https://www.bangkokbank.com/content/dam/bangkokbank/business-units/personal-banking/save-and-invest/mutual-funds/fact-sheet/${f.code.toLowerCase().replace(/[^a-z0-9]/g, '')}-factsheet-th.pdf`, pdf: true };   // บัวหลวง: ไฟล์อยู่บนเว็บธนาคารกรุงเทพ
   if (f.amc === 'C0000000239' || /scbam\.com/.test(au)) return { u: `https://www.scbam.com/funddoc/summary-prospectus/${c}_SUM.pdf`, pdf: true };
   { const m = /eastspring\.co\.th\/.*[?&]fundcode=([A-Za-z0-9]+)(?:&|$)/i.exec(au); if (m) return { u: `https://www.eastspring.co.th/THDocs/FS/${m[1]}_03.pdf`, pdf: true }; }   // รหัสภายในของ Eastspring เช่น 20A, SGI
   if (/principal\.th\/.*_Prospectus_Mini\.pdf$/i.test(au)) return { u: au.replace(/_Prospectus_Mini\.pdf$/i, '_FFS.pdf'), pdf: true };

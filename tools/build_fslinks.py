@@ -139,7 +139,7 @@ def phillip(rows):
     return out
 
 
-ADAPTERS = {"Talis": talis, "Eastspring": eastspring, "BBLAM": bblam, "Phillip": phillip}
+ADAPTERS = {"Talis": talis, "Eastspring": eastspring, "Phillip": phillip}   # BBLAM: เว็บธนาคารกรุงเทพตอบ 403 กับเครื่องของ GitHub จึงสร้างลิงก์จากรหัสกองในหน้าเว็บแทน
 
 
 def main():
