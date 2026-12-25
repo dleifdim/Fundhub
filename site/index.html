@@ -1018,6 +1018,8 @@ function amcFs(f, au) {
   if (f.amc === 'C0000000569' || /one-asset\.com/.test(au)) return { u: `https://www.one-asset.com/doc_fund/Fund%20Summary%20Prospectus/${c}_summary_prospectus.pdf`, pdf: true };
   if (f.amc === 'C0000000329') return { u: `https://www.bangkokbank.com/content/dam/bangkokbank/business-units/personal-banking/save-and-invest/mutual-funds/fact-sheet/${f.code.toLowerCase().replace(/[^a-z0-9]/g, '')}-factsheet-th.pdf`, pdf: true };   // บัวหลวง: ไฟล์อยู่บนเว็บธนาคารกรุงเทพ
   if (f.amc === 'C0000000239' || /scbam\.com/.test(au)) return { u: `https://www.scbam.com/funddoc/summary-prospectus/${c}_SUM.pdf`, pdf: true };
+  if (f.amc === 'C0000005022') return { u: `https://aspdocumentsprd.blob.core.windows.net/public/PB_Fundfactsheet/${encodeURIComponent(f.code)}_fundfactsheet.pdf`, pdf: true };   // Asset Plus: หนังสือชี้ชวนส่วนสรุป
+  if (f.amc === 'C0000006099') return { u: `https://www.xspringcapital.com/th/xspring-am/all-fund/${encodeURIComponent(f.code.toLowerCase())}`, pdf: false };   // Xspring: เว็บย้ายที่อยู่ ลิงก์เดิมพาไปหน้าแรก
   { const m = /eastspring\.co\.th\/.*[?&]fundcode=([A-Za-z0-9]+)(?:&|$)/i.exec(au); if (m) return { u: `https://www.eastspring.co.th/THDocs/FS/${m[1]}_03.pdf`, pdf: true }; }   // รหัสภายในของ Eastspring เช่น 20A, SGI
   if (/principal\.th\/.*_Prospectus_Mini\.pdf$/i.test(au)) return { u: au.replace(/_Prospectus_Mini\.pdf$/i, '_FFS.pdf'), pdf: true };
   if (/documents\.mfcfund\.com\/.*\/Q&A\/QA_/i.test(au)) return { u: au.replace(/\/Q&A\/QA_/i, '/FactSheet/FS_'), pdf: true };
@@ -2121,7 +2123,7 @@ function renderDetail(f) {
         ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดกองทุนไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'}</p>` : ''}
       </div>
       <div class="dacts">
-        ${au && au !== fsU ? (/\.pdf(\?|$)|pros|prospectus/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
+        ${au && au !== fsU && !(fsWeb && !/\.pdf(\?|$)/i.test(au)) ? (/\.pdf(\?|$)|pros|prospectus/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
         ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_SHARE}Export กองนี้</button>` : ''}
         ${fsU ? `<a class="btn pri dbtn" id="fsBtn" data-code="${esc(f.code)}" href="${esc(fsU)}" target="_blank" rel="noopener"${fsU === safeUrl(pdf) ? ' hidden' : ''} title="${afs?.pdf ? 'Factsheet บนเว็บ บลจ.' : 'ไปหน้ากองทุนบนเว็บ บลจ. แล้วเลือก Factsheet'}">${ICON_DOC}${fsWeb ? 'Factsheet (เว็บ บลจ.)' : 'เปิดดู Factsheet'}</a>` : ''}${pdf ? `<a class="btn dbtn dbtn-silver" href="${esc(pdf)}" target="_blank" rel="noopener" download title="ดาวน์โหลดไฟล์ Factsheet จากเว็บ ก.ล.ต.">${ICON_DL}Download Factsheet</a>` : ''}
       </div>
