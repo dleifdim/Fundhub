@@ -706,7 +706,7 @@ async function saveFile(name, blob) {
     } catch (e) { /* ใช้วิธีปกติด้านล่าง */ }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 const amcShort = (id) => META?.amcs?.[id]?.[0] || id;
 const amcFull = (id) => META?.amcs?.[id]?.[1] || id;
