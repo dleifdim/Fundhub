@@ -10,7 +10,7 @@ on:
       dump: { description: "พิมพ์ข้อความของไฟล์ (URL คั่นด้วย ,) เพื่อดูโครงสร้าง ไม่บันทึก", default: "" }
   push:
     branches: [main]
-    paths: ["build_holidays.py"]
+    paths: ["build_holidays.py", "tools/build_fslinks.py"]
 
 permissions:
   contents: write
@@ -35,13 +35,18 @@ jobs:
           DUMP: ${{ inputs.dump }}
           PYTHONIOENCODING: utf-8
         run: python build_holidays.py
+      - name: อ่านลิงก์ Factsheet บนเว็บ บลจ.
+        if: ${{ inputs.dump == '' || inputs.dump == null }}
+        continue-on-error: true
+        env: { PYTHONIOENCODING: utf-8 }
+        run: python tools/build_fslinks.py
       - name: บันทึกและเผยแพร่
         if: ${{ inputs.dump == '' || inputs.dump == null }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "dleifdim"; git config user.email "dleifdim@users.noreply.github.com"
-          git add site/holidays/holidays.json
+          git add site/holidays/holidays.json site/fslinks.json 2>/dev/null || git add site/holidays/holidays.json
           if git diff --cached --quiet; then echo "ไม่มีอะไรเปลี่ยน"; exit 0; fi
           git commit -qm "อัปเดตวันหยุดซื้อขายรายกอง"
           for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 8; done

@@ -993,17 +993,27 @@ function fsView(u) { return safeUrl(u) || ''; }
    บลจ. อื่นใช้ลิงก์ที่ บลจ. แจ้งไว้กับ ก.ล.ต. (หน้ากองหรือเอกสารสรุปข้อมูลสำคัญ) */
 /* ลิงก์ Factsheet สำหรับปุ่มในตาราง/หน้าเปรียบเทียบ: เว็บ บลจ. ถ้าสร้างได้ ไม่งั้นไฟล์ ก.ล.ต. */
 function fsHref(f) {
-  const a = ['C0000000021', 'C0000000709', 'C0000000239'].includes(f.amc) ? amcFs(f) : null;
+  const a = FSL[f.code] || ['C0000000021', 'C0000000709', 'C0000000239', 'C0000000460'].includes(f.amc) ? amcFs(f) : null;
   return a?.u || safeUrl(f.pdf) || '';
 }
+/* ลิงก์ Factsheet ที่อ่านจากเว็บ บลจ. ไว้ล่วงหน้า (tools/build_fslinks.py) เช่น Talis ที่ชื่อไฟล์เปลี่ยนตามวันที่ */
+let FSL = {};
+const FSLP = fetch('fslinks.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j) => {
+  FSL = j?.links || {};
+  const b = document.getElementById('fsBtn'), c = b?.dataset.code;
+  if (b && c && FSL[c]) { b.href = FSL[c]; b.lastChild.textContent = 'เปิดดู Factsheet'; }
+}).catch(() => {});
 function amcFs(f, au) {
+  if (FSL[f.code]) return { u: FSL[f.code], pdf: true };
   const c = encodeURIComponent(f.code).replace(/%28/g, '(').replace(/%29/g, ')');
   au = au || '';
   if (f.amc === 'C0000000021' || /kasikornasset\.com/.test(au)) return { u: `https://www.kasikornasset.com/FundDocument/Fund_Fact_Sheet/${c}.pdf`, pdf: true };
   if (f.amc === 'C0000000709' || /krungsriasset\.com/.test(au)) return { u: `https://www.krungsriasset.com/DataWeb/AYFWeb/th/pdf/FFS_${c}_TH.pdf`, pdf: true };
+  if (f.amc === 'C0000000460' || /ktam\.co\.th/.test(au)) return { u: `https://www.ktam.co.th/document_fund/fundfactsheet/Factsheet_th_${c}.pdf`, pdf: true };
   if (f.amc === 'C0000000239' || /scbam\.com/.test(au)) return { u: `https://www.scbam.com/funddoc/summary-prospectus/${c}_SUM.pdf`, pdf: true };
   if (/principal\.th\/.*_Prospectus_Mini\.pdf$/i.test(au)) return { u: au.replace(/_Prospectus_Mini\.pdf$/i, '_FFS.pdf'), pdf: true };
   if (/documents\.mfcfund\.com\/.*\/Q&A\/QA_/i.test(au)) return { u: au.replace(/\/Q&A\/QA_/i, '/FactSheet/FS_'), pdf: true };
+  if (/talisam\.co\.th\/[^/?#]+\/?$/i.test(au)) return { u: au.replace(/\/?$/, '-report/'), pdf: false };   // หน้าเอกสารกองทุน
   const v = safeUrl(au);
   return v ? { u: v, pdf: /\.pdf(\?|$)/i.test(v) } : null;
 }
@@ -2102,7 +2112,7 @@ function renderDetail(f) {
       <div style="display:flex;flex-wrap:wrap;gap:10px">
         ${au && au !== afs?.u ? (/\.pdf(\?|$)/i.test(au) ? `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(au)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
         ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_DL}Export หน้านี้</button>` : ''}
-        ${afs ? `<a class="btn pri dbtn" href="${esc(afs.u)}" target="_blank" rel="noopener" title="${afs.pdf ? 'Factsheet บนเว็บ บลจ.' : 'หน้ากองทุนบนเว็บ บลจ. มีลิงก์ Factsheet'}">${ICON_DOC}${afs.pdf ? 'เปิดดู Factsheet' : 'Factsheet (เว็บ บลจ.)'}</a>` : ''}${pdf ? `<a class="${afs ? 'fsdl' : 'btn pri dbtn'}" href="${esc(pdf)}" target="_blank" rel="noopener" title="ไฟล์ Factsheet บนเว็บ ก.ล.ต.">${afs ? 'Factsheet จาก ก.ล.ต.' : ICON_DOC + 'เปิดดู Factsheet'}</a>` : ''}
+        ${afs ? `<a class="btn pri dbtn" id="fsBtn" data-code="${esc(f.code)}" href="${esc(afs.u)}" target="_blank" rel="noopener" title="${afs.pdf ? 'Factsheet บนเว็บ บลจ.' : 'หน้ากองทุนบนเว็บ บลจ. มีลิงก์ Factsheet'}">${ICON_DOC}${afs.pdf ? 'เปิดดู Factsheet' : 'Factsheet (เว็บ บลจ.)'}</a>` : ''}${pdf ? `<a class="${afs ? 'fsdl' : 'btn pri dbtn'}" href="${esc(pdf)}" target="_blank" rel="noopener" title="ไฟล์ Factsheet บนเว็บ ก.ล.ต.">${afs ? 'Factsheet จาก ก.ล.ต.' : ICON_DOC + 'เปิดดู Factsheet'}</a>` : ''}
       </div>
     </div>
     <div class="kpis">
