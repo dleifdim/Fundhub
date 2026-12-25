@@ -1010,6 +1010,17 @@ const mSrc = (x, fsAsof) => {
     : x.url ? `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.src)}</a>` : esc(x.src || '');
   return [d && `ข้อมูล ณ ${d}`, who && `ที่มา: ${who}`].filter(Boolean).join(' · ');
 };
+/* การจัดสรรรายประเทศ: แสดง 5 อันดับแรก ที่เหลือรวมเป็น "ประเทศอื่น" และกดดูรายประเทศได้ */
+function ctryBars(list, n = 5) {
+  const all = [...list].filter(([, v]) => +v > 0).sort((a, b) => b[1] - a[1]);
+  if (!all.length) return '';
+  const head = all.slice(0, n), rest = all.slice(n);
+  const restSum = rest.reduce((t, x) => t + +x[1], 0);
+  const mx = Math.max(...all.map((x) => +x[1]), 1);
+  const bar = ([c, v]) => `<div class="mp-r"><span>${esc(c)}</span><i><b style="width:${Math.max(2, v / mx * 100).toFixed(1)}%"></b></i><em>${(+v).toFixed(2)}%</em></div>`;
+  return `<div class="mp-ct">${head.map(bar).join('')}${rest.length ? bar(['ประเทศอื่น', restSum]) : ''}</div>
+    ${rest.length ? `<details class="mp-more"><summary>ดูประเทศอื่น</summary><div class="mp-ct">${rest.map(bar).join('')}</div></details>` : ''}`;
+}
 function masterHtml(f) {
   const m = masterOf(f);
   const head = `<h2>พอร์ตของกองทุนหลัก</h2><p class="note" style="margin:-6px 0 2px">${esc(f.master)}</p>`;
@@ -1021,10 +1032,8 @@ function masterHtml(f) {
     <div>${m.top.slice(0, 5).map(([n, v], i) => row(n, v, i)).join('')}</div>
     ${m.top.length > 5 ? `<details class="mp-more"><summary>ดูอันดับ 6–${m.top.length}</summary>${m.top.slice(5).map(([n, v], i) => row(n, v, i + 5)).join('')}</details>` : ''}
     ${m.ctSrc && m.ctSrc === m.topSrc ? '' : `<p class="note" style="margin:0">${mSrc(m.topSrc, fsA)}</p>`}` : '';
-  const cs = m.ctry.length > 9 ? [...m.ctry.slice(0, 8), ['ประเทศอื่น', m.ctry.slice(8).reduce((t, x) => t + x[1], 0)]] : m.ctry;
-  const mx = Math.max(...cs.map((x) => x[1]), 1);
-  const ctry = cs.length ? `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:6px">ลงทุนในประเทศไหน</div>
-    <div class="mp-ct">${cs.map(([c, v]) => `<div class="mp-r"><span>${esc(c)}</span><i><b style="width:${Math.max(2, v / mx * 100).toFixed(1)}%"></b></i><em>${v.toFixed(2)}%</em></div>`).join('')}</div>
+  const ctry = m.ctry.length ? `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:6px">การจัดสรรการลงทุนรายประเทศ</div>
+    ${ctryBars(m.ctry)}
     <p class="note" style="margin:0">${mSrc(m.ctSrc, fsA)}</p>` : '';
   return `<section class="card panel" id="mpanel" data-code="${esc(f.code)}">${head}${top}${ctry}<p class="note" style="margin:0">ข้อมูลของกองทุนหลักมักเปิดเผยช้ากว่าพอร์ตของกองไทย 1–2 เดือน ไม่ใช่คำแนะนำการลงทุน</p></section>`;
 }
@@ -1177,7 +1186,11 @@ function overlapSection(fs) {  // หลักทรัพย์ที่ถื�
 function allocPanel(f) {
   const rows = [...fact(f, 'allocation')].sort((a, b) => (a.asset_seq || 0) - (b.asset_seq || 0));
   const top = [...fact(f, 'top5')].sort((a, b) => (a.asset_seq || 0) - (b.asset_seq || 0));
-  if (!rows.length && !top.length) return '';
+  const dd = f.master ? null : detOf(f), own = dd ? ctryRows(dd) : [];
+  if (!rows.length && !top.length && !own.length) return '';
+  const ctD = own.length && dd.ctry.asof ? new Date(dd.ctry.asof + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const ctHtml = own.length ? `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:6px">การจัดสรรการลงทุนรายประเทศ</div>${ctryBars(own)}
+    <p class="note" style="margin:0">คำนวณจากรายการทรัพย์สินที่กองรายงานต่อ ก.ล.ต. ตามประเทศของผู้ออกหลักทรัพย์${ctD ? ` · ข้อมูล ณ ${ctD}` : ''}</p>` : '';
   const cols = ['var(--acc)', '#B09B5E', '#5B7FA6', '#7FA88B', '#C0705A', '#8A7BB0', '#3F8F9C', '#9AA39C'];
   const pos = rows.map((r, i) => ({ r, i, v: Math.max(0, num(r.asset_ratio) || 0) }));
   const tot = pos.reduce((t, x) => t + x.v, 0);
@@ -1188,6 +1201,7 @@ function allocPanel(f) {
     ${rows.length ? `${segs ? `<div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="สัดส่วนการลงทุน"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--soft)" stroke-width="6"/>${segs}</svg></div>` : ''}
     <div>${rows.map((r, i) => `<div class="kv"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${cols[i % cols.length]};margin-right:8px"></i>${esc(r.asset_name)}</span><span>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</span></div>`).join('')}</div>${neg ? '<p class="note" style="margin:0">รายการที่ติดลบไม่แสดงในกราฟ</p>' : ''}` : ''}
     ${top.length ? `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:4px">หลักทรัพย์ที่ลงทุนมากที่สุด</div><div>${top.map((r, i) => `<div class="kv"><span style="font-weight:400;color:var(--ink)">${r.asset_seq || i + 1}. ${esc(r.asset_name)}</span><span>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</span></div>`).join('')}</div>` : ''}
+    ${ctHtml}
   </section>`;
 }
 function riskPanel(f) {
