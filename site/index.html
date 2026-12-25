@@ -1011,6 +1011,7 @@ function amcFs(f, au) {
   if (f.amc === 'C0000000709' || /krungsriasset\.com/.test(au)) return { u: `https://www.krungsriasset.com/DataWeb/AYFWeb/th/pdf/FFS_${c}_TH.pdf`, pdf: true };
   if (f.amc === 'C0000000460' || /ktam\.co\.th/.test(au)) return { u: `https://www.ktam.co.th/document_fund/fundfactsheet/Factsheet_th_${c}.pdf`, pdf: true };
   if (f.amc === 'C0000000239' || /scbam\.com/.test(au)) return { u: `https://www.scbam.com/funddoc/summary-prospectus/${c}_SUM.pdf`, pdf: true };
+  { const m = /eastspring\.co\.th\/.*[?&]fundcode=([A-Za-z0-9]+)(?:&|$)/i.exec(au); if (m) return { u: `https://www.eastspring.co.th/THDocs/FS/${m[1]}_03.pdf`, pdf: true }; }   // รหัสภายในของ Eastspring เช่น 20A, SGI
   if (/principal\.th\/.*_Prospectus_Mini\.pdf$/i.test(au)) return { u: au.replace(/_Prospectus_Mini\.pdf$/i, '_FFS.pdf'), pdf: true };
   if (/documents\.mfcfund\.com\/.*\/Q&A\/QA_/i.test(au)) return { u: au.replace(/\/Q&A\/QA_/i, '/FactSheet/FS_'), pdf: true };
   if (/talisam\.co\.th\/[^/?#]+\/?$/i.test(au)) return { u: au.replace(/\/?$/, '-report/'), pdf: false };   // หน้าเอกสารกองทุน

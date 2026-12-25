@@ -49,7 +49,46 @@ def talis(rows):
     return out
 
 
-ADAPTERS = {"Talis": talis}
+def eastspring(rows):
+    """หน้ารายชื่อกองบอกรหัสภายใน เช่น (ES-GRID) -> fundcode=SGI · ไฟล์ Factsheet อยู่ในหน้ากอง /THDocs/FS/..."""
+    base = "https://www.eastspring.co.th"
+    codes = {re.sub(r"\s+", " ", r["code"]).upper(): r["code"] for r in rows if r["amc"] == "Eastspring"}
+    t = get(base + "/funds/mutual-funds", timeout=60).decode("utf-8", "ignore")
+    pairs = {}
+    for m in re.finditer(r'<a[^>]+href="([^"]*[?&]fundcode=[^"]+)"[^>]*>(.*?)</a>', t, re.S | re.I):
+        txt = html.unescape(re.sub(r"<[^>]+>", " ", m.group(2)))
+        mm = re.search(r"\(([^()]+)\)\s*$", re.sub(r"\s+", " ", txt).strip())
+        if not mm:
+            continue
+        code = codes.get(mm.group(1).strip().upper())
+        if code:
+            pairs[code] = urllib.parse.urljoin(base, html.unescape(m.group(1)))
+    log(f"Eastspring: หน้ารายชื่อมี {len(pairs)}/{len(codes)} กอง")
+
+    def one(item):
+        code, page = item
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(page).query).get("fundcode", [""])[0]
+        try:
+            d = get(page, tries=2, timeout=40).decode("utf-8", "ignore")
+            m = re.search(r'href="([^"]*/THDocs/FS/[^"]+?_03\.pdf)"', d, re.I) or re.search(r'href="([^"]*/THDocs/FS/[^"]+?\.pdf)"', d, re.I)
+            if m:
+                return code, urllib.parse.urljoin(base, html.unescape(m.group(1)))
+        except Exception:
+            pass
+        if re.fullmatch(r"[A-Za-z0-9]+", q):          # หน้าโหลดไม่ได้: ใช้รูปแบบชื่อไฟล์จากรหัสภายใน
+            return code, f"{base}/THDocs/FS/{q}_03.pdf"
+        return code, None
+
+    out = {}
+    with ThreadPoolExecutor(6) as ex:
+        for code, u in ex.map(one, pairs.items()):
+            if u:
+                out[code] = u
+    log(f"Eastspring: {len(out)}/{len(codes)} กอง")
+    return out
+
+
+ADAPTERS = {"Talis": talis, "Eastspring": eastspring}
 
 
 def main():
