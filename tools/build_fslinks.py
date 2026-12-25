@@ -11,6 +11,7 @@ import sys
 import time
 import html
 import urllib.request
+import urllib.error
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
@@ -93,15 +94,21 @@ def bblam(rows):
     """Factsheet ของ บลจ.บัวหลวง อยู่บนเว็บธนาคารกรุงเทพ: {รหัสตัวเล็กไม่มีขีด}-factsheet-th.pdf · ตรวจว่ามีไฟล์จริงก่อนเก็บ"""
     base = "https://www.bangkokbank.com/content/dam/bangkokbank/business-units/personal-banking/save-and-invest/mutual-funds/fact-sheet/"
     codes = [r["code"] for r in rows if r["amc"] == "BBLAM"]
+    errs = []
 
     def one(code):
         u = base + re.sub(r"[^a-z0-9]", "", code.lower()) + "-factsheet-th.pdf"
         try:
-            req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": "FundHub/1.0"})
+            req = urllib.request.Request(u, headers={"User-Agent": "FundHub/1.0", "Range": "bytes=0-1023"})
             with urllib.request.urlopen(req, timeout=30) as r:
-                ok = r.status == 200 and "pdf" in (r.headers.get("Content-Type") or "").lower()
-            return code, u if ok else None
-        except Exception:
+                head = r.read(8)
+            return code, u if head.startswith(b"%PDF") else None
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                errs.append(f"{code}: HTTP {e.code}")
+            return code, None
+        except Exception as e:
+            errs.append(f"{code}: {e}")
             return code, None
 
     out = {}
@@ -109,11 +116,30 @@ def bblam(rows):
         for code, u in ex.map(one, codes):
             if u:
                 out[code] = u
-    log(f"BBLAM: {len(out)}/{len(codes)} กอง")
+    log(f"BBLAM: {len(out)}/{len(codes)} กอง" + (f" · ผิดพลาด {len(errs)} เช่น {errs[:3]}" if errs else ""))
     return out
 
 
-ADAPTERS = {"Talis": talis, "Eastspring": eastspring, "BBLAM": bblam}
+def phillip(rows):
+    """ชื่อไฟล์มีเดือน เช่น PWIN-Factsheet-112026.pdf: อ่านจากหน้ากองบนเว็บ Phillip"""
+    codes = [r["code"] for r in rows if r["amc"] == "Phillip"]
+    out, errs = {}, []
+    for code in codes:
+        page = "https://www.phillipasset.co.th/net-value-detail-new/?code=" + urllib.parse.quote(code)
+        try:
+            t = get(page, tries=2, timeout=40).decode("utf-8", "ignore")
+        except Exception as e:
+            errs.append(f"{code}: {e}")
+            continue
+        links = re.findall(r'href="([^"]+\.pdf[^"]*)"', t, re.I)
+        fs = [u for u in links if re.search(r"fact\s*-?sheet", u, re.I)]
+        if fs:
+            out[code] = urllib.parse.urljoin(page, html.unescape(fs[0]))
+    log(f"Phillip: {len(out)}/{len(codes)} กอง" + (f" · ผิดพลาด {errs[:3]}" if errs else ""))
+    return out
+
+
+ADAPTERS = {"Talis": talis, "Eastspring": eastspring, "BBLAM": bblam, "Phillip": phillip}
 
 
 def main():
