@@ -989,7 +989,7 @@ let MIDX = null, PCODE = null;
 /* เปิด PDF ตรง ๆ ในเบราว์เซอร์ (เดิมผ่าน Google Docs Viewer ซึ่งบางองค์กรบล็อก) */
 function fsView(u) { return safeUrl(u) || ''; }
 /* ลิงก์ Factsheet บนเว็บ บลจ. ของกองนี้ (ใช้แทนไฟล์บนเว็บ ก.ล.ต. ที่บางองค์กรเปิดไม่ได้)
-   รูปแบบที่ตรวจแล้ว: KAsset, กรุงศรี, พรินซิเพิล (PDF factsheet), SCBAM (หน้ากองบนเว็บ), LH (ลิงก์ factsheet อยู่แล้ว)
+   รูปแบบที่ตรวจแล้ว: KAsset, กรุงศรี, พรินซิเพิล, SCBAM (PDF factsheet), LH (ลิงก์ factsheet อยู่แล้ว)
    บลจ. อื่นใช้ลิงก์ที่ บลจ. แจ้งไว้กับ ก.ล.ต. (หน้ากองหรือเอกสารสรุปข้อมูลสำคัญ) */
 /* ลิงก์ Factsheet สำหรับปุ่มในตาราง/หน้าเปรียบเทียบ: เว็บ บลจ. ถ้าสร้างได้ ไม่งั้นไฟล์ ก.ล.ต. */
 function fsHref(f) {
@@ -1001,7 +1001,7 @@ function amcFs(f, au) {
   au = au || '';
   if (f.amc === 'C0000000021' || /kasikornasset\.com/.test(au)) return { u: `https://www.kasikornasset.com/FundDocument/Fund_Fact_Sheet/${c}.pdf`, pdf: true };
   if (f.amc === 'C0000000709' || /krungsriasset\.com/.test(au)) return { u: `https://www.krungsriasset.com/DataWeb/AYFWeb/th/pdf/FFS_${c}_TH.pdf`, pdf: true };
-  if (f.amc === 'C0000000239' || /scbam\.com/.test(au)) return { u: `https://www.scbam.com/fund?code=${c}`, pdf: false };
+  if (f.amc === 'C0000000239' || /scbam\.com/.test(au)) return { u: `https://www.scbam.com/funddoc/summary-prospectus/${c}_SUM.pdf`, pdf: true };
   if (/principal\.th\/.*_Prospectus_Mini\.pdf$/i.test(au)) return { u: au.replace(/_Prospectus_Mini\.pdf$/i, '_FFS.pdf'), pdf: true };
   if (/documents\.mfcfund\.com\/.*\/Q&A\/QA_/i.test(au)) return { u: au.replace(/\/Q&A\/QA_/i, '/FactSheet/FS_'), pdf: true };
   const v = safeUrl(au);
