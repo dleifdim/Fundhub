@@ -117,17 +117,28 @@ def main():
     with ThreadPoolExecutor(6) as ex:
         heads = list(ex.map(check, need))
 
-    ok, up, bad, total = {}, 0, [], 0
+    ok, bad = {}, []
+    stats = {"up": 0, "bytes": 0}
     os.makedirs("/tmp/fs", exist_ok=True)
+    todo = []
     for name, etag, err in heads:
         if not etag:
             if name in manifest:
                 ok[name] = manifest[name]
             bad.append(f"{name}: {err}")
-            continue
-        if manifest.get(name) == etag:
+        elif manifest.get(name) == etag:
             ok[name] = etag
-            continue
+        else:
+            todo.append((name, etag))
+    log(f"ไฟล์ที่ต้องอัปโหลดใหม่ {len(todo)}")
+
+    def save_manifest():
+        open("/tmp/fs/manifest.json", "w").write(json.dumps(ok, separators=(",", ":")))
+        aws("put-object", "--bucket", BUCKET, "--key", "fs/manifest.json", "--body", "/tmp/fs/manifest.json",
+            "--content-type", "application/json", "--cache-control", "no-cache")
+
+    def upload(item):
+        name, etag = item
         try:
             u = f"https://secdocumentstorage.blob.core.windows.net/fundfactsheet/{name}.pdf"
             data = req(u, timeout=120)[1]
@@ -139,18 +150,25 @@ def main():
                 "--content-type", "application/pdf", "--content-disposition", f'inline; filename="{name}.pdf"',
                 "--cache-control", "public, max-age=3600")
             os.remove(p)
-            ok[name] = etag
-            up += 1
-            total += len(data)
-            time.sleep(0.3)
+            return name, etag, len(data), None
         except Exception as e:
-            if name in manifest:
-                ok[name] = manifest[name]
-            bad.append(f"{name}: {getattr(e, 'stderr', '') or e}")
+            return name, None, 0, str(getattr(e, "stderr", "") or e)[:200]
+    with ThreadPoolExecutor(4) as ex:
+        for i, (name, etag, n, err) in enumerate(ex.map(upload, todo), 1):
+            if etag:
+                ok[name] = etag
+                stats["up"] += 1
+                stats["bytes"] += n
+            else:
+                if name in manifest:
+                    ok[name] = manifest[name]
+                bad.append(f"{name}: {err}")
+            if not limit and i % 50 == 0:
+                save_manifest()   # เก็บความคืบหน้า เผื่อรันไม่จบ
+                log(f"  ... {i}/{len(todo)}")
+    up, total = stats["up"], stats["bytes"]
     if not limit:
-        open("/tmp/fs/manifest.json", "w").write(json.dumps(ok, separators=(",", ":")))
-        aws("put-object", "--bucket", BUCKET, "--key", "fs/manifest.json", "--body", "/tmp/fs/manifest.json",
-            "--content-type", "application/json", "--cache-control", "no-cache")
+        save_manifest()
         json.dump({"base": f"{PUBLIC}/fs/", "files": sorted(ok)}, open(OUT, "w", encoding="utf-8"), separators=(",", ":"))
     log(f"อัปโหลดใหม่ {up} ไฟล์ ({total/1e6:.1f} MB) · มีสำเนาทั้งหมด {len(ok)} · ผิดพลาด {len(bad)} {bad[:5]}")
 
