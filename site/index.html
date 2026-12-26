@@ -128,6 +128,7 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .sb-more>summary:hover{border-color:var(--acc)}
 .sb-more>summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sb-pop{position:absolute;z-index:30;left:0;top:48px;width:min(440px,calc(100vw - 80px));max-height:360px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:12px 14px;font-weight:400;display:flex;flex-direction:column;gap:8px}
+.xd-tip{font-style:normal;font-size:12px;color:#B8860B;font-weight:600}.cmp-leg .xd-tip{display:block}
 .sb-pop-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
 .sb-x{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--mute)}
 .sb-x:hover{background:var(--soft)}.sb-x:focus-visible{outline:3px solid var(--acc)}
@@ -2800,6 +2801,28 @@ function tvInit(el) {
   });
   return { ch, main: null, mainType: null, ind: [], legend: null };
 }
+/* วันขึ้นเครื่องหมาย XD: ก.ล.ต. ให้แค่วันจ่ายปันผล จึงหาวันที่ NAV ลดลงใกล้เคียงยอดปันผลในช่วง 45 วันก่อนวันจ่าย
+   ถ้าหาไม่เจอ ใช้จุด NAV ที่ใกล้วันจ่ายที่สุด (ok=false) */
+function xdOf(s) {
+  const out = [];
+  for (const [pd, amt] of s.dv || []) {
+    const pay = Date.parse(pd + 'T00:00:00Z') / 864e5; if (!(amt > 0) || isNaN(pay)) continue;
+    let best = -1, bs = Infinity;
+    for (let i = 1; i < s.t.length; i++) {
+      if (s.t[i] < pay - 45) continue; if (s.t[i] > pay + 3) break;
+      const drop = s.v[i - 1] - s.v[i]; if (drop < amt * 0.5 || drop > amt * 1.8) continue;
+      const sc = Math.abs(drop - amt) / amt + (pay - s.t[i] < 0 ? 0.3 : 0);
+      if (sc < bs) { bs = sc; best = i; }
+    }
+    let ok = best >= 0;
+    if (!ok) { let k = -1; for (let i = 0; i < s.t.length; i++) if (s.t[i] <= pay) k = i; else break; if (k < 0 || pay - s.t[k] > 10) continue; best = k; }
+    out.push({ d: s.t[best], amt, pay: pd, ok });
+  }
+  return out;
+}
+const xdAmt = (a) => a.toFixed(Math.min(4, Math.max(2, (String(a).split('.')[1] || '').length)));
+const xdTxt = (x) => `${x.ok ? 'XD' : 'ปันผล'} ${xdAmt(x.amt)}`;
+const xdTip = (x) => `${x.ok ? 'NAV ลดลงเพราะขึ้นเครื่องหมาย XD' : 'จ่ายปันผล'} หน่วยละ ${xdAmt(x.amt)} บาท (วันจ่าย ${dayStr(Date.parse(x.pay + 'T00:00:00Z') / 864e5, { day: 'numeric', month: 'short', year: '2-digit' })})`;
 function tvCmp(el, c, ser) {  // กราฟเปรียบเทียบผลตอบแทนหลายกอง (เริ่มที่ 0% วันเดียวกัน) แบบ TradingView
   const L = LightweightCharts, dd = c.view === 'dd';
   if (el._cmp) { try { el._cmp.ch.remove(); } catch {} el._cmp = null; }
@@ -2822,15 +2845,18 @@ function tvCmp(el, c, ser) {  // กราฟเปรียบเทียบ�
     s.t.forEach((t, j) => { const tm = Math.round(t) * 86400; if (!seen.has(tm)) { seen.add(tm); data.push({ time: tm, value: s.v[j] }); } });
     data.sort((a, b) => a.time - b.time); ls.setData(data);
     if (i === 0) ls.createPriceLine({ price: 100, color: dark ? '#8A9488' : '#9AA59C', lineWidth: 1, lineStyle: 0, axisLabelVisible: false });
-    return { ls, s, last: data[data.length - 1] };
+    const xd = xdOf(s).filter((x) => x.d >= s.t[0] && x.d <= s.t[s.t.length - 1]);
+    if (xd.length && L.createSeriesMarkers) L.createSeriesMarkers(ls, xd.map((x) => ({ time: Math.round(x.d) * 86400, position: 'aboveBar', color: s.color, shape: 'arrowDown', text: xdTxt(x) })));
+    return { ls, s, last: data[data.length - 1], xd: new Map(xd.map((x) => [Math.round(x.d) * 86400, x])) };
   });
   ch.timeScale().fitContent();
   const leg = el.querySelector('.cmp-leg');
   const show = (time) => {
-    leg.innerHTML = (time ? `<span class="tvc-d">${dayStr(time / 86400, { day: 'numeric', month: 'short', year: 'numeric' })}</span>` : '') + lines.map(({ ls, s, last }) => {
+    leg.innerHTML = (time ? `<span class="tvc-d">${dayStr(time / 86400, { day: 'numeric', month: 'short', year: 'numeric' })}</span>` : '') + lines.map(({ ls, s, last, xd }) => {
       let v = last?.value;
       if (time) { const arr = ls.data(); let lo = 0, hi = arr.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].time <= time) { k = m; lo = m + 1; } else hi = m - 1; } v = k >= 0 ? arr[k].value : undefined; }
-      return `<span><i style="background:${s.color}"></i>${esc(s.name)} <b style="color:${v != null && v < 100 ? 'var(--down)' : 'inherit'}">${v != null ? pct(v) : '–'}</b></span>`;
+      const x = time && xd.get(time);
+      return `<span><i style="background:${s.color}"></i>${esc(s.name)} <b style="color:${v != null && v < 100 ? 'var(--down)' : 'inherit'}">${v != null ? pct(v) : '–'}</b>${x ? ` <em class="xd-tip">${esc(xdTip(x))}</em>` : ''}</span>`;
     }).join('') + (dd ? '<span class="note" style="margin:0">ลดลงจากจุดสูงสุด</span>' : '');
   };
   show(null);
@@ -2851,6 +2877,11 @@ function tvRender(el, c) {
   }
   const lineData = raw.map((b) => ({ time: b.time, value: b.close }));
   st.main.setData(E.ctype === 'area' || E.ctype === 'line' ? lineData : E.ctype === 'ha' ? tvHA(raw) : raw.map(({ k, ...b }) => b));
+  // ลูกศรบอกวัน XD (NAV ลดเพราะจ่ายปันผล) วางบนแท่งแรกที่ครอบวันนั้น
+  const xdBar = new Map();
+  for (const x of xdOf(s)) { const tm = Math.round(x.d * 86400), b = raw.find((r) => r.time >= tm); if (b && !xdBar.has(b.time)) xdBar.set(b.time, x); }
+  const mks = [...xdBar].map(([time, x]) => ({ time, position: 'aboveBar', color: '#B8860B', shape: 'arrowDown', text: xdTxt(x) }));
+  if (L.createSeriesMarkers) { if (st.mk && st.mkS === st.main) st.mk.setMarkers(mks); else { st.mk = L.createSeriesMarkers(st.main, mks); st.mkS = st.main; } }
   if (E.ctype === 'area') { const up = closes[closes.length - 1] >= closes[0]; st.main.applyOptions({ lineColor: up ? UP : DN, topColor: up ? 'rgba(30,132,73,.28)' : 'rgba(192,57,43,.24)', bottomColor: 'rgba(255,255,255,0)' }); }
   // indicators
   st.ind.forEach((x) => { try { st.ch.removeSeries(x.s); } catch {} }); st.ind = [];
@@ -2878,7 +2909,8 @@ function tvRender(el, c) {
   const byTime = new Map(raw.map((b, i) => [b.time, i]));
   const f4 = (v) => (v == null || isNaN(v) ? '–' : Math.abs(v) >= 1000 ? v.toFixed(2) : v.toFixed(4));
   const ivl = { D: '1D', W: '1W', M: '1M' }[E.iv], tl = { candle: 'แท่งเทียน', ha: 'Heikin Ashi', line: 'เส้น', area: 'พื้นที่' }[E.ctype];
-  const show = (i) => {
+  const show = (i) => { show0(i); const b = raw[i == null || i < 0 ? raw.length - 1 : i], x = b && xdBar.get(b.time); if (x) lg.insertAdjacentHTML('beforeend', `<div class="xd-tip">${esc(xdTip(x))}</div>`); };
+  const show0 = (i) => {
     if (i == null || i < 0) i = raw.length - 1;
     const b = raw[i], ch = b.close - b.open, pc = b.open ? (ch / b.open) * 100 : 0, cl = ch >= 0 ? 'up' : 'down';
     const vals = st.ind.map((x) => { const d = x.s.dataByIndex ? x.s.dataByIndex(i) : null; return `<span style="color:${x.col}">${esc(x.name)} <b>${d && d.value != null ? (x.id === 'rsi' ? d.value.toFixed(2) : f4(d.value)) : '–'}</b></span>`; });
@@ -3007,9 +3039,9 @@ function navPanel(f) {
   const chg = prevV ? (lastV / prevV - 1) * 100 : null;
   return `<section class="card panel"><div style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end"><h2>NAV ย้อนหลัง <span style="font-weight:400;font-size:15px;color:var(--faint)">· บาท/หน่วย</span></h2>
     <div style="text-align:right"><div style="font-size:13px;color:var(--mute)">NAV ล่าสุด ณ <b style="color:var(--ink)">${dayStr(lastT, { day: 'numeric', month: 'long', year: 'numeric' })}</b></div><div style="font-size:24px;font-weight:700;line-height:1.3">${lastV.toFixed(4)} <span style="font-size:15px;font-weight:600" class="${chg == null ? '' : chg >= 0 ? 'up' : 'down'}">${chg == null ? '' : signed(chg)}</span></div></div></div>
-    ${chartBlock('nav', [{ name: f.code, color: 'var(--acc)', ...s }], 'nav')}
+    ${chartBlock('nav', [{ name: f.code, color: 'var(--acc)', ...s, dv: histOf(f)?.dv || [] }], 'nav')}
     ${DCA_ON ? `<a class="mlink" style="align-self:flex-start" href="#dca=${encodeURIComponent(f.code)}">จำลองการลงทุนย้อนหลังกองนี้ (DCA / ก้อนเดียว) →</a>` : ''}
-    <p class="note">ผลตอบแทนคำนวณจาก NAV ไม่รวมเงินปันผลที่จ่ายออก ข้อมูลก่อน 13 เดือนล่าสุดแสดงสัปดาห์ละจุด</p></section>`;
+    <p class="note">ผลตอบแทนคำนวณจาก NAV ไม่รวมเงินปันผลที่จ่ายออก ลูกศร XD บนกราฟคือวันที่ NAV ลดลงเพราะจ่ายปันผล ข้อมูลก่อน 13 เดือนล่าสุดแสดงสัปดาห์ละจุด</p></section>`;
 }
 function divPanel(f) {
   const h = histOf(f), dv = h?.dv || [];
@@ -3030,8 +3062,8 @@ function cmpNavSection(fs) {
   if (ss.length < 2) return '';
   const miss = fs.filter((f) => !navSeries(f)).map((f) => esc(f.code));
   return `<section class="card panel"><h2>ผลตอบแทนช่วงเวลาเดียวกัน <span style="font-weight:400;font-size:15px;color:var(--faint)">· ทุกกองเริ่มที่ 0% วันเดียวกัน แกนเดียวกันเป็น %</span></h2>
-    ${chartBlock('cmp', ss.map(({ f, s, color }) => ({ name: f.code, color, ...s })), 'rebase')}
-    <p class="note">NAV ล่าสุดของแต่ละกอง: ${ss.map(({ f, s }) => `${esc(f.code)} ${dayStr(s.t[s.t.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`).join(' · ')} · กราฟตัดที่วันล่าสุดที่ทุกกองมีข้อมูล<br>คำนวณจาก NAV จึงไม่รวมปันผลที่จ่ายออกไป กองที่จ่ายปันผลจะดูต่ำกว่าผลตอบแทนจริง${miss.length ? ` · ไม่มีข้อมูล NAV: ${miss.join(', ')}` : ''}</p></section>`;
+    ${chartBlock('cmp', ss.map(({ f, s, color }) => ({ name: f.code, color, ...s, dv: histOf(f)?.dv || [] })), 'rebase')}
+    <p class="note">NAV ล่าสุดของแต่ละกอง: ${ss.map(({ f, s }) => `${esc(f.code)} ${dayStr(s.t[s.t.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`).join(' · ')} · กราฟตัดที่วันล่าสุดที่ทุกกองมีข้อมูล<br>คำนวณจาก NAV จึงไม่รวมปันผลที่จ่ายออกไป กองที่จ่ายปันผลจะดูต่ำกว่าผลตอบแทนจริง ลูกศร XD บนกราฟคือวันที่ NAV ลดลงเพราะจ่ายปันผล${miss.length ? ` · ไม่มีข้อมูล NAV: ${miss.join(', ')}` : ''}</p></section>`;
 }
 
 /* ---------- tax planner (ละเอียดแบบเครื่องคำนวณของธนาคาร ปีภาษี 2569) ---------- */
