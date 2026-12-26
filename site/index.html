@@ -2845,7 +2845,7 @@ function tvCmp(el, c, ser) {  // กราฟเปรียบเทียบ�
     s.t.forEach((t, j) => { const tm = Math.round(t) * 86400; if (!seen.has(tm)) { seen.add(tm); data.push({ time: tm, value: s.v[j] }); } });
     data.sort((a, b) => a.time - b.time); ls.setData(data);
     if (i === 0) ls.createPriceLine({ price: 100, color: dark ? '#8A9488' : '#9AA59C', lineWidth: 1, lineStyle: 0, axisLabelVisible: false });
-    const xd = xdOf(s).filter((x) => x.d >= s.t[0] && x.d <= s.t[s.t.length - 1]);
+    const xd = xdOf(c.series.find((r) => r.name === s.name) || s).filter((x) => x.d >= s.t[0] && x.d <= s.t[s.t.length - 1]);  // หา XD จาก NAV จริง ไม่ใช่ค่าที่ปรับเป็น %
     if (xd.length && L.createSeriesMarkers) L.createSeriesMarkers(ls, xd.map((x) => ({ time: Math.round(x.d) * 86400, position: 'aboveBar', color: s.color, shape: 'arrowDown', text: xdTxt(x) })));
     return { ls, s, last: data[data.length - 1], xd: new Map(xd.map((x) => [Math.round(x.d) * 86400, x])) };
   });
