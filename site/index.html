@@ -1213,15 +1213,28 @@ const HSUF = new Set(['INC', 'INCORPORATED', 'CORP', 'CORPORATION', 'CO', 'COMPA
 const HALIAS = { TSMC: 'TAIWAN SEMICONDUCTOR', 'TAIWAN SEMICONDUCTOR': 'TAIWAN SEMICONDUCTOR', GOOGLE: 'ALPHABET', 'META PLATFORMS': 'META PLATFORMS', FACEBOOK: 'META PLATFORMS', 'AMAZON COM': 'AMAZON', 'AMAZONCOM': 'AMAZON', 'ADVANCED MICRO DEVICES': 'AMD', AMD: 'AMD', 'SAMSUNG ELECTRONICS': 'SAMSUNG ELECTRONICS', 'SK HYNIX': 'SK HYNIX', 'BROADCOM': 'BROADCOM', 'ELI LILLY': 'ELI LILLY', 'LILLY ELI': 'ELI LILLY', 'BERKSHIRE HATHAWAY': 'BERKSHIRE HATHAWAY', 'JPMORGAN CHASE': 'JPMORGAN CHASE', 'JP MORGAN CHASE': 'JPMORGAN CHASE', 'TENCENT': 'TENCENT', 'ALIBABA': 'ALIBABA', 'NOVO NORDISK': 'NOVO NORDISK', 'ASML': 'ASML', 'MICRON TECHNOLOGY': 'MICRON TECHNOLOGY', 'NVIDIA': 'NVIDIA', 'MICROSOFT': 'MICROSOFT', 'APPLE': 'APPLE', 'TESLA': 'TESLA', 'NETFLIX': 'NETFLIX', 'VISA': 'VISA', 'MASTERCARD': 'MASTERCARD', 'ORACLE': 'ORACLE', 'PALANTIR TECHNOLOGIES': 'PALANTIR' };
 // ลิงก์รหัสกองในข้อความข่าว เช่น "K-CASH-A (54, 182 ล้าน), SCBS&P500" ไม่แยกจุลภาคที่อยู่ในวงเล็บ และลิงก์รหัสที่มีหมายเหตุในวงเล็บต่อท้าย
 function fundCodes(t) {
+  // แสดงเฉพาะรหัสกองที่เป็นลิงก์ ตัดข้อความในวงเล็บต่อท้าย (ขนาดกอง ค่าธรรมเนียม หมายเหตุ) ออก
+  // รหัสที่ไม่ตรงชนิดหน่วย เช่น SCBSFFPLUS → ใช้ชนิดหน่วยหลัก SCBSFFPLUS-A
   const lk = (c) => `<a class="fl" href="#f=${encodeURIComponent(c)}">${esc(c)}</a>`;
-  const find = (c) => byCode.has(c) ? c : byCode.has(c.toUpperCase()) ? c.toUpperCase() : null;
-  return String(t || '').split(/,\s*(?![^()]*\))/).map((part) => {
-    const c = part.trim(), k = find(c);
-    if (k) return lk(k);
-    const m = c.match(/^(.+?)\s*(\([^()]*\))\s*$/);
-    if (m) { const k2 = find(m[1].trim()); if (k2) return `${lk(k2)} ${esc(m[2])}`; }
-    return esc(c);
-  }).join(', ');
+  const find = (c) => {
+    c = c.trim(); if (!c) return null;
+    const u = c.toUpperCase();
+    if (byCode.has(c)) return c; if (byCode.has(u)) return u;
+    for (const sfx of ['-A', '-A(A)', 'A', '(A)']) if (byCode.has(u + sfx)) return u + sfx;
+    const cand = [...byCode.keys()].filter((k) => k.startsWith(u + '-'));
+    return cand.length ? cand.sort((x, y) => x.length - y.length)[0] : null;
+  };
+  const resolve = (part) => {
+    let c = part.trim();
+    for (let i = 0; i < 4 && c; i++) {
+      const k = find(c); if (k) return k;
+      const m = c.match(/^(.*?)\s*\([^()]*\)\s*$/); if (!m) break; c = m[1];
+    }
+    return null;
+  };
+  const raw = String(t || '');
+  const ks = [...new Set(raw.split(/,\s*(?![^()]*\))/).map(resolve).filter(Boolean))];
+  return ks.length ? ks.map(lk).join(', ') : esc(raw);
 }
 function hkey(name) {
   let s = String(name || '').toUpperCase().replace(/\(.*?\)/g, ' ').replace(/[^A-Z0-9& ]+/g, ' ').replace(/\s+/g, ' ').trim();
