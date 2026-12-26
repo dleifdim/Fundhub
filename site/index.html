@@ -2643,7 +2643,15 @@ function renderCmpList() {
   ul.innerHTML = cmpHits.map((f, i) => `<li role="option" id="co${i}" data-cmpadd="${esc(f.code)}" aria-selected="false"><span style="min-width:0"><b>${esc(f.code)}</b><small>${esc(f.name || f.en)} · ${esc(amcShort(f.amc))}</small></span><span class="rt">${f.ret != null ? signed(f.ret) : ''}</span></li>`).join('');
   ul.hidden = false; q.setAttribute('aria-expanded', 'true');
 }
-function cmpAdd(code) { if (toggleCmp(code)) { cmpPickOpen = CMP.length < 2; renderCompare(); setTimeout(() => $('cmpQ')?.focus(), 30); } }
+/* วาดหน้าเปรียบเทียบใหม่หลังเพิ่ม/เอากองออก: โหลดรายละเอียดและ NAV ของกองใหม่ก่อน แล้วสร้างกราฟ (ไม่เลื่อนหน้า) */
+async function cmpRefresh(focus) {
+  const seq = routeSeq, fs = CMP.map((c) => byCode.get(c)).filter(Boolean), need = [...new Set(fs.map(bucketOf))];
+  renderCompare(); mountCharts(); if (focus) setTimeout(() => $('cmpQ')?.focus(), 30);
+  await Promise.all(need.map(loadAmc)); await Promise.all(fs.filter((x) => !detOf(x)).map((x) => loadAmc(x.amc)));
+  await Promise.all(need.map(loadHist));
+  if (seq === routeSeq && /^#compare/.test(location.hash)) { const y = scrollY, foc = document.activeElement?.id; renderCompare(); mountCharts(); scrollTo(0, y); if (foc === 'cmpQ') $('cmpQ')?.focus(); }
+}
+function cmpAdd(code) { if (toggleCmp(code)) { cmpPickOpen = CMP.length < 2; cmpRefresh(true); } }
 document.addEventListener('input', (e) => { if (e.target.id === 'cmpQ') renderCmpList(); });
 document.addEventListener('keydown', (e) => {
   if (e.target.id !== 'cmpQ') return;
@@ -2653,7 +2661,7 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('mousedown', (e) => { const li = e.target.closest('[data-cmpadd]'); if (li) { e.preventDefault(); cmpAdd(li.dataset.cmpadd); } });
 document.addEventListener('click', (e) => {
-  const rm = e.target.closest('[data-cmprm]'); if (rm) { toggleCmp(rm.dataset.cmprm); cmpPickOpen = true; renderCompare(); return; }
+  const rm = e.target.closest('[data-cmprm]'); if (rm) { toggleCmp(rm.dataset.cmprm); cmpPickOpen = true; cmpRefresh(); return; }
   if (e.target.closest('#cmpMore')) { cmpPickOpen = true; const p = $('cmpPick'); if (p) { p.hidden = false; p.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('cmpQ')?.focus(), 300); } }
   const fc = e.target.closest('[data-cmpwith]'); if (fc) { e.preventDefault(); const c = fc.dataset.cmpwith; if (!CMP.includes(c)) toggleCmp(c); cmpPickOpen = true; location.hash = 'compare'; }
 });
@@ -3658,7 +3666,7 @@ if (location.protocol === 'file:' || location.hostname === 'localhost') {
 }
 $('trayChips').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; toggleCmp(b.dataset.rm); if (!$('listView').hidden) renderList(); });
 $('trayClear').addEventListener('click', () => { CMP = []; saveCmp(); renderTray(); renderList(); });
-$('compareView').addEventListener('click', (e) => { const b = e.target.closest('[data-rmc]'); if (!b) return; CMP = CMP.filter((x) => x !== b.dataset.rmc); saveCmp(); renderCompare(); });
+$('compareView').addEventListener('click', (e) => { const b = e.target.closest('[data-rmc]'); if (!b) return; CMP = CMP.filter((x) => x !== b.dataset.rmc); saveCmp(); cmpRefresh(); });
 addEventListener('hashchange', route);
 if (window.FUND_INDEX) { try { setData(window.FUND_INDEX); } catch (err) { $('loadBox').hidden = false; $('ui').hidden = true; $('loadMsg').textContent = err.message; } }
 else { $('loadBox').hidden = false; $('ui').hidden = true; route(); }
