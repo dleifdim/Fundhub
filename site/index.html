@@ -626,7 +626,8 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
   </div>
   </div>
 
-  <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between">
+  <p id="idleHint" class="note" hidden style="margin:0;font-size:15px">พิมพ์รหัสหรือชื่อกองทุนเพื่อค้นหา หรือกด “ตัวกรอง” เพื่อเลือกตาม บลจ. ประเภท หรือสิทธิลดหย่อนภาษี</p>
+  <div id="countRow" style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between">
     <div id="count" style="font-size:15px;color:var(--mute)"></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
       <button type="button" class="btn" id="copyBtn">คัดลอกตาราง</button>
@@ -959,7 +960,11 @@ function renderList() {
   const all = filtered();
   const groups = groupsOf(all);
   { const nAct = ['amc', 'type', 'theme', 'region', 'tax', 'risk', 'terMax', 'style', 'hedge'].filter((k) => st[k]).length + (st.starOnly ? 1 : 0) + (st.inst ? 0 : 1) + (st.nofs ? 0 : 1);
-    $('fN').hidden = !nAct; $('fN').textContent = nAct; $('clear').hidden = !nAct && !st.q; }
+    $('fN').hidden = !nAct; $('fN').textContent = nAct; $('clear').hidden = !nAct && !st.q;
+    // ยังไม่ได้ค้นหรือเลือกตัวกรอง: แสดงแค่ช่องค้นหา ยังไม่แสดงรายชื่อกองทุน
+    const idle = !st.q && !['amc', 'type', 'theme', 'region', 'tax', 'risk', 'terMax', 'style', 'hedge'].some((k) => st[k]) && !st.starOnly;
+    $('idleHint').hidden = !idle; $('countRow').hidden = idle; document.querySelector('#listView .fsort').hidden = idle;
+    if (idle) { $('sections').innerHTML = holdBanner(); return; } }
   $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : st.by === 'region' ? 'ภูมิภาค' : 'บลจ.'}` : ''}`;
   if (!all.length) { $('sections').innerHTML = holdBanner() + '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
   const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 30)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 12, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:23%">Factsheet</th></tr></thead>`;
