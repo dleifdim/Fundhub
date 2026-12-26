@@ -389,7 +389,7 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .dbtn-web{background:linear-gradient(135deg,#2B3430,#45514B)!important}
 .dbtn-silver{background:linear-gradient(135deg,#F4F6F8 0%,#C9CED4 28%,#EEF1F4 50%,#AEB4BB 76%,#E2E6EA 100%)!important;border-color:#A3AAB2!important;color:#1E2A24!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(0,0,0,.08),0 2px 8px rgba(110,120,130,.28)}
 .dbtn-silver:hover{filter:brightness(1.05)}
-.dacts{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.dacts{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.dbtn-cmp{background:var(--card);border-color:var(--acc);color:var(--acc);text-decoration:none;font-weight:700}.dbtn-cmp:hover{background:var(--accSoft)}
 @media (min-width:601px){.dacts .dbtn{min-height:44px;padding:0 14px;font-size:14.5px;gap:7px}.dacts .dbtn svg{width:15px;height:15px}}
 #stale{background:linear-gradient(90deg,light-dark(#FFF6DA,#2E2610),light-dark(#FBEFC8,#3A3014))!important}
 /* News: dark-luxe hero */
@@ -2192,6 +2192,7 @@ function renderDetail(f) {
       <div class="dacts">
         ${webU ? (/\.pdf(\?|$)|pros|prospectus/i.test(webU) ? `<a class="btn dbtn dbtn-web" href="${esc(webU)}" target="_blank" rel="noopener" title="หนังสือชี้ชวนบนเว็บ บลจ.">${ICON_WEB}หนังสือชี้ชวน (บลจ.)</a>` : `<a class="btn dbtn dbtn-web" href="${esc(webU)}" target="_blank" rel="noopener">${ICON_WEB}เว็บไซต์ บลจ.</a>`) : ''}
         ${hasFs ? `<button type="button" class="btn dbtn dbtn-exp" id="expBtn">${ICON_SHARE}Export กองนี้</button>` : ''}
+        <a class="btn dbtn dbtn-cmp" href="#compare" data-cmpwith="${esc(f.code)}">${ICON_CMP}เปรียบเทียบ</a>
         ${fsU ? `<a class="btn pri dbtn" id="fsBtn" data-code="${esc(f.code)}" data-sec="${esc(safeUrl(pdf))}" href="${esc(fsU)}" target="_blank" rel="noopener"${fsU === safeUrl(pdf) ? ' hidden' : ''} ${afs?.mir || afs?.sib ? ' data-mir="1"' : ''} title="${afs?.sib ? `Factsheet ของ ${esc(afs.sib)} (กองเดียวกัน)` : afs?.mir ? 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)' : afs?.pdf ? 'Factsheet บนเว็บ บลจ.' : fsU === fsMir ? 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)' : 'ไปหน้ากองทุนบนเว็บ บลจ. แล้วเลือก Factsheet'}">${ICON_DOC}${fsU === fsWeb ? 'Factsheet (เว็บ บลจ.)' : 'เปิดดู Factsheet'}</a>` : ''}${pdf ? `<a class="btn dbtn dbtn-silver" href="${esc(pdf)}" target="_blank" rel="noopener" download title="ดาวน์โหลดไฟล์ Factsheet จากเว็บ ก.ล.ต.">${ICON_DL}Download Factsheet</a>` : ''}
       </div>
     </div>
