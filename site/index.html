@@ -55,11 +55,13 @@ header .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justif
 #jump input:focus{border-color:var(--acc);outline:none}
 #jump svg{position:absolute;left:12px;top:12px;color:var(--faint);pointer-events:none}
 #qList{z-index:40}
-#jumpList,#qList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);max-height:min(420px,70vh);overflow:auto;margin:0;padding:6px;list-style:none}
-#qList li,#jumpList li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}
-#qList li[aria-selected=true],#qList li:hover,#jumpList li[aria-selected=true],#jumpList li:hover{background:var(--accSoft)}
-#qList b,#jumpList b{font-size:15px}#qList small,#jumpList small{display:block;font-size:13px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#qList .rt,#jumpList .rt{text-align:right;font-size:13px;white-space:nowrap;flex:none}
+.cmpgo{display:inline-flex;align-items:center;gap:8px;background:var(--lux);border-color:#2C5A3D;color:#fff;font-weight:700;text-decoration:none}.cmpgo:hover{filter:brightness(1.08)}
+.cmppick{padding:20px;display:flex;flex-direction:column;gap:12px}.cmppick .chips{display:flex;flex-wrap:wrap;gap:8px}.cmppick .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}.cmppick .chip i{font-style:normal;color:var(--faint)}
+#jumpList,#qList,#cmpList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);max-height:min(420px,70vh);overflow:auto;margin:0;padding:6px;list-style:none}
+#qList li,#jumpList li,#cmpList li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}
+#cmpList li:hover,#cmpList li[aria-selected=true],#qList li[aria-selected=true],#qList li:hover,#jumpList li[aria-selected=true],#jumpList li:hover{background:var(--accSoft)}
+#qList b,#jumpList b,#cmpList b{font-size:15px}#qList small,#jumpList small,#cmpList small{display:block;font-size:13px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qList .rt,#jumpList .rt,#cmpList .rt{text-align:right;font-size:13px;white-space:nowrap;flex:none}
 #listView{padding-block:26px 48px;display:flex;flex-direction:column;gap:20px}
 h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .lead{margin:6px 0 0;font-size:17px;color:var(--mute)}
@@ -593,6 +595,7 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
 
   <div class="ftool">
     <button type="button" class="btn ftog" id="fToggle" aria-expanded="false" aria-controls="fpanel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>ตัวกรอง<span id="fN" class="fn" hidden></span><span class="fchev" aria-hidden="true">▾</span></button>
+    <a class="btn cmpgo" href="#compare" id="cmpGoBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></svg>เปรียบเทียบกองทุน</a>
     <button type="button" class="link" id="clear" hidden>ล้างตัวกรอง</button>
     <label class="fsort"><span>เรียงตาม</span><select id="sort">
       <option value="ret:desc">ผลตอบแทน 1 ปี มาก → น้อย</option>
@@ -2621,11 +2624,44 @@ function cmpRows(fs) {
     ['ซื้อขายและการลงทุน', '', [['ซื้อครั้งแรกขั้นต่ำ', minSub], ['ได้รับเงินค่าขายคืน', settle], ['กองทุนหลัก', (f) => f.master || null], ['ป้องกันความเสี่ยงค่าเงิน', (f) => detOf(f)?.hedge || null], ['ลงทุนหลักใน', top]]],
   ].map(([t, sub, rows]) => [t, sub, rows.filter(([, get]) => fs.some((f) => get(f) != null))]).filter(([, , rows]) => rows.length);
 }
+const ICON_CMP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/></svg>';
+/* ช่องเลือกกองที่จะเปรียบเทียบ ใช้ในหน้าเปรียบเทียบได้เลย ไม่ต้องกลับไปติ๊กในหน้าค้นหา */
+function cmpPicker(fs, open) {
+  return `<div class="card cmppick" id="cmpPick"${open ? '' : ' hidden'}>
+    <b style="font-size:17px">${fs.length < 2 ? 'เลือกกองทุนที่จะเปรียบเทียบ' : 'เพิ่มกองทุน'} <span style="font-weight:400;color:var(--faint);font-size:14px">· ได้ 2–4 กองทุน</span></b>
+    ${fs.length ? `<div class="chips">${fs.map((f, i) => `<button type="button" class="chip" data-cmprm="${esc(f.code)}" aria-label="เอา ${esc(f.code)} ออก" style="border-color:${COLORS[i]}">${esc(f.code)}<i aria-hidden="true">×</i></button>`).join('')}</div>` : ''}
+    ${fs.length < 4 ? `<div style="position:relative"><label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="color:var(--acc)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="cmpQ" placeholder="พิมพ์รหัสหรือชื่อกองทุน เช่น K-USA, SCBS&P500" aria-label="ค้นหากองทุนเพื่อเพิ่มในการเปรียบเทียบ" autocomplete="off" role="combobox" aria-controls="cmpList" aria-expanded="false"></label><ul id="cmpList" role="listbox" hidden></ul></div>` : '<span class="note">ครบ 4 กองทุนแล้ว เอาออกก่อนถ้าต้องการเปลี่ยน</span>'}
+    ${fs.length === 1 ? '<span class="note">เลือกอีกอย่างน้อย 1 กองทุน</span>' : ''}
+  </div>`;
+}
+let cmpHits = [], cmpSel = -1, cmpPickOpen = false;
+function renderCmpList() {
+  const q = $('cmpQ'), ul = $('cmpList'); if (!q || !ul) return;
+  cmpHits = searchFunds(q.value).filter((f) => !CMP.includes(f.code)).slice(0, 8); cmpSel = -1;
+  if (!q.value.trim() || !cmpHits.length) { ul.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
+  ul.innerHTML = cmpHits.map((f, i) => `<li role="option" id="co${i}" data-cmpadd="${esc(f.code)}" aria-selected="false"><span style="min-width:0"><b>${esc(f.code)}</b><small>${esc(f.name || f.en)} · ${esc(amcShort(f.amc))}</small></span><span class="rt">${f.ret != null ? signed(f.ret) : ''}</span></li>`).join('');
+  ul.hidden = false; q.setAttribute('aria-expanded', 'true');
+}
+function cmpAdd(code) { if (toggleCmp(code)) { cmpPickOpen = CMP.length < 2; renderCompare(); setTimeout(() => $('cmpQ')?.focus(), 30); } }
+document.addEventListener('input', (e) => { if (e.target.id === 'cmpQ') renderCmpList(); });
+document.addEventListener('keydown', (e) => {
+  if (e.target.id !== 'cmpQ') return;
+  if (e.key === 'Escape') { $('cmpList').hidden = true; return; }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && cmpHits.length) { e.preventDefault(); cmpSel = (cmpSel + (e.key === 'ArrowDown' ? 1 : cmpHits.length - 1)) % cmpHits.length; document.querySelectorAll('#cmpList li').forEach((li, i) => li.setAttribute('aria-selected', i === cmpSel)); }
+  if (e.key === 'Enter' && cmpHits.length) { e.preventDefault(); cmpAdd(cmpHits[Math.max(0, cmpSel)].code); }
+});
+document.addEventListener('mousedown', (e) => { const li = e.target.closest('[data-cmpadd]'); if (li) { e.preventDefault(); cmpAdd(li.dataset.cmpadd); } });
+document.addEventListener('click', (e) => {
+  const rm = e.target.closest('[data-cmprm]'); if (rm) { toggleCmp(rm.dataset.cmprm); cmpPickOpen = true; renderCompare(); return; }
+  if (e.target.closest('#cmpMore')) { cmpPickOpen = true; const p = $('cmpPick'); if (p) { p.hidden = false; p.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('cmpQ')?.focus(), 300); } }
+  const fc = e.target.closest('[data-cmpwith]'); if (fc) { e.preventDefault(); const c = fc.dataset.cmpwith; if (!CMP.includes(c)) toggleCmp(c); cmpPickOpen = true; location.hash = 'compare'; }
+});
 function renderCompare() {
   const fs = CMP.map((c) => byCode.get(c)).filter(Boolean);
   const n = fs.length;
   if (n < 2) {
-    $('compareView').innerHTML = `${backLink}<div class="card" style="padding:28px;display:flex;flex-direction:column;gap:10px"><h1 style="font-size:26px">เลือกกองทุนอย่างน้อย 2 กองทุน</h1><p style="margin:0;color:var(--mute)">ติ๊กช่อง “เลือก” ในหน้าค้นหาได้สูงสุด 4 กองทุน</p><a class="btn pri" href="#" style="align-self:flex-start">ไปเลือกกองทุน</a></div>`;
+    $('compareView').innerHTML = `${backLink}<div><h1>เปรียบเทียบกองทุน</h1><p class="lead" style="margin:6px 0 0">วางข้อมูลกองทุน 2–4 กองไว้ข้างกัน ทั้งผลตอบแทน ค่าใช้จ่าย ความเสี่ยง และกราฟผลตอบแทนช่วงเวลาเดียวกัน</p></div>${cmpPicker(fs, true)}`;
+    setTimeout(() => { if (matchMedia('(pointer:fine)').matches) $('cmpQ')?.focus(); }, 50);
     return;
   }
   const w = 75 / n;
@@ -2676,8 +2712,9 @@ function renderCompare() {
     <a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปเลือกกองทุน</a>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
       <div><h1>เปรียบเทียบ ${n} กองทุน</h1><p style="margin:6px 0 0;color:var(--mute)">${asofs.length ? 'ข้อมูล Factsheet ณ ' + asofs.map(thd).join(' – ') + '<br>' : ''}<span style="color:var(--acc);font-weight:600">★</span> คือค่าที่ดีที่สุดในกลุ่มที่เทียบ</p></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${n < 4 ? `<a class="btn" href="#" style="border-style:dashed">＋ เพิ่มกองทุน</a>` : ''}<button type="button" class="btn pri" id="cmpShare">แชร์ลิงก์การเปรียบเทียบนี้</button><button type="button" class="btn" id="cmpCopy" style="border-color:var(--line);color:var(--ink)">คัดลอกตาราง</button></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="cmpMore" style="border-style:dashed">＋ เพิ่ม / เปลี่ยนกองทุน</button><button type="button" class="btn pri" id="cmpShare">แชร์ลิงก์การเปรียบเทียบนี้</button><button type="button" class="btn" id="cmpCopy" style="border-color:var(--line);color:var(--ink)">คัดลอกตาราง</button></div>
     </div>
+ ${cmpPicker(fs, cmpPickOpen)}
     <div class="cmpwrap"><div class="cmphd" style="--n:${n};--m:${Math.min(n, 2)}">
       <div class="cmpsum">${summary.length ? `<b style="color:var(--ink);font-size:16px">สรุป</b>${summary.map((x) => `<span>${x}</span>`).join('')}` : ''}</div>
       ${cards}
@@ -3046,6 +3083,7 @@ function navPanel(f) {
     <div style="text-align:right"><div style="font-size:13px;color:var(--mute)">NAV ล่าสุด ณ <b style="color:var(--ink)">${dayStr(lastT, { day: 'numeric', month: 'long', year: 'numeric' })}</b></div><div style="font-size:24px;font-weight:700;line-height:1.3">${lastV.toFixed(4)} <span style="font-size:15px;font-weight:600" class="${chg == null ? '' : chg >= 0 ? 'up' : 'down'}">${chg == null ? '' : signed(chg)}</span></div></div></div>
     ${chartBlock('nav', [{ name: f.code, color: 'var(--acc)', ...s, dv: histOf(f)?.dv || [] }], 'nav')}
     ${DCA_ON ? `<a class="mlink" style="align-self:flex-start" href="#dca=${encodeURIComponent(f.code)}">จำลองการลงทุนย้อนหลังกองนี้ (DCA / ก้อนเดียว) →</a>` : ''}
+    <a class="mlink" style="align-self:flex-start" href="#compare" data-cmpwith="${esc(f.code)}">เปรียบเทียบกองนี้กับกองอื่น →</a>
     <p class="note">ผลตอบแทนคำนวณจาก NAV ไม่รวมเงินปันผลที่จ่ายออก ลูกศร XD บนกราฟคือวันที่ NAV ลดลงเพราะจ่ายปันผล ข้อมูลก่อน 13 เดือนล่าสุดแสดงสัปดาห์ละจุด</p></section>`;
 }
 function divPanel(f) {
