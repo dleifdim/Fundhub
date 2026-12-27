@@ -1,5 +1,8 @@
 # Log
 
+## 2026-12-27 · ค้นวันหยุด DAOL, KKP, Asset Plus รอบสอง
+- ไม่พบแหล่งที่เปิดให้ใช้และครบรายกอง ผลอยู่ใน [open-items](open-items.md)
+
 ## 2026-12-27 · เพิ่มประวัติปันผลจากเว็บ SCBAM
 - เพิ่ม `tools/build_dividends.py`, `dividends.yml`, `site/dividends/amc.js` และ `addAmcDiv`, `divRoot`, `simSeries` ใน `site/index.html`
 - แก้ [calculations](calculations.md), [other-data](other-data.md), [deploy](deploy.md), [decisions](decisions.md), [open-items](open-items.md)
