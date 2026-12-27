@@ -24,11 +24,21 @@ MONTH_RE = "|".join(sorted((re.escape(k) for k in TH_MONTH), key=len, reverse=Tr
 
 
 _DEADLINE = [0.0]
+_MISS = set()        # โครงการที่รอบนี้อ่านไม่สำเร็จ ("*" = ไม่รู้ว่ากองไหน) main จะคงวันหยุดเดิมไว้ให้
 
 
 def over():
     """หมดเวลาที่ให้ บลจ. นี้แล้ว (กันงานค้างนานเมื่อเว็บใดช้า)"""
-    return _DEADLINE[0] and time.time() > _DEADLINE[0]
+    if _DEADLINE[0] and time.time() > _DEADLINE[0]:
+        _MISS.add("*")
+        return True
+    return False
+
+
+def miss(projs, e):
+    """จดว่าอ่านกองเหล่านี้ไม่สำเร็จ (404 = เว็บไม่มีไฟล์ของกองนั้น ไม่นับ)"""
+    if getattr(e, "code", 0) != 404:
+        _MISS.update(projs)
 
 
 def log(*a):
@@ -243,7 +253,8 @@ def scbam(funds, keep):
             continue
         try:
             data = json.loads(get(SCBAM_HOL.format(urllib.parse.quote(r["code"])), tries=1, timeout=30).decode("utf-8-sig"))
-        except Exception:
+        except Exception as e:
+            miss([r["proj"]], e)
             continue
         time.sleep(0.15)
         if not data:
@@ -408,7 +419,8 @@ def krungsri(funds, keep):
             break
         try:
             data = get(KS_PDF.format(urllib.parse.quote(c)), tries=1, timeout=40)
-        except Exception:
+        except Exception as e:
+            miss(funds.projs_for(c), e)
             continue
         time.sleep(0.2)
         if data[:4] != b"%PDF":
@@ -457,7 +469,8 @@ def uobam(funds, keep):
             continue
         try:
             data = json.loads(get(UOB_API.format(fid), tries=2, timeout=40).decode("utf-8-sig"))
-        except Exception:
+        except Exception as e:
+            miss(projs, e)
             continue
         time.sleep(0.2)
         for h in data:
@@ -568,7 +581,8 @@ def lhfund(funds, keep):
         for mo, yr in months:
             try:
                 d = json.loads(get(LH_API.format(urllib.parse.quote(c), mo, yr), tries=2, timeout=30).decode("utf-8-sig"))
-            except Exception:
+            except Exception as e:
+                miss(projs, e)
                 break
             time.sleep(0.08)
             hs = d.get("holidays") or []
@@ -601,6 +615,7 @@ def mfc(funds, keep):
             data = json.loads(get(MFC_API.format(yr, mo), tries=2).decode("utf-8-sig"))
         except Exception as e:
             err.append(e)
+            _MISS.add("*")
             continue
         time.sleep(0.2)
         for h in data:
@@ -681,6 +696,7 @@ def tisco(funds, keep):
                 data = json.loads(r.read().decode("utf-8-sig")).get("data") or []
         except Exception as e:
             log("    TISCO", y, m, e)
+            _MISS.add("*")
             continue
         time.sleep(0.3)
         for h in data:
@@ -815,7 +831,8 @@ def kkp(funds, keep):
         # เว็บนี้คืนข้อมูลของปีที่ขอลบ 2 (ขอปี Y+2 ได้ข้อมูลตั้งแต่เดือนนั้นของปี Y ถึงสิ้นปี Y+1) จึงใช้วันที่ในข้อมูลจริงเท่านั้น
         try:
             d = json.loads(get(KKP_API.format(fid, today.month, today.year + 2), tries=2, timeout=40).decode("utf-8-sig"))
-        except Exception:
+        except Exception as e:
+            miss(projs, e)
             continue
         time.sleep(0.15)
         for h in d.get("Data") or []:
@@ -1050,6 +1067,7 @@ def main():
         log(f"• {amc}")
         _DEADLINE[0] = time.time() + float(os.environ.get("AMC_MIN", "14")) * 60
         why = "ไม่พบข้อมูลในหน้า"
+        _MISS.clear()
         try:
             res, used = fn(funds, keep)
         except Exception as e:
@@ -1065,6 +1083,16 @@ def main():
             if amc in old.get("sources", {}):
                 out["sources"][amc] = dict(old["sources"][amc], stale=True)
             continue
+        # กองที่รอบนี้อ่านไม่สำเร็จ: คงวันหยุดเดิมที่ยังไม่ผ่านไว้ ไม่ให้หายเงียบ
+        nk = 0
+        for p, rows in old.get("proj", {}).items():
+            if "*" in _MISS or p in _MISS:
+                for d, n, a in rows:
+                    if a == amc and keep(d) and d not in res.get(p, {}):
+                        res.setdefault(p, {})[d] = n
+                        nk += 1
+        if _MISS:
+            log(f"    อ่านไม่สำเร็จ {'บางส่วน' if '*' in _MISS else str(len(_MISS)) + ' โครงการ'} คงวันหยุดเดิมไว้ {nk} แถว")
         for p, days in res.items():
             out["proj"].setdefault(p, []).extend([[d, clean_label(n), amc] for d, n in sorted(days.items())])
         out["sources"][amc] = {"urls": used, "n": len(res), "asof": today.isoformat()}
