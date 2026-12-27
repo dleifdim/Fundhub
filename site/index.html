@@ -554,7 +554,7 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
 .nav.more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}
 .nav.more-l.more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}}
 @media (max-width:600px){.nav{scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav::-webkit-scrollbar{display:none}.nav a{flex:none}.sim-k b{font-size:18px}.sim-say{font-size:16.5px}.sim-btns .btn{flex:1}}
-.hd-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.hd-l li{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line,#E5E7EB);font-size:15px}.hd-l li:first-child{border-top:0}.hd-l b{flex:0 0 118px;font-weight:600}.hd-l span{color:var(--ink2)}.hd-more summary{cursor:pointer;color:var(--accent,#1F4A2D);font-size:15px;padding:6px 0}.hd-soon{display:inline-block;background:#FEF3C7;color:#92400E;border-radius:999px;padding:1px 10px;font-size:14px;font-weight:600}
+.hd-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.hd-l li{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line,#E5E7EB);font-size:15px}.hd-l li:first-child{border-top:0}.hd-l b{flex:0 0 128px;white-space:nowrap;font-weight:600}.hd-l span{color:var(--ink2);min-width:0;overflow-wrap:anywhere}.hd-more summary{cursor:pointer;color:var(--acc);font-size:15px;padding:6px 0}.hd-soon{display:inline-block;background:#FEF3C7;color:#92400E;border-radius:999px;padding:1px 10px;font-size:14px;font-weight:600}
 .hd-top{margin:2px 0 0;border:1px solid #F5C26B;background:#FFF7E6;color:#92400E;border-radius:999px;padding:4px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:left}.hd-top:hover{background:#FDECC8}
 </style>
 <script src="lib/lwc.js"></script>
@@ -1260,7 +1260,7 @@ function holHtml(f, H) {
     return (y > today.slice(0, 4) || ys.length >= 8) && ys.every((r) => r[1].startsWith('วันหยุดไทย') && !r[1].includes(' · '));
   });
   return `<section class="card panel hd">${head}
-    ${near <= 7 ? `<p style="margin:2px 0 8px"><span class="hd-soon">${near === 0 ? 'หยุดวันนี้' : near === 1 ? 'หยุดพรุ่งนี้' : 'หยุดอีก ' + near + ' วัน'}</span></p>` : '<div style="height:4px"></div>'}
+    ${near <= 1 ? `<p style="margin:2px 0 8px"><span class="hd-soon">${near === 0 ? 'หยุดวันนี้' : 'หยุดพรุ่งนี้'}</span></p>` : '<div style="height:4px"></div>'}
     <ul class="hd-l">${first.map(li).join('')}</ul>
     ${rest.length ? `<details class="hd-more"><summary>ดูอีก ${rest.length} วัน</summary><ul class="hd-l">${rest.map(li).join('')}</ul></details>` : ''}
     ${thOnly ? `<p class="note" style="margin:8px 0 0"><b>ปี ${+thOnly + 543} ยังมีเฉพาะวันหยุดไทย</b> วันหยุดของต่างประเทศยังไม่อยู่ในตารางของ บลจ. รายการนี้จึงอาจยังไม่ครบ</p>` : ''}
@@ -1275,7 +1275,9 @@ function fillHol(f) {
     const nx = (H?.proj?.[f.proj] || []).find((r) => r[0] >= today);
     const d = nx ? Math.round((new Date(nx[0]) - new Date(today)) / 864e5) : 99;
     if (d > 3) { top.innerHTML = ''; return; }
-    top.innerHTML = `<button type="button" class="hd-top">หยุดรับคำสั่งซื้อขาย${d === 0 ? 'วันนี้' : d === 1 ? 'พรุ่งนี้' : 'อีก ' + d + ' วัน'} (${hdDate(nx[0], { weekday: 'short', day: 'numeric', month: 'short' })}) · ดูวันหยุดทั้งหมด</button>`;
+    // ไม่เขียน "หยุดอีก N วัน" เพราะอ่านได้ว่าหยุดยาว N วัน ให้บอกวันที่แทน
+    const nd = hdDate(nx[0], { weekday: 'short', day: 'numeric', month: 'short' });
+    top.innerHTML = `<button type="button" class="hd-top">หยุดรับคำสั่งซื้อขาย${d === 0 ? `วันนี้ (${nd})` : d === 1 ? `พรุ่งนี้ (${nd})` : ' ' + nd} · ดูวันหยุดทั้งหมด</button>`;
     top.firstChild.onclick = () => document.getElementById('hdBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 }
