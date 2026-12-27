@@ -25,8 +25,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, timedelta
 import getpass
 import json
+import math
 import os
 import re
+import statistics
 import sys
 import time
 import urllib.error
@@ -1008,6 +1010,85 @@ def thin(series, daily_days=400):
     return out + [x for x in series if x[0] >= cut]
 
 
+NAV_JUMP = math.log(1.08)       # ขยับต่างจากกองเทียบเกิน 8% ในจุดเดียว = น่าสงสัย
+NAV_BACK = math.log(1.15)       # หลังช่วงเพี้ยนต้องกลับมาใกล้ระดับเดิม (ไม่เกิน 15%)
+NAV_BAD_DAYS = 75               # ช่วงเพี้ยนยาวสุดที่จะตัด
+NAV_BAD_DAYS_OTHER = 5          # เทียบกับคนละกอง (ไม่ใช่ชนิดหน่วยพี่น้อง): ตัดได้เฉพาะช่วงสั้นๆ
+NAV_CHECK_DAYS = 800            # ตรวจย้อนหลังกี่วัน
+
+
+def usd_start(code, series):
+    """ชนิดหน่วย USD: คืนวันที่ NAV เริ่มเป็นดอลลาร์จริง (NAV ลดเหลือราว 1/20-1/50 ในจุดเดียว) ไม่มี = None
+    ข้อมูลก่อนหน้านั้นเป็น NAV บาทของชนิดหน่วยอื่นที่ได้มาตอนขอทั้งโครงการ หรือราคาตั้งต้นก่อนเปิดกอง"""
+    if "USD" not in code.upper():
+        return None
+    hit = None
+    for (_, a), (d, b) in zip(series, series[1:]):
+        if b > 0 and 20 <= a / b <= 50:
+            hit = d
+    return hit
+
+
+def bad_nav_dates(series, peers, max_days=NAV_BAD_DAYS):
+    """วันที่ NAV กระโดดออกจากกองเทียบ (ชนิดหน่วยพี่น้อง หรือกองที่ลงทุนกองหลักเดียวกัน) แล้วเด้งกลับ
+    series = [(วันที่, NAV)], peers = [{วันที่: NAV}] · ตัดเฉพาะเมื่อกองเทียบไม่ได้ขยับตาม ตลาดผันผวนจริงจึงไม่โดนตัด"""
+    own, exc = [0.0], [0.0]
+    for (d0, a), (d1, b) in zip(series, series[1:]):
+        m = math.log(b / a) if a > 0 and b > 0 else 0.0
+        ref = [math.log(p[d1] / p[d0]) for p in peers if p.get(d0, 0) > 0 and p.get(d1, 0) > 0]
+        own.append(m)
+        exc.append(m - statistics.median(ref) if ref else 0.0)
+
+    def jump(i):
+        return abs(exc[i]) > NAV_JUMP and abs(own[i]) > NAV_JUMP and own[i] * exc[i] > 0
+
+    bad, i = set(), 1
+    while i < len(series):
+        end = None
+        if jump(i):
+            lvl, first = exc[i], date.fromisoformat(series[i][0])
+            for k in range(i + 1, len(series)):
+                if (date.fromisoformat(series[k][0]) - first).days > max_days:
+                    break
+                lvl += exc[k]
+                if jump(k) and abs(lvl) < NAV_BACK and exc[k] * (lvl - exc[k]) < 0:
+                    end = k
+                    break
+        if end:
+            bad.update(d for d, _ in series[i:end])
+            i = end + 1
+        else:
+            i += 1
+    return bad
+
+
+def nav_filters(series_of, group_of, master_of):
+    """หาจุด NAV ที่จะไม่แสดงบนเว็บ (ไฟล์ NAV ดิบใน cache ไม่ถูกแก้) คืน {code: (วันเริ่มใช้ได้หรือ None, {วันที่ตัด})}"""
+    by_grp, by_mst, out = defaultdict(list), defaultdict(list), {}
+    maps = {c: dict(s) for c, s in series_of.items()}
+    for c in series_of:
+        by_grp[group_of[c]].append(c)
+        if master_of.get(c):
+            by_mst[master_of[c]].append(c)
+    for c, s in series_of.items():
+        start = usd_start(c, s)
+        if start:
+            s = [x for x in s if x[0] >= start]
+        big = any(a > 0 and b > 0 and abs(math.log(b / a)) > NAV_JUMP for (_, a), (_, b) in zip(s, s[1:]))
+        bad = set()
+        if big:
+            peers, days = [maps[x] for x in by_grp[group_of[c]] if x != c], NAV_BAD_DAYS
+            if not peers:
+                peers = [maps[x] for x in by_mst.get(master_of.get(c), []) if x != c]
+                days = NAV_BAD_DAYS_OTHER
+                peers = peers if len(peers) >= 2 else []   # คนละกอง: ต้องมีอย่างน้อย 2 กองยืนยัน
+            if peers:
+                bad = bad_nav_dates(s, peers, days)
+        if start or bad:
+            out[c] = (start, bad)
+    return out
+
+
 def write_history(cache, divs):
     """ไฟล์ history/bXX.js: NAV (ย่อแล้ว) + ประวัติปันผล ต่อชนิดหน่วย"""
     out, index, targets = BUILT["out"], BUILT["index"], BUILT["targets"]
@@ -1033,12 +1114,29 @@ def write_history(cache, divs):
             aums = json.load(fh)
     except Exception:
         aums = {}
+    # ตัวกรอง NAV ผิดปกติ: อ่านช่วงล่าสุดของทุกชนิดหน่วยก่อน เพื่อเทียบกันเอง
+    recent, since = {}, (date.today() - timedelta(days=NAV_CHECK_DAYS)).isoformat()
+    for code, pid, cls, vis in targets:
+        f = os.path.join(root, safe(pid) + "__" + safe(cls or "main") + ".json")
+        if vis and os.path.exists(f):
+            with open(f, encoding="utf-8") as fh:
+                recent[code] = [(sys.intern(d), v) for d, v in json.load(fh) if d >= since]
+    mkey_col, type_col = BUILT["meta"]["cols"].index("mkey"), BUILT["meta"]["cols"].index("type")
+    # กองน้ำมันถือกองหลักต่างกันแต่ราคาไปทางเดียวกัน จึงเทียบกันเองได้
+    master_of = {c: "OIL" if index[i][type_col] == "cmdty" and "OIL" in c.upper() else index[i][mkey_col] for c, i in pos.items()}
+    drop = nav_filters(recent, {c: p for c, p, _, _ in targets}, master_of)
+    for c, (start, bad) in sorted(drop.items()):
+        log(f"  ตัด NAV ผิดปกติ {c}:" + (f" ข้อมูลก่อน {start}" if start else "") + (f" {len(bad)} จุด {min(bad)} ถึง {max(bad)}" if bad else ""))
     for code, pid, cls, vis in targets:
         rec = {}
         f = os.path.join(root, safe(pid) + "__" + safe(cls or "main") + ".json")
         if vis and os.path.exists(f):
             with open(f, encoding="utf-8") as fh:
-                ser = thin(json.load(fh))
+                ser = json.load(fh)
+            if code in drop:
+                start, bad = drop[code]
+                ser = [x for x in ser if x[0] not in bad and (not start or x[0] >= start)]
+            ser = thin(ser)
             if len(ser) >= 2:
                 d0 = date.fromisoformat(ser[0][0]).toordinal()
                 prev, deltas = d0, []
