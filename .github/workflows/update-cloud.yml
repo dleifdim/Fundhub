@@ -6,6 +6,8 @@ name: อัปเดตข้อมูลกองทุนและเผย�
 
 on:
   schedule:
+    # รอบเช้าวันทำการสั่งโดยงานตั้งเวลาของ Claude 05:47 น. (workflow_dispatch + scheduled=true) เพราะรอบตามเวลาของ GitHub เริ่มช้า
+    # รอบตามเวลาด้านล่างเก็บไว้เป็นรอบสำรองและรอบเย็น
     # ทุกวัน 08:17 และ 18:47 เวลาไทย (01:17 / 11:47 UTC) · factsheet ดึงใหม่ทั้งหมดในรอบแรกของสัปดาห์ (ตั้งแต่วันจันทร์)
     - cron: "17 1 * * *"
     - cron: "47 11 * * *"
@@ -19,6 +21,10 @@ on:
         default: "200"
       refresh:
         description: "ดึง factsheet ใหม่ทั้งหมด (NAV ยังดึงเฉพาะวันใหม่)"
+        type: boolean
+        default: false
+      scheduled:
+        description: "รอบเช้าที่ Claude สั่งแทนนาฬิกาของ GitHub (รอบแรกของสัปดาห์ดึง factsheet ใหม่ทั้งหมด)"
         type: boolean
         default: false
   push:
@@ -73,9 +79,9 @@ jobs:
           PYTHONIOENCODING: utf-8
           # เวลาสูงสุดต่อรอบสำหรับเติม NAV ย้อนหลังก่อนข้อมูลเดิม (ถึง 30 ปี) ที่เหลือทำต่อรอบหน้า
           # รอบตามเวลา: เติมย้อนหลังไม่เกิน 30 นาที ให้ข้อมูลวันใหม่ขึ้นเว็บเร็ว
-          BACKFILL_MIN: ${{ inputs.backfill_min || '30' }}
+          BACKFILL_MIN: ${{ (inputs.scheduled && '30') || inputs.backfill_min || '30' }}
           REFRESH: ${{ inputs.refresh }}
-          EVENT: ${{ github.event_name }}
+          EVENT: ${{ inputs.scheduled && 'schedule' || github.event_name }}
         run: |
           if [ -z "$SEC_API_KEY" ]; then echo "::error::ไม่มี secret SEC_API_KEY"; exit 1; fi
           YEARS=""
