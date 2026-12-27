@@ -45,5 +45,7 @@ jobs:
           git add site/master/master.json
           if git diff --cached --quiet; then echo "ไม่มีอะไรเปลี่ยน"; exit 0; fi
           git commit -qm "อัปเดตพอร์ตของกองทุนหลัก"
-          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 8; done
+          ok=""
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && ok=1 && break; sleep 8; done
+          if [ -z "$ok" ]; then echo "::error::push ไม่สำเร็จ"; exit 1; fi
           gh workflow run deploy-ui.yml --ref main

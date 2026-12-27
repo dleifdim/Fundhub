@@ -989,8 +989,12 @@ def fetch_dividends(api, cache, projs):
             rows = [r for r in api.pages("/v2/fund/daily-info/dividend-history", {}, label="dividends")
                     if r.get("proj_id") in projs and str(r.get("dividend_date") or r.get("book_close_date") or "")[:10] >= start]
         except Exception as e:
-            log(f"  ดึงประวัติปันผลไม่สำเร็จ ({e}) ข้ามไปก่อน")
-            return []
+            log(f"  ดึงประวัติปันผลไม่สำเร็จ ({e}) ใช้ชุดเดิมไปก่อน")
+            try:
+                with open(cache.path("dividend_history"), encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                return []
         cache.save("dividend_history", rows)
     return rows
 

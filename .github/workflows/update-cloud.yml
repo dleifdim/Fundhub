@@ -6,7 +6,7 @@ name: อัปเดตข้อมูลกองทุนและเผย�
 
 on:
   schedule:
-    # ทุกวัน 08:17 และ 18:47 เวลาไทย (01:17 / 11:47 UTC) · factsheet ดึงใหม่ทั้งหมดทุกวันจันทร์รอบเช้า
+    # ทุกวัน 08:17 และ 18:47 เวลาไทย (01:17 / 11:47 UTC) · factsheet ดึงใหม่ทั้งหมดในรอบแรกของสัปดาห์ (ตั้งแต่วันจันทร์)
     - cron: "17 1 * * *"
     - cron: "47 11 * * *"
     # รอบสำรอง: GitHub อาจเลื่อนหรือข้ามรอบตามเวลา รอบนี้จะดึงเฉพาะเมื่อข้อมูลบนเว็บเก่ากว่า 5 ชั่วโมง
@@ -83,10 +83,21 @@ jobs:
           if [ ! -d ~/fundhub-cache/nav ] || [ "$(ls ~/fundhub-cache/nav | wc -l)" -lt 1000 ]; then YEARS="--nav-years 5"; fi
           EXTRA=""
           if [ "$REFRESH" = "true" ]; then EXTRA="--refresh"; fi
-          # วันจันทร์รอบเช้า (01:xx UTC) ดึง factsheet ใหม่ทั้งหมด
-          if [ "$EVENT" = "schedule" ] && [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%H)" = "01" ]; then EXTRA="--refresh"; fi
-          echo "ตัวเลือก: ${YEARS:-ค่าเริ่มต้น} ${EXTRA}"
-          python3 -u fetch_all_funds.py --out site/data --cache ~/fundhub-cache $YEARS $EXTRA
+          # factsheet และประวัติปันผล: ดึงใหม่ทั้งหมดในรอบตามเวลารอบแรกของสัปดาห์ (เริ่มวันจันทร์ เวลาไทย)
+          # ไม่ผูกกับชั่วโมง เพราะ GitHub มักเริ่มรอบตามเวลาช้าไปหลายชั่วโมง · สัปดาห์ที่ดึงสำเร็จแล้วจดไว้ใน cache
+          WEEK=$(TZ=Asia/Bangkok date +%G-W%V)
+          MARK=~/fundhub-cache/_refresh_week
+          if [ "$EVENT" = "schedule" ] && [ "$(cat "$MARK" 2>/dev/null || true)" != "$WEEK" ]; then EXTRA="--refresh"; fi
+          echo "ตัวเลือก: ${YEARS:-ค่าเริ่มต้น} ${EXTRA} · สัปดาห์ $WEEK"
+          fetch() { python3 -u fetch_all_funds.py --out site/data --cache ~/fundhub-cache $YEARS "$@"; }
+          if [ -z "$EXTRA" ]; then
+            fetch
+          elif fetch $EXTRA; then
+            echo "$WEEK" > "$MARK"
+          else
+            echo "::warning::ดึง factsheet ใหม่ทั้งหมดไม่สำเร็จ ใช้ชุดเดิมไปก่อน แล้วลองใหม่รอบหน้า"
+            fetch
+          fi
 
       - name: เก็บข้อมูลไว้ใช้รอบหน้า (cache)
         if: always()
