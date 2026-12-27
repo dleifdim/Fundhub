@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-27 · เลิกใช้สำเนาเว็บที่เป็น Claude artifact
+- แก้ [website](website.md) และเพิ่มเหตุผลใน [decisions](decisions.md)
+- เอาขั้นตอนอัปเดต artifact ออกจากคำสั่งงานตั้งเวลาทั้ง 6 แผนก
+- ยังมีโค้ดรองรับ artifact ใน `saveFile` ของ `site/index.html` ไม่กระทบเว็บจริง
+
 ## 2026-12-27 · งวดของผลตอบแทนและปันผลที่ขาด (`713ed4a`)
 - เพิ่ม `perfAsOf` และ `silentDrop` ใน `site/index.html`
 - ปิดเรื่อง DAOL-GTECH และหาสาเหตุปันผลที่ขาดของ BCAP กับ SCB ชนิด P
