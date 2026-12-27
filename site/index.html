@@ -510,6 +510,10 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .sim-w{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
 .sim-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}.sim-hd h2{margin:0}.sim-btns{display:flex;gap:8px;flex-wrap:wrap}
 .sim-say{font-size:18px;line-height:1.7;margin:4px 0;color:var(--ink)}.sim-say b{font-weight:700}
+.tag.dv-full{background:light-dark(#DDF3E4,#17402A);color:light-dark(#14532D,#BBF7D0)}.tag.dv-part,.tag.dv-none{background:light-dark(#FEF0C7,#4A3708);color:light-dark(#7A4B00,#FDE68A)}
+.dv-tags{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}.dv-tags .tag:first-child{margin-left:0}.dv-sub{display:block;font-size:12.5px;color:var(--mute);font-weight:400}
+.dv-ln{display:block;margin-left:18px}.dv-ln:empty{display:none}.dv-ln .tag{margin-left:0}
+.dv-warn{background:light-dark(#FFF7E0,#2E2408);border-left:4px solid #D49A1F;border-radius:8px;padding:10px 14px;font-size:15px;line-height:1.6;color:var(--ink2)}.dv-warn p{margin:0}.dv-warn p+p{margin-top:6px}
 .sim-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}.sim-k{background:var(--soft);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.sim-k span{font-size:13px;color:var(--mute)}.sim-k b{font-size:21px;font-variant-numeric:tabular-nums}.sim-k small{font-size:12px;color:var(--faint)}
 .sim-chart{height:300px;position:relative}.sim-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}.sim-leg span{display:inline-flex;align-items:center;gap:6px}.sim-leg i{display:inline-block;width:16px;height:3px;border-radius:2px}
 .sim-yrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}.sim-yrs div{border-radius:10px;padding:8px 10px;background:var(--soft);display:flex;flex-direction:column}.sim-yrs span{font-size:12px;color:var(--mute)}.sim-yrs b{font-size:16px}.sim-yrs .up b{color:var(--up)}.sim-yrs .down b{color:var(--down)}
@@ -1631,7 +1635,7 @@ function renderDcaView() {
   const hm = location.hash.match(/^#dca=(.+)$/);
   if (hm) { try { DCAF = decodeURIComponent(hm[1]).split(','); } catch {} }
   DCAF = [...new Set(DCAF)].filter((c) => byCode.has(c)).slice(0, 4);
-  $('dcaView').innerHTML = `<div><h1>จำลองการลงทุนย้อนหลัง</h1><p class="lead">ถ้าลงทุนในอดีต วันนี้จะมีเงินเท่าไหร่ เลือกได้ทั้งลงทุนทุกเดือน (DCA) ลงก้อนเดียว หรือจัดพอร์ตหลายกองตามสัดส่วน คำนวณจากราคา NAV จริงของแต่ละกอง แล้วดาวน์โหลดเป็นสไลด์ไปคุยกับลูกค้าได้</p></div>
+  $('dcaView').innerHTML = `<div><h1>จำลองการลงทุนย้อนหลัง</h1><p class="lead">ถ้าลงทุนในอดีต วันนี้จะมีเงินเท่าไหร่ เลือกได้ทั้งลงทุนทุกเดือน (DCA) ลงก้อนเดียว หรือจัดพอร์ตหลายกองตามสัดส่วน คำนวณจากราคา NAV จริงของแต่ละกองและรวมปันผลที่มีข้อมูล แล้วดาวน์โหลดเป็นสไลด์ไปคุยกับลูกค้าได้</p></div>
     <section class="card panel"><h2>1. เลือกกองทุน (สูงสุด 4 กอง)</h2>
       <div id="dcaChips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
       <div style="position:relative;max-width:520px"><label class="search" style="min-height:52px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="color:var(--acc);flex:none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -1662,6 +1666,66 @@ function xirr(cf) {  // cf: [[วัน, เงิน]] เงินออกต
   if (!(flo * fhi < 0)) return null;
   for (let i = 0; i < 120; i++) { const m = (lo + hi) / 2, fm = f(m); if (flo * fm <= 0) { hi = m; fhi = fm; } else { lo = m; flo = fm; } }
   return (lo + hi) / 2;
+}
+/* ---------- รวมปันผลในการจำลอง ----------
+   ปันผลที่ ก.ล.ต. มีรายการ ถือว่านำไปซื้อกองเดิมเพิ่มที่ NAV วัน XD จึงปรับ NAV เป็นเส้นที่รวมปันผลแล้วใช้ simRun ตัวเดิมได้
+   ไม่เดาจำนวนเงินจาก NAV ที่ลดลง กองที่ไม่มีรายการใช้ NAV อย่างเดียวและบอกผู้ใช้ */
+const DIV_FROM = Date.UTC(2024, 0, 1) / 864e5;  // รายการปันผลของ ก.ล.ต. เริ่ม ม.ค. 2567 (รายการแรก 12 ม.ค.)
+function divAdj(f, s) {
+  const dv = histOf(f)?.dv || [], add = new Map(), at = new Map(s.t.map((t, i) => [t, i]));
+  const xs = xdOf({ name: f.code, ...s, dv });
+  xs.forEach((x) => { const i = at.get(x.d); if (i > 0) add.set(i, (add.get(i) || 0) + x.amt); });
+  let k = 1; const v = s.v.map((p, i) => { if (add.has(i)) k *= 1 + add.get(i) / p; return p * k; });
+  return { t: s.t, v, xs };
+}
+/* วันที่ NAV (รวมปันผลที่มีรายการแล้ว) ยังลดต่ำกว่าชนิดหน่วยไม่จ่ายปันผลในกองเดียวกันเกิน 2% และไม่เด้งกลับ: น่าจะเป็นปันผลที่ ก.ล.ต. ยังไม่มีรายการ */
+function divGaps(f, adj, start, end) {
+  const out = new Set(), pays = adj.xs.filter((x) => !x.sure).map((x) => Date.parse(x.pay + 'T00:00:00Z') / 864e5);  // รายการที่ยังไม่แน่ใจวัน XD: ไม่นับ NAV ที่ลดใกล้กันเป็นรายการขาด
+  const refs = accRefs(f), hit = new Map();
+  for (const m of refs) {
+    const r = []; adj.t.forEach((t, i) => { if (m.has(t)) r.push([t, adj.v[i] / m.get(t)]); });
+    for (let i = 1; i < r.length; i++) {
+      const [t, q] = r[i], [t0, q0] = r[i - 1]; if (t <= Math.max(start, DIV_FROM) || t > end || t - t0 > 8 || q / q0 > .98) continue;
+      if (r[Math.min(r.length - 1, i + 5)][1] / r[Math.max(0, i - 6)][1] < .985 && !pays.some((p) => p >= t - 5 && p <= t + 50)) hit.set(t, (hit.get(t) || 0) + 1);
+    }
+  }
+  // ต้องต่างจากชนิดหน่วยอื่นอย่างน้อยครึ่งหนึ่ง กันกรณีที่ชนิดหน่วยเทียบเองเป็นฝ่ายผิดปกติ
+  hit.forEach((n, t) => { if (n * 2 >= refs.length) out.add(t); });
+  return [...out].sort((a, b) => a - b);
+}
+/* ชนิดหน่วยที่ไม่มีรายการปันผล แต่ช่วงที่ชนิดหน่วยอื่นในกองจ่ายปันผล NAV เปลี่ยนเท่ากับชนิดที่จ่าย: น่าจะจ่ายด้วย (เช่น KKP DIVIDEND-M) */
+function silentPaid(f) {
+  const s = navSeries(f); if (!s) return false;
+  return sibsOf(f).some((x) => {
+    const dv = histOf(x)?.dv, p = dv?.length && navSeries(x); if (!p) return false;
+    const mine = new Map(s.t.map((t, i) => [t, s.v[i]]));
+    return xdOf({ name: x.code, ...p, dv }).some((e) => {
+      const i = p.t.indexOf(e.d); let a = i, b = i;
+      while (a > 0 && (p.t[a] > e.d - 50 || !mine.has(p.t[a]))) a--;
+      while (b < p.t.length - 1 && (p.t[b] < e.d + 8 || !mine.has(p.t[b]))) b++;
+      if (!(e.ok && i > 0 && mine.has(p.t[a]) && mine.has(p.t[b]) && e.amt / p.v[i] > .015)) return false;
+      const own = mine.get(p.t[b]) / mine.get(p.t[a]), nav = p.v[b] / p.v[a], tot = nav * (1 + e.amt / p.v[i]);
+      return Math.abs(own - nav) < .2 * Math.abs(own - tot);
+    });
+  });
+}
+/* full = รวมครบตามรายการ · part = รวมได้บางส่วน · none = ยังไม่รวม · na = กองไม่จ่ายปันผล */
+function divState(f, adj, start, end) {
+  const pays = !!histOf(f)?.dv?.length, gaps = divGaps(f, adj, start, end), old = start < DIV_FROM - 10;
+  if (!pays) return { k: f.div === 'จ่าย' || silentDrop(f) || silentPaid(f) ? 'none' : 'na', gaps, old };
+  return { k: old || gaps.length ? 'part' : 'full', gaps, old, n: adj.xs.filter((x) => x.d > start && x.d <= end).length };
+}
+const DIV_TAG = { none: 'ยังไม่รวมปันผล', part: 'รวมปันผลบางส่วน', full: 'รวมปันผลแล้ว' };
+const divTag = (d) => (DIV_TAG[d?.k] ? ` <span class="tag dv-${d.k}">${DIV_TAG[d.k]}</span>` : '');
+const DIV_FROM_TXT = 'ม.ค. 2567';
+function simDivNote(D) {
+  const nm = (l) => l.map(({ f }) => `<b>${esc(f.code)}</b>`).join(', '), out = [];
+  const none = D.ok.filter((x) => x.d.k === 'none'), old = D.ok.filter((x) => x.d.k === 'part' && x.d.old), gap = D.ok.filter((x) => x.d.k === 'part' && x.d.gaps.length);
+  if (none.length) out.push(`${nm(none)} ยังไม่รวมปันผล เพราะ ก.ล.ต. ไม่มีรายการของกองนี้ ถ้ากองเคยจ่าย ผลจริงจะสูงกว่าที่เห็น`);
+  if (old.length) out.push(`${nm(old)} รวมปันผลได้ตั้งแต่ ${DIV_FROM_TXT} เพราะข้อมูลของ ก.ล.ต. เริ่มเท่านั้น ถ้ากองเคยจ่ายก่อนหน้านั้น ผลจริงจะสูงกว่าที่เห็น เลือกย้อนหลัง 1 หรือ 3 ปีเพื่อใช้ช่วงที่มีข้อมูล`);
+  gap.forEach((x) => out.push(`${nm([x])} อาจขาดปันผลช่วง ${x.d.gaps.slice(-3).map(thM).join(', ')} เพราะ NAV ลดมากกว่าชนิดหน่วยที่ไม่จ่ายปันผล แต่ ก.ล.ต. ยังไม่มีรายการ`));
+  if (!out.length) return '';
+  return `<div class="dv-warn" role="note">${out.map((x) => `<p>${x}</p>`).join('')}${D.ok.length > 1 && !D.port ? '<p>กองเหล่านี้จึงยังเทียบกับกองอื่นตรงๆ ไม่ได้</p>' : ''}</div>`;
 }
 /* legs: [{s, w}] · คืนค่าเส้นมูลค่า เงินลงทุนสะสม และดัชนีผลตอบแทน (ไม่นับเงินเติม) */
 function simRun(legs, start, end, lump, mon, reb) {
@@ -1709,12 +1773,13 @@ function simData() {
   const first = Math.max(...ok.map(({ s }) => s.t[0]));
   const start = Math.max(want, first);
   const port = SIM.mode === 'port' && ok.length > 1;
+  ok.forEach((x) => { x.a = divAdj(x.f, x.s); x.d = divState(x.f, x.a, start, end); });
   let res;
   if (port) {
     const ws = ok.map(({ f }) => Math.max(0, +SIM.w[f.code] || 0)), tot = ws.reduce((a, b) => a + b, 0) || 1;
-    const r = simRun(ok.map(({ s }, i) => ({ s, w: ws[i] / tot })), start, end, SIM.lump, SIM.mon, SIM.reb);
-    res = r ? [{ name: 'พอร์ตรวม', color: COLORS[0], r, legs: ok.map(({ f }, i) => ({ f, w: ws[i] / tot * 100 })) }] : [];
-  } else res = ok.map(({ f, s }, i) => ({ f, name: f.code, color: COLORS[DCAF.indexOf(f.code)] || COLORS[i], r: simRun([{ s, w: 1 }], start, end, SIM.lump, SIM.mon, 'none') })).filter((x) => x.r);
+    const run = (k) => simRun(ok.map((x, i) => ({ s: x[k], w: ws[i] / tot })), start, end, SIM.lump, SIM.mon, SIM.reb), r = run('a');
+    res = r ? [{ name: 'พอร์ตรวม', color: COLORS[0], r, nav: run('s').val, legs: ok.map(({ f }, i) => ({ f, w: ws[i] / tot * 100 })) }] : [];
+  } else res = ok.map(({ f, s, a, d }, i) => { const run = (q) => simRun([{ s: q, w: 1 }], start, end, SIM.lump, SIM.mon, 'none'); return { f, d, name: f.code, color: COLORS[DCAF.indexOf(f.code)] || COLORS[i], r: run(a), nav: run(s)?.val }; }).filter((x) => x.r);
   const lim = ok.reduce((a, b) => (b.s.t[0] > a.s.t[0] ? b : a));
   return { fs, ok, res, port, start, end, short: SIM.per !== 'all' && start - want > 40 ? lim.f.code : null, miss: fs.filter((f) => !ok.some((x) => x.f === f)) };
 }
@@ -1779,14 +1844,15 @@ function simTable(D) {
   }
   const best = Math.max(...D.res.map((x) => x.r.val));
   return `<div style="overflow-x:auto"><table class="dt sim-t"><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">มูลค่าวันนี้</th><th scope="col" class="r">กำไร/ขาดทุน</th><th scope="col" class="r">เฉลี่ยต่อปี</th><th scope="col" class="r">ช่วงที่ติดลบมากสุด</th></tr></thead><tbody>
-    ${D.res.map((x) => `<tr><th scope="row"><i class="sim-dot" style="background:${x.color}"></i><a class="fl" href="#f=${encodeURIComponent(x.name)}">${esc(x.name)}</a>${x.r.val === best && D.res.length > 1 ? ' <span class="tag">มากสุด</span>' : ''}</th>
-      <td class="r"><b>${bahtS(x.r.val)}</b></td><td class="r ${x.r.pl >= 0 ? 'up' : 'down'}">${signB(x.r.pl)} (${signed(x.r.pct)})</td><td class="r">${x.r.irr != null && x.r.end - x.r.start > 300 ? signed(x.r.irr * 100) : '–'}</td><td class="r down">${x.r.worst.p < -0.0005 ? signed(x.r.worst.p * 100) : 'ไม่เคยติดลบ'}</td></tr>`).join('')}</tbody></table></div>`;
+    ${D.res.map((x) => `<tr><th scope="row"><i class="sim-dot" style="background:${x.color}"></i><a class="fl" href="#f=${encodeURIComponent(x.name)}">${esc(x.name)}</a>${x.r.val === best && D.res.length > 1 ? ' <span class="tag">มากสุด</span>' : ''}<span class="dv-ln">${divTag(x.d)}</span></th>
+      <td class="r"><b>${bahtS(x.r.val)}</b>${x.r.val - x.nav >= 1 ? `<small class="dv-sub">ไม่รวมปันผล ${bahtS(x.nav)}</small>` : ''}</td><td class="r ${x.r.pl >= 0 ? 'up' : 'down'}">${signB(x.r.pl)} (${signed(x.r.pct)})</td><td class="r">${x.r.irr != null && x.r.end - x.r.start > 300 ? signed(x.r.irr * 100) : '–'}</td><td class="r down">${x.r.worst.p < -0.0005 ? signed(x.r.worst.p * 100) : 'ไม่เคยติดลบ'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function simKpis(D) {
   const x = D.res.length === 1 || D.port ? D.res[0] : null; if (!x) return '';
   const r = x.r, k = (lab, val, sub, cls) => `<div class="sim-k"><span>${lab}</span><b class="${cls || ''}">${val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   return `<div class="sim-ks">${k('เงินที่ลงไปทั้งหมด', bahtS(r.inv) + ' บาท', `${r.n} งวด`)}${k('มูลค่าวันนี้', bahtS(r.val) + ' บาท', 'ณ ' + dayStr(r.end, { day: 'numeric', month: 'short', year: 'numeric' }))}
     ${k('กำไร / ขาดทุน', signB(r.pl) + ' บาท', signed(r.pct), r.pl >= 0 ? 'up' : 'down')}${k('ผลตอบแทนเฉลี่ยต่อปี', r.irr != null && r.end - r.start > 300 ? signed(r.irr * 100) : '–', 'คิดตามจังหวะเงินเข้า (IRR)')}
+    ${r.val - x.nav >= 1 ? k('ส่วนที่มาจากปันผล', signB(r.val - x.nav) + ' บาท', `ถ้าไม่รวมปันผล มูลค่า ${bahtS(x.nav)} บาท`, 'up') : ''}
     ${k('ช่วงที่ติดลบมากสุด', r.worst.p < -0.0005 ? signed(r.worst.p * 100) : 'ไม่เคยติดลบ', r.worst.p < -0.0005 && r.worst.t ? thM(r.worst.t) : '', r.worst.p < -0.0005 ? 'down' : 'up')}</div>`;
 }
 function renderDcaResults() {
@@ -1797,18 +1863,24 @@ function renderDcaResults() {
   if (SIM.mode === 'port' && fs.some((f) => SIM.w[f.code] == null)) { const n = fs.length, b = Math.floor(100 / n); fs.forEach((f, i) => { SIM.w[f.code] = i === n - 1 ? 100 - b * (n - 1) : b; }); }
   const D = simData();
   if (!D.res.length) { box.innerHTML = simInputs(D) + `<p class="card" style="padding:20px;margin:0">${D.miss?.length ? `ไม่มีข้อมูล NAV พอสำหรับจำลอง: ${D.miss.map((f) => esc(f.code)).join(', ')}` : 'ใส่จำนวนเงินก้อนแรกหรือเงินรายเดือนอย่างน้อยหนึ่งช่อง'}</p>`; return; }
-  const divs = D.ok.filter(({ f }) => f.div && f.div !== 'ไม่จ่าย').map(({ f }) => f.code);
+  const divs = D.ok.filter((x) => x.d.n);
   box.innerHTML = `${simInputs(D)}
     <section class="card panel sim-res"><div class="sim-hd"><h2>3. ผลการจำลอง</h2><div class="sim-btns"><button type="button" class="btn" data-simx="pptx">ดาวน์โหลดสไลด์ PowerPoint</button><button type="button" class="btn" data-simx="pdf">ดาวน์โหลด PDF</button></div></div>
       <p class="sim-say">${simSentence(D)}</p>
+      ${D.port || D.res.length === 1 ? `<div class="dv-tags">${D.ok.filter((x) => DIV_TAG[x.d.k]).map((x) => `<span>${D.port ? esc(x.f.code) : ''}${divTag(x.d)}</span>`).join('')}</div>` : ''}${simDivNote(D)}
       ${simKpis(D)}${simChart()}
       <div class="sim-leg"><span><i style="border-top:2px dashed var(--faint)"></i>เงินที่ลงไปสะสม</span>${D.res.map((x) => `<span><i style="background:${x.color}"></i>${esc(D.port ? 'มูลค่าพอร์ต' : x.name)}</span>`).join('')}</div>
       ${simTable(D)}
-      <p class="note">${D.short ? `${esc(D.short)} มีข้อมูลตั้งแต่ ${thM(D.start)} จึงจำลองได้สั้นกว่าที่เลือก · ` : ''}ซื้อวันที่ ${new Date(D.start * 864e5).getUTCDate()} ของทุกเดือนที่ราคา NAV วันนั้น (หรือวันทำการถัดไป)${D.ok.length > 1 && !D.port ? ' · ทุกกองเริ่มวันเดียวกันเพื่อให้เทียบกันได้' : ''} · คำนวณจาก NAV จึงหักค่าธรรมเนียมการจัดการแล้ว แต่ไม่รวมค่าธรรมเนียมซื้อขายและภาษี${divs.length ? ` · <b>${divs.map(esc).join(', ')} เป็นกองจ่ายปันผล</b> NAV ไม่รวมปันผลที่จ่ายออก ผลจริงจึงสูงกว่าที่เห็น` : ''}${D.ok.some(({ f }) => isUsd(f)) ? ` · ${D.ok.filter(({ f }) => isUsd(f)).map(({ f }) => esc(f.code)).join(', ')} ซื้อขายเป็นดอลลาร์สหรัฐ ผลที่เห็นไม่รวมผลจากค่าเงินบาท` : ''}${D.miss?.length ? ` · ไม่มีข้อมูลพอ: ${D.miss.map((f) => esc(f.code)).join(', ')}` : ''}</p>
+      <p class="note">${D.short ? `${esc(D.short)} มีข้อมูลตั้งแต่ ${thM(D.start)} จึงจำลองได้สั้นกว่าที่เลือก · ` : ''}ซื้อวันที่ ${new Date(D.start * 864e5).getUTCDate()} ของทุกเดือนที่ราคา NAV วันนั้น (หรือวันทำการถัดไป)${D.ok.length > 1 && !D.port ? ' · ทุกกองเริ่มวันเดียวกันเพื่อให้เทียบกันได้' : ''} · คำนวณจาก NAV จึงหักค่าธรรมเนียมการจัดการแล้ว แต่ไม่รวมค่าธรรมเนียมซื้อขายและภาษี${divs.length ? ` · รวมปันผลตามรายการของ ก.ล.ต. (${divs.map((x) => `${esc(x.f.code)} ${x.d.n} ครั้ง`).join(', ')}) โดยถือว่านำไปซื้อกองเดิมเพิ่มในวันที่ NAV ลดเพราะจ่ายปันผล และยังไม่หักภาษีเงินปันผล` : ''}${D.ok.some(({ f }) => isUsd(f)) ? ` · ${D.ok.filter(({ f }) => isUsd(f)).map(({ f }) => esc(f.code)).join(', ')} ซื้อขายเป็นดอลลาร์สหรัฐ ผลที่เห็นไม่รวมผลจากค่าเงินบาท` : ''}${D.miss?.length ? ` · ไม่มีข้อมูลพอ: ${D.miss.map((f) => esc(f.code)).join(', ')}` : ''}</p>
       <p class="note" style="margin:0;color:var(--ink2)">ผลการดำเนินงานในอดีตไม่ได้เป็นสิ่งยืนยันผลในอนาคต การจำลองนี้เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
     </section>`;
   requestAnimationFrame(() => drawSimChart(D));
   window.__SIMD = D;
+}
+const simDivFoot = (D) => (D.ok.some((x) => x.d.n) ? 'รวมปันผลตามรายการของ ก.ล.ต. โดยถือว่าซื้อกองเดิมเพิ่ม · ' : '');
+function simDivSlide(D) {
+  const g = (k) => D.ok.filter((x) => x.d.k === k).map((x) => esc(x.f.code)), none = g('none'), part = g('part'), star = !D.port && D.res.length > 1 ? '* ' : '';
+  return none.length || part.length ? `<div class="ss-fn">${star}${[none.length && `${none.join(', ')} ยังไม่รวมปันผล`, part.length && `${part.join(', ')} รวมปันผลได้บางส่วน`].filter(Boolean).join(' · ')} เพราะ ก.ล.ต. มีรายการไม่ครบ ถ้ากองเคยจ่าย ผลจริงจะสูงกว่านี้</div>` : '';
 }
 /* สไลด์สำหรับลูกค้า (1280×720) */
 function simSlide(D) {
@@ -1825,7 +1897,7 @@ function simSlide(D) {
       <text x="0" y="${H + 20}" font-size="12" fill="#5C6B61">${thM(t0)}</text><text x="${W}" y="${H + 20}" font-size="12" fill="#5C6B61" text-anchor="end">${thM(t1)}</text></svg>`;
   })();
   const kp = (l, v, c) => `<div class="ss-k"><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
-  const right = D.res.length > 1 ? `<table class="ss-t"><tr><th>กองทุน</th><th>มูลค่าวันนี้</th><th>กำไร/ขาดทุน</th><th>เฉลี่ย/ปี</th></tr>${D.res.map((y) => `<tr><td><i style="background:${y.color}"></i>${esc(y.name)}</td><td>${bahtS(y.r.val)}</td><td class="${y.r.pl >= 0 ? 'up' : 'down'}">${signed(y.r.pct)}</td><td>${y.r.irr != null && y.r.end - y.r.start > 300 ? signed(y.r.irr * 100) : '–'}</td></tr>`).join('')}</table>`
+  const right = D.res.length > 1 ? `<table class="ss-t"><tr><th>กองทุน</th><th>มูลค่าวันนี้</th><th>กำไร/ขาดทุน</th><th>เฉลี่ย/ปี</th></tr>${D.res.map((y) => `<tr><td><i style="background:${y.color}"></i>${esc(y.name)}${y.d.k === 'none' || y.d.k === 'part' ? ' *' : ''}</td><td>${bahtS(y.r.val)}</td><td class="${y.r.pl >= 0 ? 'up' : 'down'}">${signed(y.r.pct)}</td><td>${y.r.irr != null && y.r.end - y.r.start > 300 ? signed(y.r.irr * 100) : '–'}</td></tr>`).join('')}</table>`
     : `<div class="ss-yrs">${r.years.slice(-10).map((y) => `<div class="${y.r >= 0 ? 'up' : 'down'}"><span>${y.y + 543}${y.part ? '*' : ''}</span><b>${signed(y.r)}</b></div>`).join('')}</div><div class="ss-fn">ผลตอบแทนรายปีปฏิทิน (ไม่นับเงินที่เติม) · * ปีที่ไม่ครบทั้งปี</div>`;
   return `<div class="xs ss">
     <div class="xs-hd"><div class="xs-tt">ผลจำลองการลงทุนย้อนหลัง</div><div class="xs-br"><img src="icons/logo-128.png" width="44" height="44" alt="">Fund Hub</div></div>
@@ -1833,9 +1905,10 @@ function simSlide(D) {
         <div class="ss-plan">${D.port ? `พอร์ต ${x.legs.map((l) => `${esc(l.f.code)} ${Math.round(l.w)}%`).join(' + ')}${SIM.reb === 'year' ? ' · ปรับสัดส่วนทุกปี' : ''}` : D.res.map((y) => esc(y.name)).join(' · ')}</div>
         <div class="ss-sub">${simPlan()} · ${thM(r.start)} – ${thM(r.end)}</div>
         <div class="ss-say">${simSentence(D)}</div>
+        ${simDivSlide(D)}
         ${D.res.length === 1 ? `<div class="ss-ks">${kp('เงินที่ลงไป', bahtS(r.inv) + ' บาท')}${kp('มูลค่าวันนี้', bahtS(r.val) + ' บาท')}${kp('กำไร/ขาดทุน', signB(r.pl) + ' บาท', r.pl >= 0 ? 'up' : 'down')}${kp('เฉลี่ยต่อปี (IRR)', r.irr != null && r.end - r.start > 300 ? signed(r.irr * 100) : '–')}${kp('ช่วงที่ติดลบมากสุด', r.worst.p < -0.0005 ? signed(r.worst.p * 100) : 'ไม่เคยติดลบ', r.worst.p < -0.0005 ? 'down' : 'up')}${kp('จำนวนงวด', r.n + ' งวด')}</div>` : ''}
       </div><div class="ss-r">${svg}<div class="ss-leg"><span><i style="border-top:2px dashed #8A968D;height:0"></i>เงินที่ลงไปสะสม</span>${D.res.map((y) => `<span><i style="background:${y.color}"></i>${esc(D.port ? 'มูลค่าพอร์ต' : y.name)}</span>`).join('')}</div>${right}</div></div>
-    <div class="xs-ft"><span>คำนวณจาก NAV จริงที่ ก.ล.ต. เปิดเผย หักค่าธรรมเนียมการจัดการแล้ว ไม่รวมค่าธรรมเนียมซื้อขาย ภาษี และปันผลที่จ่ายออก · ผลการดำเนินงานในอดีตไม่ได้เป็นสิ่งยืนยันผลในอนาคต ไม่ใช่คำแนะนำการลงทุน</span><span>${new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div></div>`;
+    <div class="xs-ft"><span>คำนวณจาก NAV จริงที่ ก.ล.ต. เปิดเผย หักค่าธรรมเนียมการจัดการแล้ว ไม่รวมค่าธรรมเนียมซื้อขายและภาษี · ${simDivFoot(D)}ผลการดำเนินงานในอดีตไม่ได้เป็นสิ่งยืนยันผลในอนาคต ไม่ใช่คำแนะนำการลงทุน</span><span>${new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div></div>`;
 }
 async function simExport(kind, btn) {
   const D = window.__SIMD; if (!D?.res?.length) return;
@@ -2165,6 +2238,7 @@ function renderAbout() {
     ${sec('วิธีคำนวณ', [
       ['ผลตอบแทนตาม Factsheet', 'ตัวเลขที่ บลจ. รายงานใน Factsheet เป็นผลตอบแทนหลังหักค่าใช้จ่ายแล้ว ช่วง 3 ปีขึ้นไปแสดงเป็นอัตราเฉลี่ยต่อปี'],
       ['ผลตอบแทนจาก NAV', 'คำนวณจากการเปลี่ยนแปลงของ NAV ถึงวันล่าสุด ไม่รวมเงินปันผลที่จ่ายออก จึงอาจต่างจากตัวเลขใน Factsheet ทั้งจากวันที่ที่ต่างกันและจากปันผล ข้อมูลก่อน 13 เดือนล่าสุดเก็บสัปดาห์ละ 1 จุด'],
+      ['ปันผลในหน้าลงทุนย้อนหลัง', 'รวมปันผลตามรายการของ ก.ล.ต. โดยถือว่านำไปซื้อกองเดิมเพิ่มในวันที่ NAV ลดเพราะจ่ายปันผล ยังไม่หักภาษีเงินปันผล รายการมีตั้งแต่ ม.ค. 2567 กองที่ไม่มีรายการคิดจาก NAV อย่างเดียวและขึ้นว่า "ยังไม่รวมปันผล"'],
       ['ค่าใช้จ่ายรวมต่อปี', 'ค่าธรรมเนียมและค่าใช้จ่ายรวมทั้งหมดที่เรียกเก็บจริงตาม Factsheet ส่วนเพดานคืออัตราสูงสุดที่โครงการกำหนดไว้'],
       ['ขนาดกองทุน (AUM)', 'มูลค่าทรัพย์สินสุทธิของทุกชนิดหน่วยในโครงการเดียวกันรวมกัน ณ วันที่ระบุ'],
       ['กองที่โดดเด่นในกลุ่ม', 'เทียบกองที่ลงทุนในกองทุนหลักเดียวกัน แยกตามการป้องกันความเสี่ยงค่าเงิน ค่าที่ต่างจากค่ากลางของกลุ่มเกิน 5 จุดจะไม่นำมาจัดอันดับ เพราะอาจเป็นข้อมูลที่รายงานผิดพลาด'],
@@ -2860,7 +2934,26 @@ function navSeries(f) {
   }
   const lowVol = f.type === 'mm' || f.type === 'bond_th';
   if (w.length >= 60 && (rev / w.length >= 0.08 || lowVol && big / w.length >= 0.1)) { f._mixed = true; return null; }
-  return { t, v: vals };
+  const k0 = classStart(f, t, vals);
+  return k0 ? { t: t.slice(k0), v: vals.slice(k0) } : { t, v: vals };
+}
+/* ชนิดหน่วยอื่นในโครงการเดียวกันที่ซื้อขายสกุลเดียวกัน */
+let SIBMAP = null;
+function sibsOf(f) {
+  if (SIBMAP?.src !== funds) { SIBMAP = { src: funds, m: new Map() }; funds.forEach((x) => { const a = SIBMAP.m.get(x.proj); if (a) a.push(x); else SIBMAP.m.set(x.proj, [x]); }); }
+  return (SIBMAP.m.get(f.proj) || []).filter((x) => x !== f && isUsd(x) === isUsd(f));
+}
+/* ชนิดหน่วยที่เปิดทีหลัง: ก.ล.ต. ส่ง NAV ของชนิดหน่วยเดิมมาก่อนวันเปิด (ค่าเท่ากันทุกจุด) แล้วกระโดดมาที่ราคาตั้งต้นราว 10
+   คืนตำแหน่งแรกที่เป็น NAV ของชนิดหน่วยนี้จริง (0 = ไม่ต้องตัด) */
+function classStart(f, t, v) {
+  for (const x of sibsOf(f)) {
+    const n = histOf(x)?.n; if (!n) continue;
+    let d = Date.parse(n[0] + 'T00:00:00Z') / 864e5 - n[1][0], k = 0; const m = new Map(n[1].map((a, i) => [d += a, n[2][i]]));
+    while (k < v.length && m.get(t[k]) === v[k]) k++;
+    if (k < 3 || k >= v.length || !m.has(t[k])) continue;
+    if (Math.abs(v[k] / 10 - 1) < .05 && Math.abs(v[k] / v[k - 1] - 1) > .05 && Math.abs(m.get(t[k]) / v[k - 1] - 1) < .05) return k;
+  }
+  return 0;
 }
 const RANGES = [['1M', 30, '1 เดือน'], ['3M', 91, '3 เดือน'], ['YTD', 'ytd', 'ตั้งแต่ต้นปี (YTD)'], ['6M', 182, '6 เดือน'], ['1Y', 365, '1 ปี'], ['3Y', 1095, '3 ปี'], ['5Y', 1826, '5 ปี'], ['MAX', Infinity, 'ทั้งหมด']];
 const dayStr = (d, opt = { day: 'numeric', month: 'short', year: '2-digit' }) => new Date(d * 864e5).toLocaleDateString('th-TH', { ...opt, timeZone: 'UTC' });
@@ -2937,13 +3030,23 @@ function tvInit(el) {
   return { ch, main: null, mainType: null, ind: [], legend: null };
 }
 /* วันขึ้นเครื่องหมาย XD: ก.ล.ต. ให้แค่วันจ่ายปันผล จึงหาวันที่ NAV ลดลงใกล้เคียงยอดปันผลในช่วง 45 วันก่อนวันจ่าย
+   ถ้ามีชนิดหน่วยไม่จ่ายปันผลในกองเดียวกัน ดูว่า NAV ลดเกินชนิดนั้นเท่าไหร่ก่อน เพราะวันที่ตลาดลงแรงอาจลดใกล้ยอดปันผลพอดี
    ถ้าหาไม่เจอ ใช้จุด NAV ที่ใกล้วันจ่ายที่สุด (ok=false) */
+function accRefs(f) { return f ? sibsOf(f).filter((x) => !histOf(x)?.dv?.length).map(navSeries).filter(Boolean).map((z) => new Map(z.t.map((d, i) => [d, z.v[i]]))) : []; }
 function xdOf(s) {
-  const out = [];
+  const out = [], refs = s.dv?.length ? accRefs(byCode.get(s.name)) : [];
   for (const [pd, amt] of s.dv || []) {
     const pay = Date.parse(pd + 'T00:00:00Z') / 864e5; if (!(amt > 0) || isNaN(pay)) continue;
-    let best = -1, bs = Infinity;
+    let best = -1, bs = Infinity, sure = false;
     for (let i = 1; i < s.t.length; i++) {
+      if (s.t[i] < pay - 45) continue; if (s.t[i] > pay + 3) break;
+      for (const m of refs) {
+        const a = m.get(s.t[i - 1]), b = m.get(s.t[i]); if (!a || !b) continue;
+        const e = Math.abs(s.v[i - 1] * b / a - s.v[i] - amt) / amt;
+        if (e < .35 && e < bs) { bs = e; best = i; sure = true; }
+      }
+    }
+    if (best < 0) for (let i = 1; i < s.t.length; i++) {
       if (s.t[i] < pay - 45) continue; if (s.t[i] > pay + 3) break;
       const drop = s.v[i - 1] - s.v[i]; if (drop < amt * 0.5 || drop > amt * 1.8) continue;
       const sc = Math.abs(drop - amt) / amt + (pay - s.t[i] < 0 ? 0.3 : 0);
@@ -2951,7 +3054,7 @@ function xdOf(s) {
     }
     let ok = best >= 0;
     if (!ok) { let k = -1; for (let i = 0; i < s.t.length; i++) if (s.t[i] <= pay) k = i; else break; if (k < 0 || pay - s.t[k] > 10) continue; best = k; }
-    out.push({ d: s.t[best], amt, pay: pd, ok });
+    out.push({ d: s.t[best], amt, pay: pd, ok, sure });
   }
   return out;
 }

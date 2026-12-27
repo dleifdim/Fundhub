@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-27 · รวมปันผลในหน้าลงทุนย้อนหลัง
+- เพิ่ม `divAdj`, `divState`, `divGaps`, `silentPaid` และปรับ `xdOf` ให้หาวัน XD แม่นขึ้น (มีผลกับลูกศร XD บนกราฟด้วย)
+- เพิ่ม `classStart` ตัด NAV ของชนิดหน่วยอื่นที่ปนก่อนวันเปิด พบ 6 ชนิดหน่วย เช่น ES-SET50-D
+- แก้ [calculations](calculations.md), [nav-quality](nav-quality.md), [pitfalls](pitfalls.md), [open-items](open-items.md)
+
 ## 2026-12-27 · เอาบรรทัดผลกระทบออกจากหน้าข่าว
 - ลบแถบคะแนน x/5 บนการ์ดข่าวใน `renderNews` คงบรรทัด "ผลต่อกองทุน" ไว้ และแก้ [other-data](other-data.md)
 
