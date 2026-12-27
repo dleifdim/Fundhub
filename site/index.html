@@ -344,6 +344,7 @@ body.has-tray{padding-bottom:96px}
 .xp-add ul{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);list-style:none;margin:0;padding:4px;max-height:260px;overflow:auto}
 .xp-add li{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column}.xp-add li:hover{background:var(--accSoft)}.xp-add li small{color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xp-sub{color:var(--faint);font-size:12px;margin-top:4px}
+.nav-stale{margin:4px 0;padding:10px 14px;border-left:4px solid var(--down);border-radius:8px;background:color-mix(in srgb,var(--down) 9%,transparent);color:var(--ink);font-size:15px;line-height:1.55}
 .nw-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}.nw-meta{margin:0 0 8px;font-size:14px;color:var(--mute)}
 .nw-stance{background:var(--hdr);color:#fff;border-radius:14px;padding:20px;border-top:4px solid var(--gold)}.nw-stance>span{font-size:13px;opacity:.85}.nw-stance>b{display:block;font-size:30px;line-height:1.3;margin:4px 0 8px;color:#E5D39A}
 .nw-dial{display:flex;gap:4px}.nw-dial i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.25)}.nw-dial i.on{background:var(--gold)}.nw-dl{display:flex;justify-content:space-between;font-size:11.5px;opacity:.8;margin:4px 0 10px}.nw-stance p{margin:0;font-size:15px;line-height:1.6}.nw-stance small{display:block;margin-top:8px;font-size:12px;opacity:.75}
@@ -788,7 +789,32 @@ function kindOf(desc) {
   if (/percentile|เปอร์เซ็นไทล์/i.test(d)) return 'pct';
   return 'fund';
 }
+/* สกุลเงินของ NAV: ก.ล.ต. ใส่ THB ให้หลายกองที่ซื้อขายเป็นดอลลาร์ จึงดูจากรหัสกองด้วย (ยกเว้น SCB...PLUSD ที่เป็นชนิดหน่วย D และ USDHY ที่ซื้อขายเป็นบาท) */
+const isUsd = (f) => /USD/.test(f.code) && !/PLUSD$|^USDHY/.test(f.code);
+const curU = (f) => (isUsd(f) ? 'ดอลลาร์สหรัฐ' : 'บาท');
+const minAmt = (f, v, c) => { const n = num(v); if (n == null) return null; const cur = String(c || '').trim(); return n.toLocaleString('th-TH') + ' ' + (isUsd(f) || cur === 'USD' ? 'ดอลลาร์สหรัฐ' : !cur || cur === 'THB' ? 'บาท' : cur); };
+/* NAV หยุดนานเกิน 45 วันก่อนวันที่อัปเดตข้อมูล: คืนวันสุดท้ายที่มี NAV */
+function navStale(f) {
+  const n = histOf(f)?.n; if (!n || f.ipo || !META.generated_at) return null;
+  const last = Date.parse(n[0] + 'T00:00:00Z') / 864e5 + n[1].reduce((a, x) => a + x, 0);
+  return Date.parse(META.generated_at) / 864e5 - last > 45 ? last : null;
+}
+/* ผลตอบแทน 1 ปีจาก NAV + ปันผลที่มีในข้อมูล ณ วันที่ของ Factsheet ใช้เทียบว่าต่างจาก Factsheet มากผิดปกติไหม */
+function navRet1y(f) {
+  const s = navSeries(f), asof = fact(f, 'urls')[0]?.as_of_date; if (!s || !asof) return null;
+  const end = Date.parse(asof + 'T00:00:00Z') / 864e5, at = (d) => { let k = -1; for (let i = 0; i < s.t.length && s.t[i] <= d; i++) k = i; return k >= 0 && d - s.t[k] <= 10 ? k : -1; };
+  const j = at(end), i = at(end - 365); if (i < 0 || j <= i) return null;
+  const dv = (histOf(f)?.dv || []).reduce((a, [d, v]) => { const x = Date.parse(d + 'T00:00:00Z') / 864e5; return x > s.t[i] && x <= s.t[j] + 45 ? a + v : a; }, 0);
+  return ((s.v[j] + dv) / s.v[i] - 1) * 100;
+}
+/* ก.ล.ต. ส่ง 0 มาแทน "ไม่มีข้อมูล" ในผลตอบแทนของกอง: ไม่แสดงเป็น +0.00% */
 function perfVal(f, kind, period) {
+  const v = perfRaw(f, kind, period);
+  if (kind !== 'fund' || v !== 0) return v;
+  if (/^(\d+Y|\d{4})$/.test(period)) return null;
+  return perfRaw(f, 'fund', '1Y') ? v : perfRaw(f, 'fund', 'YTD') ? v : null;
+}
+function perfRaw(f, kind, period) {
   const r = fact(f, 'performance').find((p) => kindOf(p.performance_type_desc) === kind && periodKey(p.reference_period) === period);
   return num(r?.performance_value);
 }
@@ -1339,7 +1365,7 @@ function riskPanel(f) {
 }
 function tradePanel(f) {
   const m = fact(f, 'minimums')[0], per = fact(f, 'periods');
-  const money = (v, c) => { const n = num(v); if (n == null) return null; const cur = String(c || '').trim(); return n.toLocaleString('th-TH') + ' ' + (!cur || cur === 'THB' ? 'บาท' : cur); };
+  const money = (v, c) => minAmt(f, v, c);
   const tName = (t) => ({ subscription: 'วันที่ซื้อได้', redemption: 'วันที่ขายคืนได้' })[String(t || '').toLowerCase()] || (t ? 'ระยะเวลา ' + t : 'ระยะเวลาซื้อขาย');
   const items = [
     ['ซื้อครั้งแรกขั้นต่ำ', m && money(m.minimum_sub_ipo, m.minimum_sub_ipo_cur)],
@@ -1742,7 +1768,7 @@ function renderDcaResults() {
       ${simKpis(D)}${simChart()}
       <div class="sim-leg"><span><i style="border-top:2px dashed var(--faint)"></i>เงินที่ลงไปสะสม</span>${D.res.map((x) => `<span><i style="background:${x.color}"></i>${esc(D.port ? 'มูลค่าพอร์ต' : x.name)}</span>`).join('')}</div>
       ${simTable(D)}
-      <p class="note">${D.short ? `${esc(D.short)} มีข้อมูลตั้งแต่ ${thM(D.start)} จึงจำลองได้สั้นกว่าที่เลือก · ` : ''}ซื้อวันที่ ${new Date(D.start * 864e5).getUTCDate()} ของทุกเดือนที่ราคา NAV วันนั้น (หรือวันทำการถัดไป)${D.ok.length > 1 && !D.port ? ' · ทุกกองเริ่มวันเดียวกันเพื่อให้เทียบกันได้' : ''} · คำนวณจาก NAV จึงหักค่าธรรมเนียมการจัดการแล้ว แต่ไม่รวมค่าธรรมเนียมซื้อขายและภาษี${divs.length ? ` · <b>${divs.map(esc).join(', ')} เป็นกองจ่ายปันผล</b> NAV ไม่รวมปันผลที่จ่ายออก ผลจริงจึงสูงกว่าที่เห็น` : ''}${D.miss?.length ? ` · ไม่มีข้อมูลพอ: ${D.miss.map((f) => esc(f.code)).join(', ')}` : ''}</p>
+      <p class="note">${D.short ? `${esc(D.short)} มีข้อมูลตั้งแต่ ${thM(D.start)} จึงจำลองได้สั้นกว่าที่เลือก · ` : ''}ซื้อวันที่ ${new Date(D.start * 864e5).getUTCDate()} ของทุกเดือนที่ราคา NAV วันนั้น (หรือวันทำการถัดไป)${D.ok.length > 1 && !D.port ? ' · ทุกกองเริ่มวันเดียวกันเพื่อให้เทียบกันได้' : ''} · คำนวณจาก NAV จึงหักค่าธรรมเนียมการจัดการแล้ว แต่ไม่รวมค่าธรรมเนียมซื้อขายและภาษี${divs.length ? ` · <b>${divs.map(esc).join(', ')} เป็นกองจ่ายปันผล</b> NAV ไม่รวมปันผลที่จ่ายออก ผลจริงจึงสูงกว่าที่เห็น` : ''}${D.ok.some(({ f }) => isUsd(f)) ? ` · ${D.ok.filter(({ f }) => isUsd(f)).map(({ f }) => esc(f.code)).join(', ')} ซื้อขายเป็นดอลลาร์สหรัฐ ผลที่เห็นไม่รวมผลจากค่าเงินบาท` : ''}${D.miss?.length ? ` · ไม่มีข้อมูลพอ: ${D.miss.map((f) => esc(f.code)).join(', ')}` : ''}</p>
       <p class="note" style="margin:0;color:var(--ink2)">ผลการดำเนินงานในอดีตไม่ได้เป็นสิ่งยืนยันผลในอนาคต การจำลองนี้เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
     </section>`;
   requestAnimationFrame(() => drawSimChart(D));
@@ -1891,9 +1917,9 @@ function rerenderFee(k) {
   else if (/^#compare/.test(location.hash)) p.outerHTML = cmpFeePanel(CMP.map((c) => byCode.get(c)).filter(Boolean));
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-fc]')) e.target.blur(); });
-function fmtAum(v) {
-  if (v >= 1e6) return (v / 1e6).toLocaleString('th-TH', { maximumFractionDigits: v >= 1e8 ? 0 : 1 }) + ' ล้านบาท';
-  return Math.round(v).toLocaleString('th-TH') + ' บาท';
+function fmtAum(v, u = 'บาท') {
+  if (v >= 1e6) return (v / 1e6).toLocaleString('th-TH', { maximumFractionDigits: v >= 1e8 ? 0 : 1 }) + ' ล้าน' + u;
+  return Math.round(v).toLocaleString('th-TH') + ' ' + u;
 }
 /* ---------- ข่าววันนี้ (ฉบับเน้นกองทุน) ---------- */
 /* ข่าว: ใช้ไฟล์ที่ใหม่กว่า ระหว่างไฟล์ของเว็บนี้ กับไฟล์ที่งานสรุปตลาดตอนเช้าเขียนไว้ในเว็บ morning-brief (โดเมนเดียวกัน) */
@@ -2120,25 +2146,32 @@ function renderAbout() {
     ])}`;
 }
 
+/* มูลค่าทรัพย์สินที่ยังใช้ได้: บางชนิดหน่วย ก.ล.ต. ไม่มีมูลค่ามาหลายปีแล้วแต่ยังมี NAV ค่าที่ค้างอยู่จึงไม่นำมาแสดงหรือรวม */
+const dayNo = (s) => Date.parse(s + 'T00:00:00Z') / 864e5;
+function aumNow(f, ref) {
+  const h = window.__HIST[bucketOf(f)]?.[f.code], a = h?.a; if (!a) return null;
+  const to = ref ? dayNo(ref) : h.n ? dayNo(h.n[0]) + h.n[1].reduce((s, x) => s + x, 0) : dayNo(a[0]);
+  return to - dayNo(a[0]) > 45 ? null : a;
+}
 function aumData(f) {
-  const a = window.__HIST[bucketOf(f)]?.[f.code]?.a; if (!a) return null;
-  const sib = funds.filter((x) => x.proj === f.proj);
+  const a = aumNow(f); if (!a) return null;
+  const sib = funds.filter((x) => x.proj === f.proj && isUsd(x) === isUsd(f));  // ไม่รวมคนละสกุลเงิน
   let tot = 0; const vals = [];
-  sib.forEach((x) => { const h = window.__HIST[bucketOf(x)]?.[x.code]?.a; if (h) { tot += h[1]; vals.push(h[1]); } });
+  sib.forEach((x) => { const h = aumNow(x, a[0]); if (h) { tot += h[1]; vals.push(h[1]); } });
   if (vals.length > 1 && Math.max(...vals) / Math.min(...vals) < 1.001) tot = a[1];
   return { v: sib.length > 1 && tot > a[1] * 1.001 ? tot : a[1], date: a[0] };
 }
 function aumLine(f) {
-  const a = window.__HIST[bucketOf(f)]?.[f.code]?.a; if (!a) return '';
+  const a = aumNow(f); if (!a) return '';
   // รวมทุกชนิดหน่วยในโครงการเดียวกัน = ขนาดกองทั้งกอง
-  const sib = funds.filter((x) => x.proj === f.proj);
+  const kin = funds.filter((x) => x.proj === f.proj), sib = kin.filter((x) => isUsd(x) === isUsd(f)), mixCur = sib.length < kin.length, u = curU(f);  // ไม่รวมคนละสกุลเงิน
   let tot = 0, all = true; const vals = [];
-  sib.forEach((x) => { const h = window.__HIST[bucketOf(x)]?.[x.code]?.a; if (h) { tot += h[1]; vals.push(h[1]); } else all = false; });
+  sib.forEach((x) => { const h = aumNow(x, a[0]); if (h) { tot += h[1]; vals.push(h[1]); } else all = false; });
   // ถ้าทุกชนิดหน่วยมีค่าเท่ากัน แปลว่า ก.ล.ต. ให้ขนาดของทั้งกองมาซ้ำกัน: ไม่ต้องรวม
   if (vals.length > 1 && Math.max(...vals) / Math.min(...vals) < 1.001) tot = a[1];
   const d = new Date(a[0] + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
   const proj = sib.length > 1 && tot > a[1] * 1.001;
-  return `<div class="aum"><span class="aum-k">ขนาดกองทุน (AUM)</span><b>${fmtAum(proj ? tot : a[1])}</b><span class="aum-s">${proj ? `ทั้งกอง ${sib.length} ชนิดหน่วย${all ? '' : ' เท่าที่มีข้อมูล'}, ชนิดหน่วยนี้ ${fmtAum(a[1])}, ` : ''}ข้อมูล ณ ${d}</span></div>`;
+  return `<div class="aum"><span class="aum-k">ขนาดกองทุน (AUM)</span><b>${fmtAum(proj ? tot : a[1], u)}</b><span class="aum-s">${proj ? `${mixCur ? `เฉพาะชนิดหน่วยสกุล${u} ${sib.length}` : `ทั้งกอง ${sib.length}`} ชนิดหน่วย${all ? '' : ' เท่าที่มีข้อมูล'}, ชนิดหน่วยนี้ ${fmtAum(a[1], u)}, ` : mixCur ? `เฉพาะชนิดหน่วยสกุล${u}, ` : ''}ข้อมูล ณ ${d}</span></div>`;
 }
 function aboutPanel(f) {
   const d = detOf(f); if (!d) return '';
@@ -2183,6 +2216,7 @@ function idLine(f) {
 }
 function renderDetail(f) {
   const d = detOf(f), r = f.risk, y = f.ret, t = f.ter, dv = f.div, pdf = f.pdf, au = amcUrlOf(f), afs = fsFix(f, amcFs(f, au), pdf), fsWeb = afs && !afs.pdf ? afs.u : '', fsMir = afs?.pdf ? '' : fsMirror(pdf), fsU = afs?.pdf ? afs.u : (fsMir || fsWeb || safeUrl(pdf)), webU = fsWeb && fsU !== fsWeb ? fsWeb : (au && au !== fsU && !(fsWeb && !/\.pdf(\?|$)/i.test(au)) ? au : '');
+  const stale = navStale(f), ny = navRet1y(f), odd = y != null && ny != null && Math.abs(y - ny) > 15;
   const asof = fact(f, 'urls')[0]?.as_of_date;
   const asofTh = asof ? new Date(asof + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const m = fact(f, 'minimums')[0], sub = fact(f, 'periods').find((p) => /sub/i.test(p.type || ''));
@@ -2198,6 +2232,7 @@ function renderDetail(f) {
         ${f.name ? `<p style="margin:0;font-size:18px;color:var(--ink2)">${esc(f.name)}</p>` : ''}
         ${idLine(f)}
         ${aumLine(f)}
+        ${stale ? `<p class="nav-stale" role="note">NAV ล่าสุดในข้อมูล ก.ล.ต. คือ ${dayStr(stale, { day: 'numeric', month: 'short', year: 'numeric' })} กองหรือชนิดหน่วยนี้อาจปิดหรือควบรวมแล้ว ควรตรวจสอบกับ บลจ. ก่อนซื้อขาย</p>` : ''}
         <div id="hdTop" data-code="${esc(f.code)}"></div>
         <p class="note" style="margin:0">${[f.en && esc(f.en), asofTh && 'ข้อมูล Factsheet ณ ' + asofTh].filter(Boolean).join(' · ')}</p>
         ${!hasFs ? `<p style="margin:0;color:var(--down);font-size:15px">${d ? 'ก.ล.ต. ยังไม่มีข้อมูล factsheet ของกองทุนนี้' : 'โหลดรายละเอียดกองทุนไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง'}</p>` : ''}
@@ -2211,9 +2246,9 @@ function renderDetail(f) {
     </div>
     <div class="kpis">
       ${kpi('ระดับความเสี่ยง', r == null ? '–' : `<span style="color:${rcol}">${r}</span> <span style="font-size:17px;font-weight:500;color:var(--faint)">จาก 8</span>`, esc(fact(f, 'risk')[0]?.risk_spectrum_desc || ''), `<div class="rbar">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<i style="${r && n <= r ? 'background:' + rcol : ''}"></i>`).join('')}</div>`)}
-      ${kpi(`ผลตอบแทน 1 ปี <span style="font-size:13px;font-weight:400;color:var(--faint)">ตาม Factsheet${detOf(f)?.perf_date ? ' ณ ' + new Date(detOf(f).perf_date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>`, y == null ? '<span style="font-size:20px">ยังไม่ครบปี</span>' : `<span class="${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`, [bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY)].filter(Boolean).join(' · '))}
+      ${kpi(`ผลตอบแทน 1 ปี <span style="font-size:13px;font-weight:400;color:var(--faint)">ตาม Factsheet${detOf(f)?.perf_date ? ' ณ ' + new Date(detOf(f).perf_date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>`, y == null ? `<span style="font-size:20px">${ny != null ? 'ไม่มีข้อมูล' : 'ยังไม่ครบปี'}</span>` : `<span class="${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`, [bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY), odd && `<span style="color:var(--down);font-weight:600">ต่างจาก NAV ช่วงเดียวกัน (${signed(ny)})</span> อาจเพราะมีปันผลที่ไม่อยู่ในข้อมูล ก.ล.ต. หรือ Factsheet ใช้ตัวเลขงวดอื่น`].filter(Boolean).join(' · '))}
       ${kpi('ค่าใช้จ่ายรวมต่อปี', t == null ? '–' : +t.toFixed(3) + '%', tr && num(tr.rate) != null ? 'เพดานตามโครงการ ' + +num(tr.rate).toFixed(2) + '%' : '')}
-      ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + num(m.minimum_sub_ipo).toLocaleString('th-TH') + ' บาท', sub?.period && esc(sub.period)].filter(Boolean).join(' · '))}
+      ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur), sub?.period && esc(sub.period)].filter(Boolean).join(' · '))}
     </div>
     <section class="card fnb" id="fundNews" aria-live="polite"><i class="sk" style="width:40%;height:20px"></i><i class="sk" style="margin-top:10px"></i></section>
     ${hasFs ? `<div class="cols">
@@ -2291,7 +2326,7 @@ function exportBlocks(f) {
       : top.length ? `${H('ทรัพย์สินที่ลงทุน 5 อันดับแรก')}${top.map((r) => `<div class="xs-top"><b>${(num(r.asset_ratio) ?? 0).toFixed(2)}%</b><span>${esc(r.asset_name)}</span></div>`).join('')}` : '',
     ctry: ct ? `${H(mo?.ctry?.length ? 'การจัดสรรรายประเทศของกองทุนหลัก' : 'การจัดสรรการลงทุนรายประเทศ')}<div class="xs-ct${ct.length > 6 ? ' xs-ct2' : ''}"><div class="xs-cth"><span>ประเทศ</span><span>% NAV</span></div>${ct.map(([c, v]) => `<div><span>${esc(c)}</span><b>${v.toFixed(2)}</b></div>`).join('')}</div>${!mo?.ctry?.length && d.ctry?.src === 'isin' ? '<div class="xs-fn">ตามประเทศของผู้ออกหลักทรัพย์</div>' : ''}` : '',
     ...exportExtra(f, d, H, th),
-    aum: au ? `<div class="xs-aum"><span>มูลค่าทรัพย์สินสุทธิ</span><b>${au.v.toLocaleString('th-TH', { maximumFractionDigits: 0 })} บาท</b><small>ณ ${th(au.date)}</small></div>` : '',
+    aum: au ? `<div class="xs-aum"><span>มูลค่าทรัพย์สินสุทธิ</span><b>${au.v.toLocaleString('th-TH', { maximumFractionDigits: 0 })} ${curU(f)}</b><small>ณ ${th(au.date)}</small></div>` : '',
   };
 }
 function exportExtra(f, d, H, th) {
@@ -2324,14 +2359,14 @@ function exportExtra(f, d, H, th) {
   const fees = [['ค่าธรรมเนียมการจัดการ', fee(/การจัดการ|management/i)], ['ค่าธรรมเนียมการขาย', fee(/การขายหน่วย|front/i)], ['ค่าธรรมเนียมรับซื้อคืน', fee(/รับซื้อคืน|back/i)], ['ค่าใช้จ่ายรวมทั้งหมด', fee(/รวมทั้งหมด|total/i)]].filter(([, v]) => v);
   if (fees.length) out.fees = `${H('ค่าธรรมเนียม (% ที่เก็บจริง)')}<div class="xs-kv">${fees.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
   const m = fact(f, 'minimums')[0], per = fact(f, 'periods');
-  const money = (v, c) => { const n = num(v); if (n == null) return null; const cur = String(c || '').trim(); return n.toLocaleString('th-TH') + ' ' + (!cur || cur === 'THB' ? 'บาท' : cur); };
+  const money = (v, c) => minAmt(f, v, c);
   const trade = [['ซื้อครั้งแรกขั้นต่ำ', m && money(m.minimum_sub_ipo, m.minimum_sub_ipo_cur)], ['ซื้อครั้งถัดไปขั้นต่ำ', m && money(m.minimum_sub, m.minimum_sub_cur)],
     ...per.map((p) => [String(p.type || '').toLowerCase() === 'redemption' ? 'วันที่ขายคืนได้' : 'วันที่ซื้อได้', p.period]),
     ...per.filter((p) => p.settlement_period).map((p) => ['ได้รับเงินค่าขายคืน', p.settlement_period])].filter(([, v]) => v);
   if (trade.length) out.trade = `${H('การซื้อขาย')}<div class="xs-kv">${trade.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
   const dv = histOf(f)?.dv || [];
   if (dv.length) { const last = Date.now() / 864e5 - 365, y12 = dv.filter(([dd]) => Date.parse(dd + 'T00:00:00Z') / 864e5 >= last).reduce((a, [, v]) => a + v, 0);
-    out.div = `${H('การจ่ายปันผล')}<div class="xs-kv"><div><span>รวม 12 เดือนล่าสุด</span><b>${y12 ? y12.toFixed(4) + ' บาท/หน่วย' : '–'}</b></div>${dv.slice(0, 3).map(([dd, v]) => `<div><span>${new Date(dd + 'T00:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span><b>${v.toFixed(4)} บาท</b></div>`).join('')}</div>`; }
+    out.div = `${H('การจ่ายปันผล')}<div class="xs-kv"><div><span>รวม 12 เดือนล่าสุด</span><b>${y12 ? y12.toFixed(4) + ' ' + curU(f) + '/หน่วย' : '–'}</b></div>${dv.slice(0, 3).map(([dd, v]) => `<div><span>${new Date(dd + 'T00:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span><b>${v.toFixed(4)} ${curU(f)}</b></div>`).join('')}</div>`; }
   else if (f.div === 'ไม่จ่าย') out.div = `${H('การจ่ายปันผล')}<div class="xs-kv"><div><span>นโยบายปันผล</span><b>ไม่จ่าย</b></div></div>`;
   const okIsin = (v) => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(v || ''));
   const codes = [['ISIN', f.isin || d.isin], ['ISIN กองทุนหลัก', okIsin(d.m_isin?.isin) ? d.m_isin.isin : ''], ['วันจดทะเบียน', d.init ? th(d.init) : '']].filter(([, v]) => v);
@@ -2616,7 +2651,7 @@ function cmpRows(fs) {
   const stt = (f) => fact(f, 'statistics')[0] || {};
   const feeBy = (f, re) => { const r = fact(f, 'fees').find((x) => re.test(x.fee_type_desc || '')); return r ? num(r.actual_value ?? r.rate) : null; };
   const settle = (f) => { const p = fact(f, 'periods').find((x) => x.settlement_period); return p ? String(p.settlement_period).split(/\s/)[0] : null; };
-  const minSub = (f) => { const m = fact(f, 'minimums')[0]; const n = num(m?.minimum_sub_ipo); return n == null ? null : n.toLocaleString('th-TH') + ' บาท'; };
+  const minSub = (f) => { const m = fact(f, 'minimums')[0]; return m ? minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur) : null; };
   const top = (f) => { const t = topOf(f); return t ? `${t.asset_name} (${(num(t.asset_ratio) ?? 0).toFixed(2)}%)` : null; };
   const P = (k, lab) => [lab, (f) => perfVal(f, 'fund', k), 'max', fmtP, true];
   return [
@@ -2886,7 +2921,7 @@ function xdOf(s) {
 }
 const xdAmt = (a) => a.toFixed(Math.min(4, Math.max(2, (String(a).split('.')[1] || '').length)));
 const xdTxt = (x) => `${x.ok ? 'XD' : 'ปันผล'} ${xdAmt(x.amt)}`;
-const xdTip = (x) => `${x.ok ? 'NAV ลดลงเพราะขึ้นเครื่องหมาย XD' : 'จ่ายปันผล'} หน่วยละ ${xdAmt(x.amt)} บาท (วันจ่าย ${dayStr(Date.parse(x.pay + 'T00:00:00Z') / 864e5, { day: 'numeric', month: 'short', year: '2-digit' })})`;
+const xdTip = (x, code) => `${x.ok ? 'NAV ลดลงเพราะขึ้นเครื่องหมาย XD' : 'จ่ายปันผล'} หน่วยละ ${xdAmt(x.amt)} ${byCode.get(code) ? curU(byCode.get(code)) : 'บาท'} (วันจ่าย ${dayStr(Date.parse(x.pay + 'T00:00:00Z') / 864e5, { day: 'numeric', month: 'short', year: '2-digit' })})`;
 function tvCmp(el, c, ser) {  // กราฟเปรียบเทียบผลตอบแทนหลายกอง (เริ่มที่ 0% วันเดียวกัน) แบบ TradingView
   const L = LightweightCharts, dd = c.view === 'dd';
   if (el._cmp) { try { el._cmp.ch.remove(); } catch {} el._cmp = null; }
@@ -2920,7 +2955,7 @@ function tvCmp(el, c, ser) {  // กราฟเปรียบเทียบ�
       let v = last?.value;
       if (time) { const arr = ls.data(); let lo = 0, hi = arr.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m].time <= time) { k = m; lo = m + 1; } else hi = m - 1; } v = k >= 0 ? arr[k].value : undefined; }
       const x = time && xd.get(time);
-      return `<span><i style="background:${s.color}"></i>${esc(s.name)} <b style="color:${v != null && v < 100 ? 'var(--down)' : 'inherit'}">${v != null ? pct(v) : '–'}</b>${x ? ` <em class="xd-tip">${esc(xdTip(x))}</em>` : ''}</span>`;
+      return `<span><i style="background:${s.color}"></i>${esc(s.name)} <b style="color:${v != null && v < 100 ? 'var(--down)' : 'inherit'}">${v != null ? pct(v) : '–'}</b>${x ? ` <em class="xd-tip">${esc(xdTip(x, s.name))}</em>` : ''}</span>`;
     }).join('') + (dd ? '<span class="note" style="margin:0">ลดลงจากจุดสูงสุด</span>' : '');
   };
   show(null);
@@ -2973,7 +3008,7 @@ function tvRender(el, c) {
   const byTime = new Map(raw.map((b, i) => [b.time, i]));
   const f4 = (v) => (v == null || isNaN(v) ? '–' : Math.abs(v) >= 1000 ? v.toFixed(2) : v.toFixed(4));
   const ivl = { D: '1D', W: '1W', M: '1M' }[E.iv], tl = { candle: 'แท่งเทียน', ha: 'Heikin Ashi', line: 'เส้น', area: 'พื้นที่' }[E.ctype];
-  const show = (i) => { show0(i); const b = raw[i == null || i < 0 ? raw.length - 1 : i], x = b && xdBar.get(b.time); if (x) lg.insertAdjacentHTML('beforeend', `<div class="xd-tip">${esc(xdTip(x))}</div>`); };
+  const show = (i) => { show0(i); const b = raw[i == null || i < 0 ? raw.length - 1 : i], x = b && xdBar.get(b.time); if (x) lg.insertAdjacentHTML('beforeend', `<div class="xd-tip">${esc(xdTip(x, s.name))}</div>`); };
   const show0 = (i) => {
     if (i == null || i < 0) i = raw.length - 1;
     const b = raw[i], ch = b.close - b.open, pc = b.open ? (ch / b.open) * 100 : 0, cl = ch >= 0 ? 'up' : 'down';
@@ -3101,21 +3136,21 @@ function navPanel(f) {
   if (!s) return window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>NAV ย้อนหลัง</h2><p class="note">${f.ipo ? 'กองนี้อยู่ระหว่างเสนอขายครั้งแรก (IPO) จึงยังไม่มี NAV' : f._mixed ? 'ข้อมูล NAV ของกองนี้ยังไม่ครบถ้วน จะแสดงกราฟหลังอัปเดตรอบถัดไป' : 'ยังไม่มีข้อมูล NAV ของชนิดหน่วยนี้'}</p></section>` : `<section class="card panel" role="status" aria-label="กำลังโหลดกราฟ"><h2>NAV ย้อนหลัง</h2><div style="display:flex;gap:8px">${'<i class="sk" style="width:56px;height:36px"></i>'.repeat(5)}</div><i class="sk" style="height:300px"></i></section>`;
   const lastT = s.t[s.t.length - 1], lastV = s.v[s.v.length - 1], prevV = s.v[s.v.length - 2];
   const chg = prevV ? (lastV / prevV - 1) * 100 : null;
-  return `<section class="card panel"><div style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end"><h2>NAV ย้อนหลัง <span style="font-weight:400;font-size:15px;color:var(--faint)">· บาท/หน่วย</span></h2>
+  return `<section class="card panel"><div style="display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;align-items:flex-end"><h2>NAV ย้อนหลัง <span style="font-weight:400;font-size:15px;color:var(--faint)">· ${curU(f)}/หน่วย</span></h2>
     <div style="text-align:right"><div style="font-size:13px;color:var(--mute)">NAV ล่าสุด ณ <b style="color:var(--ink)">${dayStr(lastT, { day: 'numeric', month: 'long', year: 'numeric' })}</b></div><div style="font-size:24px;font-weight:700;line-height:1.3">${lastV.toFixed(4)} <span style="font-size:15px;font-weight:600" class="${chg == null ? '' : chg >= 0 ? 'up' : 'down'}">${chg == null ? '' : signed(chg)}</span></div></div></div>
     ${chartBlock('nav', [{ name: f.code, color: 'var(--acc)', ...s, dv: histOf(f)?.dv || [] }], 'nav')}
     ${DCA_ON ? `<a class="mlink" style="align-self:flex-start" href="#dca=${encodeURIComponent(f.code)}">จำลองการลงทุนย้อนหลังกองนี้ (DCA / ก้อนเดียว) →</a>` : ''}
     <a class="mlink" style="align-self:flex-start" href="#compare" data-cmpwith="${esc(f.code)}">เปรียบเทียบกองนี้กับกองอื่น →</a>
-    <p class="note">ผลตอบแทนคำนวณจาก NAV ไม่รวมเงินปันผลที่จ่ายออก ลูกศร XD บนกราฟคือวันที่ NAV ลดลงเพราะจ่ายปันผล ข้อมูลก่อน 13 เดือนล่าสุดแสดงสัปดาห์ละจุด</p></section>`;
+    <p class="note">ผลตอบแทนคำนวณจาก NAV ไม่รวมเงินปันผลที่จ่ายออก ลูกศร XD บนกราฟคือวันที่ NAV ลดลงเพราะจ่ายปันผล ข้อมูลก่อน 13 เดือนล่าสุดแสดงสัปดาห์ละจุด${isUsd(f) ? ' · กองนี้ซื้อขายเป็นดอลลาร์สหรัฐ ผลตอบแทนจึงไม่รวมผลจากค่าเงินบาท' : ''}</p></section>`;
 }
 function divPanel(f) {
   const h = histOf(f), dv = h?.dv || [];
-  if (!dv.length) return f.div === 'จ่าย' && window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>ประวัติการจ่ายปันผล</h2><p class="note">ไม่พบการจ่ายปันผลในช่วง 10 ปีที่ผ่านมา</p></section>` : '';
+  if (!dv.length) return f.div === 'จ่าย' && window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>ประวัติการจ่ายปันผล</h2><p class="note">ก.ล.ต. ไม่มีรายการจ่ายปันผลของกองนี้ในข้อมูล กองอาจเคยจ่ายโดยไม่มีรายการ ตรวจสอบได้ที่ บลจ.</p></section>` : '';
   const last = Date.now() / 864e5 - 365;
   const y12 = dv.filter(([d]) => Date.parse(d + 'T00:00:00Z') / 864e5 >= last).reduce((a, [, v]) => a + v, 0);
-  const row = ([d, v]) => `<div class="kv"><span>${new Date(d + 'T00:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span><span>${v.toFixed(4)} บาท</span></div>`;
+  const row = ([d, v]) => `<div class="kv"><span>${new Date(d + 'T00:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span><span>${v.toFixed(4)} ${curU(f)}</span></div>`;
   return `<section class="card panel"><h2>ประวัติการจ่ายปันผล</h2>
-    <div class="kv"><span>รวม 12 เดือนล่าสุด (ต่อหน่วย)</span><span>${y12 ? y12.toFixed(4) + ' บาท' : '–'}</span></div>
+    <div class="kv"><span>รวม 12 เดือนล่าสุด (ต่อหน่วย)</span><span>${y12 ? y12.toFixed(4) + ' ' + curU(f) : '–'}</span></div>
     <div class="kv"><span>จ่ายทั้งหมดในข้อมูล</span><span>${dv.length} ครั้ง</span></div>
     <div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:4px">ล่าสุด</div><div>${dv.slice(0, 6).map(row).join('')}</div>
     ${dv.length > 6 ? `<details><summary style="cursor:pointer;color:var(--acc);font-weight:600;min-height:40px;display:flex;align-items:center">ดูอีก ${dv.length - 6} ครั้ง</summary>${dv.slice(6).map(row).join('')}</details>` : ''}</section>`;
@@ -3587,6 +3622,7 @@ function setData(d) {
   funds = d.rows.map((r) => ({ code: r[ci.code], proj: r[ci.proj_id], name: r[ci.name_th] || '', en: r[ci.name_en] || '', amc: r[ci.amc], type: r[ci.type], tax: r[ci.tax] || '',
     risk: r[ci.risk], ret: r[ci.ret1y], ytd: r[ci.ytd], r3: r[ci.ret3y], ter: r[ci.ter], div: r[ci.div] || '', pdf: safeUrl(r[ci.pdf]), ipo: !!r[ci.ipo], inst: !!r[ci.inst],
     term: !!r[ci.term], nofs: !!r[ci.nofs], master: r[ci.master] || '', mkey: r[ci.mkey] || '', hedge: r[ci.hedge] || '', style: r[ci.style] || '', nav: !!r[ci.nav], isin: (ci.isin != null && r[ci.isin]) || '', misin: (ci.misin != null && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(r[ci.misin] || '') && r[ci.misin]) || '' }));
+  funds.forEach((f) => { if (f.r3 === 0) f.r3 = null; if (f.ret === 0) f.ret = null; if (f.ytd === 0 && f.ret == null) f.ytd = null; });  // 0 = ก.ล.ต. ไม่มีข้อมูล
   tagAccess(funds); funds.forEach(tagThemes);
   MASTER = new Map(); funds.forEach((f) => { if (f.mkey) { if (!MASTER.has(f.mkey)) MASTER.set(f.mkey, []); MASTER.get(f.mkey).push(f); } });
   byCode = new Map(funds.map((f) => [f.code, f]));

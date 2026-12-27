@@ -1029,6 +1029,19 @@ def usd_start(code, series):
     return hit
 
 
+def par_start(series, sibs):
+    """ชนิดหน่วยที่ช่วงแรกเป็นราคาตั้งต้น 10 ก่อนเปิดขายจริง แล้ว NAV จุดถัดไปเท่ากับชนิดหน่วยพี่น้อง: คืนวันที่ NAV จริงเริ่ม
+    ตัดเฉพาะเมื่อวันนั้นพี่น้องไม่ได้อยู่ใกล้ 10 (กองที่เริ่มพร้อมกันที่ 10 จริงจึงไม่โดนตัด)"""
+    i = 0
+    while i < len(series) and series[i][1] == 10:
+        i += 1
+    if not 0 < i < len(series):
+        return None
+    (d0, _), (d1, v) = series[i - 1], series[i]
+    ok = v > 0 and any(p.get(d0, 0) > 0 and p.get(d1, 0) > 0 and abs(math.log(p[d0] / 10)) > NAV_JUMP and abs(p[d1] / v - 1) < 0.005 for p in sibs)
+    return d1 if ok else None
+
+
 def bad_nav_dates(series, peers, max_days=NAV_BAD_DAYS):
     """วันที่ NAV กระโดดออกจากกองเทียบ (ชนิดหน่วยพี่น้อง หรือกองที่ลงทุนกองหลักเดียวกัน) แล้วเด้งกลับ
     series = [(วันที่, NAV)], peers = [{วันที่: NAV}] · ตัดเฉพาะเมื่อกองเทียบไม่ได้ขยับตาม ตลาดผันผวนจริงจึงไม่โดนตัด"""
@@ -1071,7 +1084,7 @@ def nav_filters(series_of, group_of, master_of):
         if master_of.get(c):
             by_mst[master_of[c]].append(c)
     for c, s in series_of.items():
-        start = usd_start(c, s)
+        start = usd_start(c, s) or par_start(s, [maps[x] for x in by_grp[group_of[c]] if x != c])
         if start:
             s = [x for x in s if x[0] >= start]
         big = any(a > 0 and b > 0 and abs(math.log(b / a)) > NAV_JUMP for (_, a), (_, b) in zip(s, s[1:]))
