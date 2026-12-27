@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # รอบที่รอคิวนาน ให้เริ่มจากไฟล์ล่าสุด
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q pdfplumber pypdfium2
@@ -50,6 +51,7 @@ jobs:
           if git diff --cached --quiet; then echo "ไม่มีอะไรเปลี่ยน"; exit 0; fi
           git commit -qm "อัปเดตวันหยุดซื้อขายรายกอง"
           ok=""
-          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && ok=1 && break; sleep 8; done
+          # -X theirs: ถ้าไฟล์ที่สร้างชนกับรอบอื่น ใช้ของรอบนี้ซึ่งใหม่กว่า
+          for i in 1 2 3 4; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && ok=1 && break; sleep 8; done
           if [ -z "$ok" ]; then echo "::error::push ไม่สำเร็จ"; exit 1; fi
           gh workflow run deploy-ui.yml --ref main

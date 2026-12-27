@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # รอบที่รอคิวนาน ให้เริ่มจากไฟล์ล่าสุด
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: ดาวน์โหลดจาก ก.ล.ต. และอัปโหลดขึ้น R2 (เฉพาะไฟล์ที่เปลี่ยน)
@@ -41,7 +42,8 @@ jobs:
           if git diff --cached --quiet; then echo "ไม่มีอะไรเปลี่ยน"; exit 0; fi
           git commit -qm "อัปเดตรายการสำเนา Factsheet"
           ok=""
-          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && ok=1 && break; sleep 8; done
+          # -X theirs: ถ้าไฟล์ที่สร้างชนกับรอบอื่น ใช้ของรอบนี้ซึ่งใหม่กว่า
+          for i in 1 2 3 4; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && ok=1 && break; sleep 8; done
           if [ -z "$ok" ]; then echo "::error::push ไม่สำเร็จ"; exit 1; fi
           # push ด้วย token ของ workflow ไม่เรียก deploy-ui ให้เอง ต้องสั่ง
           gh workflow run deploy-ui.yml --ref main
