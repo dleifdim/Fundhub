@@ -1,25 +1,33 @@
-"""ชั่วคราว (branch tmp/nav-raw-check): พิมพ์ NAV ดิบจาก ก.ล.ต. ของกองที่ค่าผิดปกติ อ่านอย่างเดียว"""
+"""ชั่วคราว (branch tmp/nav-raw-check): พิมพ์ข้อมูลดิบปันผล/ผลตอบแทนจาก ก.ล.ต. อ่านอย่างเดียว"""
 import json, os, time, urllib.parse, urllib.request
-
 KEY = os.environ.get("SEC_API_KEY", "").strip()
-Q = [("M0239_2567", "KT-GOLDUH-USD-A", "2026-05-20", "2026-05-28"), ("M1024_2567", "KT-WQUALITY-USD-A", "2026-05-22", "2026-05-29"),
-     ("M0554_2567", "SIGNATURE GINCOME-USD-R", "2026-03-24", "2026-03-30"), ("M1148_2568", "SIGNATURE GINGRO-USD-R", "2026-04-03", "2026-04-23"),
-     ("M0317_2559", "KF-QUALITY-ID", "2026-11-09", "2026-11-18"), ("M0074_2558", "K-JPX-C(A)", "2025-11-17", "2025-11-21"),
-     ("M0588_2560", "K-APB-C(A)", "2025-11-17", "2025-11-24"), ("M0257_2564", "K-US500X-C(A)", "2025-11-17", "2025-11-24"),
-     ("M0654_2551", None, "2026-12-07", "2026-12-12")]
-for pid, cls, a, b in Q:
-    p = {"proj_id": pid, "start_nav_date": a, "end_nav_date": b, "page_size": 100}
-    if cls:
-        p["fund_class_name"] = cls
+
+
+def get(path, p):
+    r = urllib.request.Request("https://api.sec.or.th" + path + "?" + urllib.parse.urlencode(dict(p, page_size=100)),
+                               headers={"Ocp-Apim-Subscription-Key": KEY, "Accept": "application/json"})
+    time.sleep(0.3)
     try:
-        r = urllib.request.Request("https://api.sec.or.th/v2/fund/daily-info/nav?" + urllib.parse.urlencode(p),
-                                   headers={"Ocp-Apim-Subscription-Key": KEY, "Accept": "application/json"})
-        d = json.loads(urllib.request.urlopen(r, timeout=60).read().decode())
-        it = d.get("items") or []
-        skip = {"proj_id", "unique_id", "proj_name_th", "proj_name_en", "comp_name_th", "comp_name_en"}
-        keys = sorted({k for i in it for k in i} - skip)
-        txt = "|".join(keys) + " ## " + " ## ".join("|".join(str(i.get(k))[:24] for k in keys) for i in sorted(it, key=lambda i: str(i.get("nav_date"))))
+        return json.loads(urllib.request.urlopen(r, timeout=60).read().decode() or "{}").get("items") or []
     except Exception as e:
-        txt = f"ERR {type(e).__name__} {str(e)[:100]}"
-    print(f"::notice title={cls or pid}::{txt[:3800]}")
-    time.sleep(0.5)
+        return [{"err": type(e).__name__ + str(e)[:60]}]
+
+
+def out(t, rows):
+    print(f"::notice title={t}::" + " ## ".join(rows)[:3800])
+
+
+R = []
+for n, p in (("BCAP", "M0034_2539"), ("SCBBANKING", "M0591_2552"), ("SCBDV", "M0452_2546"), ("SCBPMO", "M0007_2538"), ("SCBGHC", "M0449_2558"), ("KTFIXPLUS", "M0031_2543")):
+    it = [i for i in get("/v2/fund/daily-info/dividend-history", {"proj_id": p}) if i.get("err") or i.get("proj_id") == p]
+    it.sort(key=lambda i: str(i.get("dividend_date") or i.get("book_close_date")), reverse=True)
+    if n == "BCAP" or len(R) == 1:
+        R.append(str(sorted(it[0])) if it else "no rows")
+    R.append(n + " n=%d " % len(it) + " / ".join("|".join(str(i.get(k)) for k in ("class_abbr_name", "book_close_date", "dividend_date", "dividend_value", "err")) for i in it[:14]))
+out("dividend", R)
+for n, p in (("DAOL-GTECH", "M0252_2562"), ("BCAP", "M0034_2539"), ("SW-A", "M0105_2566")):
+    it = get("/v2/fund/factsheet/performance", {"proj_id": p, "latest": "true"})
+    it = [i for i in it if i.get("err") or ("ผลตอบแทนกองทุนรวม" in str(i.get("performance_type_desc")))]
+    out("perf " + n, [str(sorted(it[0])) if it else "none"] + ["|".join(str(i.get(k)) for k in ("fund_class_name", "reference_period", "performance_value", "start_date", "end_date", "as_of_date", "last_upd_date", "err")) for i in it[:24]])
+it = get("/v2/fund/general-info/profiles", {"proj_id": "M0239_2567"})
+out("profile", [json.dumps({k: v for k, v in i.items() if v not in (None, "")}, ensure_ascii=False)[:1300] for i in it if "USD" in str(i.get("fund_class_name"))][:1] + [str(sorted(it[0])) if it else ""])
