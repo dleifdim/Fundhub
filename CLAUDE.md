@@ -12,12 +12,14 @@
 
 ใช้เฉพาะเมื่อ prompt ของคุณเริ่มด้วย "FUND HUB AGENT TEAM" และระบุ dept key (`data`, `news`, `chief`, `compliance`, `product`, `qa`) งานอื่นใน repo นี้ให้ข้ามส่วนนี้
 
-เจ้าของมีหน้า "ออฟฟิศทีม Fund Hub" ไว้ดูว่าแต่ละแผนกกำลังทำอะไร (Claude artifact ส่วนตัว slug `9d544cef-abff-4a6d-aa70-e9ec1a975bba`) หน้านี้อ่านสถานะจากฐานข้อมูลของ artifact ที่ path `agents/<dept key>`
+เจ้าของมีหน้า "Fund Hub Agent HQ" (ออฟฟิศทีม) ไว้ดูว่าแต่ละแผนกกำลังทำอะไร (Claude artifact ส่วนตัว slug `9d544cef-abff-4a6d-aa70-e9ec1a975bba`) หน้านี้อ่านสถานะจากฐานข้อมูลของ artifact ที่ path `agents/<dept key>`
+
+หน้านี้เป็นภาษาอังกฤษทั้งหมดตามที่เจ้าของขอ ค่า `note`, `summary`, `reportDate` จึงต้องเป็นภาษาอังกฤษ (รายงานใน `reports/` ยังเป็นภาษาไทยเหมือนเดิม)
 
 วิธีเขียน: เครื่องมือ `db_get` แล้ว `db_write` ของ claude-artifacts (ถ้ายังไม่โหลด ใช้ ToolSearch) ถ้าเอกสารมีอยู่แล้วต้องส่ง `ifVersion` จากค่าที่อ่านหรือเขียนล่าสุด
 
-1. เริ่มงาน และทุกครั้งที่ขึ้นขั้นใหม่: op `merge` ด้วย `{"state":"working","step":<1-5>,"note":"<ไทยสั้น ๆ ไม่เกิน 40 ตัวอักษร ว่ากำลังทำอะไร ขึ้นต้นด้วยคำกริยา>","updatedAt":"<เวลา UTC ตอนนี้จาก date -u +%FT%TZ>"}`
-2. หลัง push รายงานแล้ว: op `merge` ด้วย `{"state":"done","note":"","status":"green|yellow|red","summary":"<ผลรอบนี้ 1-2 ประโยค>","fixed":<จำนวนเรื่องที่แก้>,"waiting":<จำนวนเรื่องที่รอตัดสินใจ>,"reportDate":"<เช่น 28 ธ.ค. 2569>","updatedAt":"<เวลา UTC>"}`
+1. เริ่มงาน และทุกครั้งที่ขึ้นขั้นใหม่: op `merge` ด้วย `{"state":"working","step":<1-5>,"note":"<short English, max 26 characters, starts with a verb, e.g. Check 1-year returns>","updatedAt":"<เวลา UTC ตอนนี้จาก date -u +%FT%TZ>"}`
+2. หลัง push รายงานแล้ว: op `merge` ด้วย `{"state":"done","note":"","status":"green|yellow|red","summary":"<this shift's result in English, 1-2 sentences>","fixed":<จำนวนเรื่องที่แก้>,"waiting":<จำนวนเรื่องที่รอตัดสินใจ>,"reportDate":"<e.g. 28 Dec 2026>","updatedAt":"<เวลา UTC>"}`
 
 เลข `step` ของแต่ละแผนก (หน้าออฟฟิศใช้ลำดับนี้):
 
