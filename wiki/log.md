@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-27 · เพิ่มประวัติปันผลจากเว็บ SCBAM
+- เพิ่ม `tools/build_dividends.py`, `dividends.yml`, `site/dividends/amc.js` และ `addAmcDiv`, `divRoot`, `simSeries` ใน `site/index.html`
+- แก้ [calculations](calculations.md), [other-data](other-data.md), [deploy](deploy.md), [decisions](decisions.md), [open-items](open-items.md)
+
 ## 2026-12-27 · วันหยุดไม่หายเมื่ออ่านบางกองไม่สำเร็จ (`09d5aa9`)
 - พบว่ารอบวันหยุดรอบที่สองบันทึกไม่ได้เพราะไฟล์ชนกัน แต่ขึ้นว่าสำเร็จ แก้ใน 4 workflow
 - รอบ 27 ธ.ค. อ่าน MFC ได้แล้ว และ SCBAM มีวันหยุดปี 2570 แล้ว
