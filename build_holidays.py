@@ -846,6 +846,36 @@ KKP_PAGE = "https://am.kkpfg.com/th/fund/calendar"
 KKP_API = "https://am.kkpfg.com/Fund/GetFundCalendar?lang=TH&fundId={}&dateType=&month={}&year={}"
 
 
+KKP_WHO = {"อเมริกัน": "สหรัฐอเมริกา", "บริติช": "อังกฤษ", "เยอรมัน": "เยอรมนี", "สวิส": "สวิตเซอร์แลนด์", "Irish": "ไอร์แลนด์",
+           "USD Non-Settlement Days": "การชำระเงินดอลลาร์สหรัฐ"}
+
+
+def kkp_label(remark, name):
+    """'Master Fund 5, อเมริกัน' + 'Non-Dealing Days, Thanksgiving' -> 'วันหยุดกองทุนหลัก, สหรัฐอเมริกา: Thanksgiving'"""
+    who = [KKP_WHO.get(w, "กองทุนหลัก" if w.startswith("Master Fund") else w) for w in re.split(r"\s*,\s*", (remark or "").strip()) if w]
+    who = sorted(dict.fromkeys(who), key=lambda w: w != "ไทย")   # ไทยขึ้นก่อนเสมอ หน้าเว็บใช้คำขึ้นต้นนี้แยกวันหยุดไทย
+    nm = re.sub(r"\s*\(วัน[^)]*\)", "", (name or "").strip())
+    # ชื่อทางการยาวเกินช่องบนมือถือและถูกตัดกลางคำ
+    nm = re.sub(r"(ชดเชย)?วันคล้ายวันพระบรมราชสมภพ.*วันพ่อแห่งชาติ", r"\1วันพ่อแห่งชาติ", nm)
+    nm = re.sub(r"(ชดเชย)?วันคล้ายวันพระราชสมภพ.*วันแม่แห่งชาติ", r"\1วันแม่แห่งชาติ", nm)
+    nm = re.sub(r"วันพระบาทสมเด็จพระพุทธยอดฟ้าจุฬาโลกมหาราช.*", "วันจักรี", nm)
+    nm = ", ".join(x for x in re.split(r",\s+", nm) if x and not re.fullmatch(r"Non-Dealing Days?", x))
+    if not who:
+        return nm or "วันหยุดทำการ"
+    return "วันหยุด" + ", ".join(who) + (f": {nm}" if nm else "")
+
+
+def parse_kkp(raw):
+    """ข้อความจาก tools/kkp_collect.js (บรรทัดละ รหัส|วัน|ชนิด|remark|dateName) -> {รหัสกอง: {วัน: ชื่อวันหยุด}} (None = ไม่ใช่ไฟล์นี้)"""
+    out = {}
+    for ln in raw.splitlines():
+        m = re.fullmatch(r"(KKP [^|]+)\|(\d{4}-\d\d-\d\d)\|(HOLIDAY|FIFHOLIDAY)\|([^|]*)\|(.*)", ln.strip())
+        if m:
+            x, lab = out.setdefault(m[1], {}), kkp_label(m[4], m[5])
+            x[m[2]] = x[m[2]] + " · " + lab if m[2] in x and lab not in x[m[2]] else x.get(m[2], lab)
+    return out or None
+
+
 def kkp(funds, keep):
     import html as _h
     import time
@@ -874,8 +904,7 @@ def kkp(funds, keep):
             iso = _ms_date(h.get("atDate"))
             if not iso or not keep(iso):
                 continue
-            rm = (h.get("remark") or "").strip()
-            lab = (f"วันหยุด{rm}: " if rm else "") + (h.get("dateName") or "วันหยุดทำการ").strip()
+            lab = kkp_label(h.get("remark"), h.get("dateName"))
             for p in projs:
                 x = res.setdefault(p, {})
                 x[iso] = lab if iso not in x or lab in x[iso] else x[iso] + " · " + lab
@@ -1049,7 +1078,8 @@ ADAPTERS = [
 
 # เว็บ บลจ. ที่ไม่ให้ระบบอ่าน: เจ้าของบันทึกหน้าปฏิทินจากเบราว์เซอร์ แล้วแปลงด้วย  python build_holidays.py --import ไฟล์.html
 MANUAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manual_holidays")
-MANUAL_PARSERS = {"DAOL": (parse_daol, DAOL_PAGE), "AssetPlus": (parse_assetplus, ASP_PAGE)}
+MANUAL_PARSERS = {"DAOL": (parse_daol, DAOL_PAGE), "AssetPlus": (parse_assetplus, ASP_PAGE),
+                  "KKP": (parse_kkp, KKP_PAGE)}
 
 
 def import_page(path, asof=None):

@@ -98,6 +98,8 @@ try:
             line = f"วันหยุดของ {k} มาจากไฟล์ที่บันทึกเมื่อ {v['asof']} มีถึง {last.get(k, '-')}"
             if last.get(k, "") < (NOW + timedelta(days=14)).date().isoformat():
                 problems.append(line + " → ต้องบันทึกหน้าปฏิทินใหม่")
+            elif (NOW.astimezone(BKK).date() - datetime.fromisoformat(v["asof"]).date()).days > 60:
+                problems.append(line + " เกิน 60 วันแล้ว วันหยุดต่างประเทศที่ประกาศเพิ่มจะยังไม่ขึ้นเว็บ → ต้องอ่านหน้าปฏิทินใหม่")
             else:
                 notes.append(line)
     if old:
