@@ -1,0 +1,40 @@
+name: อัปเดตประวัติปันผลจากเว็บ บลจ.
+
+# อ่านไฟล์ปันผลของ SCBAM -> site/dividends/amc.js · จันทร์–ศุกร์ 06:23 เวลาไทย (GitHub อาจเริ่มช้า)
+on:
+  schedule:
+    - cron: "23 23 * * 0-4"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/build_dividends.py"]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fund-dividends
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: อ่านประวัติปันผล
+        env: { PYTHONIOENCODING: utf-8 }
+        run: python3 tools/build_dividends.py
+      - name: บันทึกและเผยแพร่
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "dleifdim"; git config user.email "dleifdim@users.noreply.github.com"
+          git add site/dividends/amc.js
+          if git diff --cached --quiet; then echo "ไม่มีอะไรเปลี่ยน"; exit 0; fi
+          git commit -qm "อัปเดตประวัติปันผลจากเว็บ บลจ."
+          ok=""
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && ok=1 && break; sleep 8; done
+          if [ -z "$ok" ]; then echo "::error::push ไม่สำเร็จ"; exit 1; fi
+          gh workflow run deploy-ui.yml --ref main

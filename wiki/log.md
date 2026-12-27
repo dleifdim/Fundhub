@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-27 · เพิ่มประวัติปันผลจากเว็บ SCBAM
+- เพิ่ม `tools/build_dividends.py`, `dividends.yml`, `site/dividends/amc.js` และ `addAmcDiv`, `divRoot`, `simSeries` ใน `site/index.html`
+- แก้ [calculations](calculations.md), [other-data](other-data.md), [deploy](deploy.md), [decisions](decisions.md), [open-items](open-items.md)
+
 ## 2026-12-27 · รวมปันผลในหน้าลงทุนย้อนหลัง
 - เพิ่ม `divAdj`, `divState`, `divGaps`, `silentPaid` และปรับ `xdOf` ให้หาวัน XD แม่นขึ้น (มีผลกับลูกศร XD บนกราฟด้วย)
 - เพิ่ม `classStart` ตัด NAV ของชนิดหน่วยอื่นที่ปนก่อนวันเปิด พบ 6 ชนิดหน่วย เช่น ES-SET50-D

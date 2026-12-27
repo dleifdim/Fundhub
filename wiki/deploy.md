@@ -6,12 +6,13 @@
 | `fetch_all_funds.py`, `master_isin_manual.csv` | `update-cloud.yml` ดึงข้อมูลรอบใหม่ แล้วขึ้นเว็บ |
 | `build_master.py`, `master_factsheet.py` | `master.yml` |
 | `build_holidays.py`, `tools/build_fslinks.py` | `holidays.yml` |
+| `tools/build_dividends.py` | `dividends.yml` |
 | `README.md`, `reports/`, `wiki/` | ไม่ขึ้นเว็บ |
 
 ## กลไกสำคัญ
 - `deploy-ui.yml` คัดลอก `data/` จากเว็บที่ใช้อยู่ เพราะข้อมูลไม่อยู่ใน git ทำใน `tools/pull_live_data.py`: ดาวน์โหลดไม่ครบจะลองซ้ำแล้วหยุด ไม่เผยแพร่ เว็บเดิมอยู่ครบ
 - ไฟล์ที่เว็บตอบ 404 ข้ามได้ เพราะบางกลุ่มไม่มีกองหรือไม่มี NAV ถ้าควรมีแต่ไม่มีจะเตือนใน log ให้รัน `update-cloud.yml`
-- งานที่ commit ไฟล์ใน `site/` เอง (`holidays`, `master`, `fs-check`, `fs-mirror`) สั่ง `deploy-ui.yml` ต่อท้ายทุกตัว
+- งานที่ commit ไฟล์ใน `site/` เอง (`holidays`, `dividends`, `master`, `fs-check`, `fs-mirror`) สั่ง `deploy-ui.yml` ต่อท้ายทุกตัว
 - `update-cloud.yml` ใช้หน้าเว็บจาก `main` ล่าสุดตอนเผยแพร่ กันหน้าเว็บเก่าทับงานใหม่
 - `__BUILD__` ใน `index.html` ถูกแทนด้วยเลขเวอร์ชันตอน deploy ห้ามแก้ทิ้ง
 

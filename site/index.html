@@ -667,9 +667,12 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
 /* รายละเอียด factsheet แต่ละ บลจ. เรียกฟังก์ชันนี้ตอนโหลด */
 window.__DETAIL = {};
 window.__HIST = {};
-window.FUND_HISTORY = (b, d) => { window.__HIST[b] = d; (window.__HIST_WAIT?.[b] || []).forEach((fn) => fn()); };
+/* ประวัติปันผลจากเว็บ บลจ. (dividends/amc.js) ใช้แทนของ ก.ล.ต. เพราะย้อนได้ตั้งแต่จัดตั้งกองและมีวันปิดสมุด รายการที่มีเฉพาะใน ก.ล.ต. ยังเก็บไว้ */
+const addAmcDiv = (d) => { const a = window.FUND_DIV?.d || {}; for (const c in d) if (a[c]) { const pay = a[c].map((x) => Date.parse(x[0])); d[c].dv = [...a[c], ...(d[c].dv || []).filter(([t]) => !pay.some((p) => Math.abs(p - Date.parse(t)) < 6 * 864e5))].sort((x, y) => (x[0] < y[0] ? 1 : -1)); } };
+window.FUND_HISTORY = (b, d) => { addAmcDiv(d); window.__HIST[b] = d; (window.__HIST_WAIT?.[b] || []).forEach((fn) => fn()); };
 window.FUND_DETAIL = (amc, d) => { window.__DETAIL[amc] = d; (window.__DETAIL_WAIT?.[amc] || []).forEach((fn) => fn()); };
 </script>
+<script src="dividends/amc.js?v=__BUILD__" onerror="void 0"></script>
 <script>window.BUILD = '__BUILD__'; document.write('<script src="data/fund_index.js?v=' + (window.BUILD.startsWith('__') ? '' : window.BUILD) + '" onerror="void 0"><\/script>');</script>
 <script>
 {
@@ -1671,12 +1674,38 @@ function xirr(cf) {  // cf: [[วัน, เงิน]] เงินออกต
    ปันผลที่ ก.ล.ต. มีรายการ ถือว่านำไปซื้อกองเดิมเพิ่มที่ NAV วัน XD จึงปรับ NAV เป็นเส้นที่รวมปันผลแล้วใช้ simRun ตัวเดิมได้
    ไม่เดาจำนวนเงินจาก NAV ที่ลดลง กองที่ไม่มีรายการใช้ NAV อย่างเดียวและบอกผู้ใช้ */
 const DIV_FROM = Date.UTC(2024, 0, 1) / 864e5;  // รายการปันผลของ ก.ล.ต. เริ่ม ม.ค. 2567 (รายการแรก 12 ม.ค.)
+/* ชนิดหน่วยที่แยกออกมาทีหลัง: NAV ก่อนวันแยกเป็นของชนิดหน่วยเดิมที่จ่ายปันผล (ค่าเท่ากันทุกจุด) จึงต้องใช้ปันผลของชนิดเดิมในช่วงนั้นด้วย
+   คืน { x: ชนิดหน่วยเดิม, p: NAV, until: วันสุดท้ายที่ใช้ NAV ร่วมกัน } */
+function divRoot(f, s) {
+  let best = null;
+  for (const x of sibsOf(f)) {
+    const p = histOf(x)?.dv?.length && navSeries(x); if (!p || p.t[0] !== s.t[0]) continue;
+    // ค่าเท่ากันแทบทุกจุดจนถึงวันแยก (ยอมให้บางวันไม่ตรง เพราะข้อมูลบางวันปนกัน)
+    const m = new Map(p.t.map((t, i) => [t, p.v[i]])); let same = 0, seen = 0, k = 0;
+    s.t.forEach((t, i) => { if (!m.has(t)) return; seen++; if (m.get(t) === s.v[i]) { same++; if (same >= seen * .8) k = i + 1; } });
+    if (k < 3 || k >= s.t.length || (best && s.t[k - 1] <= best.until)) continue;
+    // ชนิดเดิมคือตัวที่มีปันผลในช่วง NAV ร่วม ถ้ากองนี้มีเองแปลว่ากองนี้คือชนิดเดิม
+    const early = (y) => (histOf(y)?.dv || []).some(([d]) => Date.parse(d + 'T00:00:00Z') / 864e5 <= s.t[k - 1]);
+    if (!early(f) && (early(x) || !histOf(f)?.dv?.length)) best = { x, p, until: s.t[k - 1] };
+  }
+  return best;
+}
+/* NAV สำหรับจำลอง: ถ้าวันแยกชนิดหน่วย NAV กระโดดจากผลตอบแทนจริงของชนิดเดิมเกิน 3% แปลว่าเริ่มที่ราคาคนละฐาน ใช้ตั้งแต่วันที่แยก */
+function simSeries(f) {
+  const s = navSeries(f), r = s && divRoot(f, s); if (!r) return s;
+  const k = s.t.findIndex((t) => t > r.until), pa = navAt(r.p, s.t[k - 1]), pb = navAt(r.p, s.t[k]);
+  const paid = (x, q) => xdOf({ name: x.code, ...q, dv: histOf(x)?.dv || [] }).reduce((a, e) => a + (e.d > s.t[k - 1] && e.d <= s.t[k] ? e.amt : 0), 0);
+  const gap = (s.v[k] + paid(f, s)) / s.v[k - 1] / ((pb + paid(r.x, r.p)) / pa) - 1;
+  return Math.abs(gap) > .03 ? { t: s.t.slice(k), v: s.v.slice(k) } : s;
+}
 function divAdj(f, s) {
   const dv = histOf(f)?.dv || [], add = new Map(), at = new Map(s.t.map((t, i) => [t, i]));
   const xs = xdOf({ name: f.code, ...s, dv });
+  const root = divRoot(f, s);
+  if (root) xdOf({ name: root.x.code, ...root.p, dv: histOf(root.x).dv }).forEach((e) => { if (e.d <= root.until && !xs.some((x) => Math.abs(x.d - e.d) < 6)) xs.push(e); });
   xs.forEach((x) => { const i = at.get(x.d); if (i > 0) add.set(i, (add.get(i) || 0) + x.amt); });
   let k = 1; const v = s.v.map((p, i) => { if (add.has(i)) k *= 1 + add.get(i) / p; return p * k; });
-  return { t: s.t, v, xs };
+  return { t: s.t, v, xs, root };
 }
 /* วันที่ NAV (รวมปันผลที่มีรายการแล้ว) ยังลดต่ำกว่าชนิดหน่วยไม่จ่ายปันผลในกองเดียวกันเกิน 2% และไม่เด้งกลับ: น่าจะเป็นปันผลที่ ก.ล.ต. ยังไม่มีรายการ */
 function divGaps(f, adj, start, end) {
@@ -1696,6 +1725,7 @@ function divGaps(f, adj, start, end) {
 /* ชนิดหน่วยที่ไม่มีรายการปันผล แต่ช่วงที่ชนิดหน่วยอื่นในกองจ่ายปันผล NAV เปลี่ยนเท่ากับชนิดที่จ่าย: น่าจะจ่ายด้วย (เช่น KKP DIVIDEND-M) */
 function silentPaid(f) {
   const s = navSeries(f); if (!s) return false;
+  const until = divRoot(f, s)?.until ?? -Infinity;  // ช่วงที่ยังใช้ NAV ร่วมกัน ไม่นับเป็นหลักฐาน
   return sibsOf(f).some((x) => {
     const dv = histOf(x)?.dv, p = dv?.length && navSeries(x); if (!p) return false;
     const mine = new Map(s.t.map((t, i) => [t, s.v[i]]));
@@ -1703,7 +1733,7 @@ function silentPaid(f) {
       const i = p.t.indexOf(e.d); let a = i, b = i;
       while (a > 0 && (p.t[a] > e.d - 50 || !mine.has(p.t[a]))) a--;
       while (b < p.t.length - 1 && (p.t[b] < e.d + 8 || !mine.has(p.t[b]))) b++;
-      if (!(e.ok && i > 0 && mine.has(p.t[a]) && mine.has(p.t[b]) && e.amt / p.v[i] > .015)) return false;
+      if (!(e.ok && i > 0 && p.t[a] > until && mine.has(p.t[a]) && mine.has(p.t[b]) && e.amt / p.v[i] > .015)) return false;
       const own = mine.get(p.t[b]) / mine.get(p.t[a]), nav = p.v[b] / p.v[a], tot = nav * (1 + e.amt / p.v[i]);
       return Math.abs(own - nav) < .2 * Math.abs(own - tot);
     });
@@ -1711,10 +1741,13 @@ function silentPaid(f) {
 }
 /* full = รวมครบตามรายการ · part = รวมได้บางส่วน · none = ยังไม่รวม · na = กองไม่จ่ายปันผล */
 function divState(f, adj, start, end) {
-  const pays = !!histOf(f)?.dv?.length, gaps = divGaps(f, adj, start, end), old = start < DIV_FROM - 10;
-  if (!pays) return { k: f.div === 'จ่าย' || silentDrop(f) || silentPaid(f) ? 'none' : 'na', gaps, old };
-  return { k: old || gaps.length ? 'part' : 'full', gaps, old, n: adj.xs.filter((x) => x.d > start && x.d <= end).length };
+  const pays = !!histOf(f)?.dv?.length, gaps = divGaps(f, adj, start, end), old = start < DIV_FROM - 10 && !amcDiv(f);
+  const n = adj.xs.filter((x) => x.d > start && x.d <= end).length, r = adj.root;
+  if (!pays) return f.div === 'จ่าย' || silentDrop(f) || silentPaid(f) ? { k: 'none', gaps, old, n } : { k: r && r.until > start && start < DIV_FROM - 10 && !amcDiv(r.x) ? 'part' : 'na', gaps: [], old, n };
+  return { k: old || gaps.length ? 'part' : 'full', gaps, old, n };
 }
+const amcDiv = (f) => window.FUND_DIV?.d?.[f.code];
+const divSrc = (fs) => (fs.every(amcDiv) ? 'SCBAM' : fs.some(amcDiv) ? 'ก.ล.ต. และ SCBAM' : 'ก.ล.ต.');
 const DIV_TAG = { none: 'ยังไม่รวมปันผล', part: 'รวมปันผลบางส่วน', full: 'รวมปันผลแล้ว' };
 const divTag = (d) => (DIV_TAG[d?.k] ? ` <span class="tag dv-${d.k}">${DIV_TAG[d.k]}</span>` : '');
 const DIV_FROM_TXT = 'ม.ค. 2567';
@@ -1766,7 +1799,7 @@ function simRun(legs, start, end, lump, mon, reb) {
 }
 function simData() {
   const fs = DCAF.map((c) => byCode.get(c)).filter(Boolean);
-  const ok = fs.map((f) => ({ f, s: navSeries(f) })).filter((x) => x.s && x.s.t.length >= 30);
+  const ok = fs.map((f) => ({ f, s: simSeries(f) })).filter((x) => x.s && x.s.t.length >= 30);
   if (!ok.length) return { fs, ok, res: [] };
   const end = Math.min(...ok.map(({ s }) => s.t[s.t.length - 1]));
   const want = SIM.per === 'all' ? -Infinity : end - (+SIM.per) * 365.25;
@@ -1871,16 +1904,16 @@ function renderDcaResults() {
       ${simKpis(D)}${simChart()}
       <div class="sim-leg"><span><i style="border-top:2px dashed var(--faint)"></i>เงินที่ลงไปสะสม</span>${D.res.map((x) => `<span><i style="background:${x.color}"></i>${esc(D.port ? 'มูลค่าพอร์ต' : x.name)}</span>`).join('')}</div>
       ${simTable(D)}
-      <p class="note">${D.short ? `${esc(D.short)} มีข้อมูลตั้งแต่ ${thM(D.start)} จึงจำลองได้สั้นกว่าที่เลือก · ` : ''}ซื้อวันที่ ${new Date(D.start * 864e5).getUTCDate()} ของทุกเดือนที่ราคา NAV วันนั้น (หรือวันทำการถัดไป)${D.ok.length > 1 && !D.port ? ' · ทุกกองเริ่มวันเดียวกันเพื่อให้เทียบกันได้' : ''} · คำนวณจาก NAV จึงหักค่าธรรมเนียมการจัดการแล้ว แต่ไม่รวมค่าธรรมเนียมซื้อขายและภาษี${divs.length ? ` · รวมปันผลตามรายการของ ก.ล.ต. (${divs.map((x) => `${esc(x.f.code)} ${x.d.n} ครั้ง`).join(', ')}) โดยถือว่านำไปซื้อกองเดิมเพิ่มในวันที่ NAV ลดเพราะจ่ายปันผล และยังไม่หักภาษีเงินปันผล` : ''}${D.ok.some(({ f }) => isUsd(f)) ? ` · ${D.ok.filter(({ f }) => isUsd(f)).map(({ f }) => esc(f.code)).join(', ')} ซื้อขายเป็นดอลลาร์สหรัฐ ผลที่เห็นไม่รวมผลจากค่าเงินบาท` : ''}${D.miss?.length ? ` · ไม่มีข้อมูลพอ: ${D.miss.map((f) => esc(f.code)).join(', ')}` : ''}</p>
+      <p class="note">${D.short ? `${esc(D.short)} มีข้อมูลตั้งแต่ ${thM(D.start)} จึงจำลองได้สั้นกว่าที่เลือก · ` : ''}ซื้อวันที่ ${new Date(D.start * 864e5).getUTCDate()} ของทุกเดือนที่ราคา NAV วันนั้น (หรือวันทำการถัดไป)${D.ok.length > 1 && !D.port ? ' · ทุกกองเริ่มวันเดียวกันเพื่อให้เทียบกันได้' : ''} · คำนวณจาก NAV จึงหักค่าธรรมเนียมการจัดการแล้ว แต่ไม่รวมค่าธรรมเนียมซื้อขายและภาษี${divs.length ? ` · รวมปันผลตามรายการของ ${divSrc(divs.map((x) => x.f))} (${divs.map((x) => `${esc(x.f.code)} ${x.d.n} ครั้ง`).join(', ')}) โดยถือว่านำไปซื้อกองเดิมเพิ่มในวันที่ NAV ลดเพราะจ่ายปันผล และยังไม่หักภาษีเงินปันผล` : ''}${D.ok.some(({ f }) => isUsd(f)) ? ` · ${D.ok.filter(({ f }) => isUsd(f)).map(({ f }) => esc(f.code)).join(', ')} ซื้อขายเป็นดอลลาร์สหรัฐ ผลที่เห็นไม่รวมผลจากค่าเงินบาท` : ''}${D.miss?.length ? ` · ไม่มีข้อมูลพอ: ${D.miss.map((f) => esc(f.code)).join(', ')}` : ''}</p>
       <p class="note" style="margin:0;color:var(--ink2)">ผลการดำเนินงานในอดีตไม่ได้เป็นสิ่งยืนยันผลในอนาคต การจำลองนี้เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
     </section>`;
   requestAnimationFrame(() => drawSimChart(D));
   window.__SIMD = D;
 }
-const simDivFoot = (D) => (D.ok.some((x) => x.d.n) ? 'รวมปันผลตามรายการของ ก.ล.ต. โดยถือว่าซื้อกองเดิมเพิ่ม · ' : '');
+const simDivFoot = (D) => { const l = D.ok.filter((x) => x.d.n).map((x) => x.f); return l.length ? `รวมปันผลตามรายการของ ${divSrc(l)} โดยถือว่าซื้อกองเดิมเพิ่ม · ` : ''; };
 function simDivSlide(D) {
   const g = (k) => D.ok.filter((x) => x.d.k === k).map((x) => esc(x.f.code)), none = g('none'), part = g('part'), star = !D.port && D.res.length > 1 ? '* ' : '';
-  return none.length || part.length ? `<div class="ss-fn">${star}${[none.length && `${none.join(', ')} ยังไม่รวมปันผล`, part.length && `${part.join(', ')} รวมปันผลได้บางส่วน`].filter(Boolean).join(' · ')} เพราะ ก.ล.ต. มีรายการไม่ครบ ถ้ากองเคยจ่าย ผลจริงจะสูงกว่านี้</div>` : '';
+  return none.length || part.length ? `<div class="ss-fn">${star}${[none.length && `${none.join(', ')} ยังไม่รวมปันผล`, part.length && `${part.join(', ')} รวมปันผลได้บางส่วน`].filter(Boolean).join(' · ')} เพราะมีรายการปันผลไม่ครบ ถ้ากองเคยจ่าย ผลจริงจะสูงกว่านี้</div>` : '';
 }
 /* สไลด์สำหรับลูกค้า (1280×720) */
 function simSlide(D) {
@@ -2238,7 +2271,7 @@ function renderAbout() {
     ${sec('วิธีคำนวณ', [
       ['ผลตอบแทนตาม Factsheet', 'ตัวเลขที่ บลจ. รายงานใน Factsheet เป็นผลตอบแทนหลังหักค่าใช้จ่ายแล้ว ช่วง 3 ปีขึ้นไปแสดงเป็นอัตราเฉลี่ยต่อปี'],
       ['ผลตอบแทนจาก NAV', 'คำนวณจากการเปลี่ยนแปลงของ NAV ถึงวันล่าสุด ไม่รวมเงินปันผลที่จ่ายออก จึงอาจต่างจากตัวเลขใน Factsheet ทั้งจากวันที่ที่ต่างกันและจากปันผล ข้อมูลก่อน 13 เดือนล่าสุดเก็บสัปดาห์ละ 1 จุด'],
-      ['ปันผลในหน้าลงทุนย้อนหลัง', 'รวมปันผลตามรายการของ ก.ล.ต. โดยถือว่านำไปซื้อกองเดิมเพิ่มในวันที่ NAV ลดเพราะจ่ายปันผล ยังไม่หักภาษีเงินปันผล รายการมีตั้งแต่ ม.ค. 2567 กองที่ไม่มีรายการคิดจาก NAV อย่างเดียวและขึ้นว่า "ยังไม่รวมปันผล"'],
+      ['ปันผลในหน้าลงทุนย้อนหลัง', 'รวมปันผลตามรายการของ ก.ล.ต. โดยถือว่านำไปซื้อกองเดิมเพิ่มในวันที่ NAV ลดเพราะจ่ายปันผล ยังไม่หักภาษีเงินปันผล รายการมีตั้งแต่ ม.ค. 2567 ยกเว้นกองของ SCBAM ที่ใช้ประวัติจากเว็บ บลจ. ซึ่งย้อนได้ตั้งแต่จัดตั้งกอง กองที่ไม่มีรายการคิดจาก NAV อย่างเดียวและขึ้นว่า "ยังไม่รวมปันผล"'],
       ['ค่าใช้จ่ายรวมต่อปี', 'ค่าธรรมเนียมและค่าใช้จ่ายรวมทั้งหมดที่เรียกเก็บจริงตาม Factsheet ส่วนเพดานคืออัตราสูงสุดที่โครงการกำหนดไว้'],
       ['ขนาดกองทุน (AUM)', 'มูลค่าทรัพย์สินสุทธิของทุกชนิดหน่วยในโครงการเดียวกันรวมกัน ณ วันที่ระบุ'],
       ['กองที่โดดเด่นในกลุ่ม', 'เทียบกองที่ลงทุนในกองทุนหลักเดียวกัน แยกตามการป้องกันความเสี่ยงค่าเงิน ค่าที่ต่างจากค่ากลางของกลุ่มเกิน 5 จุดจะไม่นำมาจัดอันดับ เพราะอาจเป็นข้อมูลที่รายงานผิดพลาด'],
@@ -3035,9 +3068,14 @@ function tvInit(el) {
 function accRefs(f) { return f ? sibsOf(f).filter((x) => !histOf(x)?.dv?.length).map(navSeries).filter(Boolean).map((z) => new Map(z.t.map((d, i) => [d, z.v[i]]))) : []; }
 function xdOf(s) {
   const out = [], refs = s.dv?.length ? accRefs(byCode.get(s.name)) : [];
-  for (const [pd, amt] of s.dv || []) {
+  for (const [pd, amt, cb] of s.dv || []) {
     const pay = Date.parse(pd + 'T00:00:00Z') / 864e5; if (!(amt > 0) || isNaN(pay)) continue;
     let best = -1, bs = Infinity, sure = false;
+    if (cb) {  // รู้วันปิดสมุดจาก บลจ.: NAV ลดวันนั้น (ข้อมูลรายสัปดาห์ใช้จุดถัดไป)
+      const x = Date.parse(cb + 'T00:00:00Z') / 864e5, i = s.t.findIndex((t) => t >= x);
+      if (i > 0 && s.t[i] - x <= 10) out.push({ d: s.t[i], amt, pay: pd, ok: true, sure: true });
+      if (i !== -1) continue;
+    }
     for (let i = 1; i < s.t.length; i++) {
       if (s.t[i] < pay - 45) continue; if (s.t[i] > pay + 3) break;
       for (const m of refs) {
@@ -3291,6 +3329,7 @@ function divPanel(f) {
   return `<section class="card panel"><h2>ประวัติการจ่ายปันผล</h2>
     <div class="kv"><span>รวม 12 เดือนล่าสุด (ต่อหน่วย)</span><span>${y12 ? y12.toFixed(4) + ' ' + curU(f) : '–'}</span></div>
     <div class="kv"><span>จ่ายทั้งหมดในข้อมูล</span><span>${dv.length} ครั้ง</span></div>
+    <div class="kv"><span>ที่มา</span><span>${amcDiv(f) ? 'SCBAM' : 'ก.ล.ต. (มีตั้งแต่ ม.ค. 2567)'}</span></div>
     <div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:4px">ล่าสุด</div><div>${dv.slice(0, 6).map(row).join('')}</div>
     ${dv.length > 6 ? `<details><summary style="cursor:pointer;color:var(--acc);font-weight:600;min-height:40px;display:flex;align-items:center">ดูอีก ${dv.length - 6} ครั้ง</summary>${dv.slice(6).map(row).join('')}</details>` : ''}</section>`;
 }
