@@ -748,41 +748,46 @@ def bblam(funds, keep):
     if not urls:
         log("    BBLAM: ไม่พบลิงก์ PDF ในหน้า (หน้าอาจต้องกดยอมรับคำเตือนก่อน)", len(html))
         return {}, [BBL_PAGE]
-    data = get(urls[0])
-    log("    BBLAM: ไฟล์", urls[0].rsplit("/", 1)[-1], len(data), "ไบต์")
+    # ปลายปีหน้าเว็บอาจมีไฟล์ทั้งปีนี้และปีหน้า: อ่านทุกไฟล์ที่เป็นตารางวันหยุด
+    urls = list(dict.fromkeys(urls))
+    hol = [u for u in urls if "wanhyud" in u.lower() or "วันหยุด" in urllib.parse.unquote(u)] or urls[:1]
+    log(f"    BBLAM: PDF ในหน้า {len(urls)} ไฟล์ เป็นวันหยุด {len(hol)} ไฟล์")
     res, n_row, cache = {}, 0, {}
-    with pdfplumber.open(io.BytesIO(data)) as pdf:
-        year = None
-        for pg in pdf.pages:
-            words = pg.extract_words()
-            txt = pg.extract_text() or ""
-            ym = re.search(r"(25\d\d)", txt)
-            if ym:
-                year = int(ym.group(1)) - 543
-            mon = next((EN_MON[w["text"]] for w in words if w["text"] in EN_MON), None)
-            if not (year and mon):
-                continue
-            rows = {}
-            for w in words:
-                rows.setdefault(round(w["top"] / 3), []).append(w)
-            for ws in rows.values():
-                codes = [w["text"] for w in ws if re.match(r"^(B|BCARE|BMAPS|BGOLD|BCAP)[A-Z0-9\-&]*$", w["text"]) and len(w["text"]) > 2]
-                nums = [int(w["text"]) for w in ws if re.fullmatch(r"\d{1,2}", w["text"]) and 1 <= int(w["text"]) <= 31]
-                if not codes or not nums or len(nums) > 20:
+    for u in hol:
+        data = get(u)
+        log("    BBLAM: ไฟล์", u.rsplit("/", 1)[-1], len(data), "ไบต์")
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            year = None
+            for pg in pdf.pages:
+                words = pg.extract_words()
+                txt = pg.extract_text() or ""
+                ym = re.search(r"(25\d\d)", txt)
+                if ym:
+                    year = int(ym.group(1)) - 543
+                mon = next((EN_MON[w["text"]] for w in words if w["text"] in EN_MON), None)
+                if not (year and mon):
                     continue
-                for c in codes:
-                    if c not in cache:
-                        cache[c] = funds.projs_for(c)
-                    for d in nums:
-                        try:
-                            iso = date(year, mon, d).isoformat()
-                        except ValueError:
-                            continue
-                        if not keep(iso):
-                            continue
-                        for p in cache[c]:
-                            res.setdefault(p, {})[iso] = "วันหยุดทำการซื้อขาย (ตามตารางของ บลจ.)"
-                        n_row += 1
+                rows = {}
+                for w in words:
+                    rows.setdefault(round(w["top"] / 3), []).append(w)
+                for ws in rows.values():
+                    codes = [w["text"] for w in ws if re.match(r"^(B|BCARE|BMAPS|BGOLD|BCAP)[A-Z0-9\-&]*$", w["text"]) and len(w["text"]) > 2]
+                    nums = [int(w["text"]) for w in ws if re.fullmatch(r"\d{1,2}", w["text"]) and 1 <= int(w["text"]) <= 31]
+                    if not codes or not nums or len(nums) > 20:
+                        continue
+                    for c in codes:
+                        if c not in cache:
+                            cache[c] = funds.projs_for(c)
+                        for d in nums:
+                            try:
+                                iso = date(year, mon, d).isoformat()
+                            except ValueError:
+                                continue
+                            if not keep(iso):
+                                continue
+                            for p in cache[c]:
+                                res.setdefault(p, {})[iso] = "วันหยุดทำการซื้อขาย (ตามตารางของ บลจ.)"
+                            n_row += 1
     log(f"    BBLAM: {n_row} แถว, {len(res)} โครงการ, ตัวอย่างรหัส {sorted(cache)[:8]}")
     return res, [BBL_PAGE]
 
