@@ -20,7 +20,7 @@ morning-brief ─> (อ่านตรงจากอีกเว็บ) ──�
 | `tools/` | ลิงก์ factsheet, ตรวจสุขภาพ, เทียบข้อมูล |
 | `.github/workflows/` | งานตั้งเวลาและการเผยแพร่ |
 | `reports/` | รายงานของทีม agent แต่ละแผนก |
-| `CLAUDE.md` | วิธีเช็กอินสถานะของทีม agent |
+| `CLAUDE.md` | กติกาให้ AI ใช้วิกิ และวิธีเช็กอินสถานะของทีม agent |
 | `wiki/` | วิกินี้ |
 
 `site/data/` ไม่อยู่ใน git (ดู `.gitignore`) ชุดจริงอยู่บนเว็บและใน actions cache
