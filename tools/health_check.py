@@ -84,6 +84,13 @@ try:
         notes.append(line)
     if stale:
         notes.append("บลจ. ที่รอบล่าสุดดึงวันหยุดไม่ได้ (ใช้ข้อมูลเดิม): " + ", ".join(stale))
+    none = sorted(k for k in hol.get("failed", {}) if k not in hol.get("sources", {}))
+    if none:
+        notes.append("บลจ. ที่ยังไม่มีข้อมูลวันหยุดเลย (หน้ากองลิงก์ไปปฏิทินของ บลจ. แทน): " + ", ".join(none))
+    old = sorted(k for k, v in hol.get("sources", {}).items()
+                 if v.get("asof") and (NOW.astimezone(BKK).date() - datetime.fromisoformat(v["asof"]).date()).days > 14)
+    if old:
+        problems.append("วันหยุดของ บลจ. ที่ดึงใหม่ไม่ได้เกิน 14 วัน: " + ", ".join(old))
 except Exception as e:
     problems.append(f"อ่านไฟล์วันหยุดกองทุนไม่ได้: {e}")
 

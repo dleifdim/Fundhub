@@ -1586,7 +1586,7 @@ document.addEventListener('change', (e) => {
   cancelAnimationFrame(window.__dcRaf); window.__dcRaf = requestAnimationFrame(rerenderDca);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-dc]')) e.target.blur(); });
-/* ---------- แถบจำลอง DCA (ปิดไว้ชั่วคราว: เปลี่ยนเป็น true เพื่อเปิดใช้) ---------- */
+/* ---------- แถบจำลอง DCA (เปิดใช้อยู่: เปลี่ยนเป็น false เพื่อปิด) ---------- */
 const DCA_ON = true;
 let DCAF = [];
 try { localStorage.removeItem('fundhub-dcaf'); } catch {}

@@ -2,6 +2,7 @@
 
 รูปแบบผลลัพธ์
   {"generated": ISO, "sources": {AMC: {"url":..., "note":..., "n": จำนวนโครงการ}},
+   "failed": {AMC: เหตุผลที่รอบนี้อ่านไม่ได้},
    "proj": {proj_id: [[YYYY-MM-DD, "ชื่อวันหยุด / ประเทศ", AMC], ...]}}
 เก็บตามโครงการ (proj_id) เพราะทุกชนิดหน่วยของโครงการหยุดวันเดียวกัน
 เก็บเฉพาะวันตั้งแต่ 14 วันก่อนจนถึงสิ้นปีถัดไป
@@ -43,6 +44,8 @@ def get(url, tries=3, timeout=60):
                 return r.read()
         except Exception as e:
             last = e
+            if getattr(e, "code", 0) in (401, 403, 404):   # เว็บปฏิเสธหรือไม่มีหน้า: ลองซ้ำก็ได้คำตอบเดิม
+                break
             if i < tries - 1:
                 time.sleep(3 * (i + 1))
     raise last
@@ -592,11 +595,12 @@ def mfc(funds, keep):
     import time
     today = date.today()
     months = [(today.year + (today.month - 1 + i) // 12, (today.month - 1 + i) % 12 + 1) for i in range(13)]
-    fif, allf = {}, {}
+    fif, allf, err = {}, {}, []
     for yr, mo in months:
         try:
             data = json.loads(get(MFC_API.format(yr, mo), tries=2).decode("utf-8-sig"))
-        except Exception:
+        except Exception as e:
+            err.append(e)
             continue
         time.sleep(0.2)
         for h in data:
@@ -616,6 +620,10 @@ def mfc(funds, keep):
             d.update({iso: "วันหยุดไทย: " + n for iso, n in allf.items()})
             for iso, n in days.items():
                 d[iso] = n if iso not in d else d[iso] + " · " + n
+    if err:
+        log(f"    MFC: อ่านไม่ได้ {len(err)} จาก {len(months)} เดือน ({err[-1]})")
+        if len(err) == len(months):
+            raise err[-1]
     log(f"    MFC: กองต่างประเทศ {len(fif)} รหัส, วันหยุดทุกกอง {len(allf)} วัน, {len(res)} โครงการ")
     return res, [MFC_PAGE]
 
@@ -1021,7 +1029,7 @@ def main():
             old = json.load(fh)
     except Exception:
         old = {"proj": {}, "sources": {}}
-    out = {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": {}, "proj": {}}
+    out = {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": {}, "proj": {}, "failed": {}}
     only = [x.strip() for x in os.environ.get("ONLY", "").split(",") if x.strip()]
     for amc, fn in ADAPTERS:
         if only and amc not in only:   # รันเฉพาะบาง บลจ.: เก็บข้อมูลเดิมของ บลจ. อื่นไว้
@@ -1031,15 +1039,20 @@ def main():
                     out["proj"].setdefault(p, []).extend(keepr)
             if amc in old.get("sources", {}):
                 out["sources"][amc] = old["sources"][amc]
+            if amc in old.get("failed", {}):
+                out["failed"][amc] = old["failed"][amc]
             continue
         log(f"• {amc}")
         _DEADLINE[0] = time.time() + float(os.environ.get("AMC_MIN", "14")) * 60
+        why = "ไม่พบข้อมูลในหน้า"
         try:
             res, used = fn(funds, keep)
         except Exception as e:
             log(f"  {amc} อ่านไม่ได้ ({e}) ใช้ข้อมูลเดิม")
-            res, used = None, None
+            res, used, why = None, None, str(e)[:120]
         if not res:   # ล้มเหลวหรือไม่ได้ข้อมูล: เก็บของเดิมของ บลจ. นี้ไว้
+            out["failed"][amc] = why   # tools/health_check.py ใช้รายงาน
+            print(f"::warning::วันหยุด {amc}: {why}")
             for p, rows in old.get("proj", {}).items():
                 keepr = [r for r in rows if r[2] == amc and keep(r[0])]
                 if keepr:
