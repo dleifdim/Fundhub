@@ -1,88 +1,25 @@
-"""เทียบ NAV ล่าสุดที่เครื่อง GitHub ดึงจาก ก.ล.ต. กับข้อมูลบนเว็บ (ที่ PC ในไทยดึงไว้)
-ใช้ตัดสินว่าย้ายงานดึงข้อมูลไปรันบน GitHub ได้หรือไม่ · ไม่เขียนข้อมูลใดๆ กลับขึ้นเว็บ"""
-import json, os, sys, urllib.request, urllib.error, datetime as dt, time
+"""ชั่วคราว (branch tmp/nav-raw-check): พิมพ์ NAV ดิบจาก ก.ล.ต. ของกองที่ค่าผิดปกติ อ่านอย่างเดียว"""
+import json, os, time, urllib.parse, urllib.request
 
-SITE = "https://dleifdim.github.io/Fundhub/data/"
 KEY = os.environ.get("SEC_API_KEY", "").strip()
-if not KEY:
-    sys.exit("ไม่มี secret SEC_API_KEY")
-
-
-def get(url, headers=None, timeout=60):
-    req = urllib.request.Request(url, headers=headers or {"User-Agent": "fundhub-compare"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8")
-
-
-def js_obj(txt):
-    return json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
-
-
-def bucket(pid, n):
-    h = 0
-    for ch in pid:
-        h = (h * 31 + ord(ch)) & 0xFFFFFFFF
-    return "b%02d" % (h % n)
-
-
-idx = js_obj(get(SITE + "fund_index.js?t=%d" % time.time()))
-meta, rows = idx["meta"], idx["rows"]
-C = {k: i for i, k in enumerate(meta["cols"])}
-nb = meta.get("buckets", 64)
-cnt = {}
-for r in rows:
-    cnt[r[C["proj_id"]]] = cnt.get(r[C["proj_id"]], 0) + 1
-# กองที่มีชนิดหน่วยเดียวและมี NAV: ไม่ต้องเลือกชนิดหน่วย เทียบตรงๆ ได้
-cand = sorted((r for r in rows if cnt[r[C["proj_id"]]] == 1 and r[C["nav"]] and not r[C["ipo"]]), key=lambda r: r[C["proj_id"]])
-step = max(1, len(cand) // 40)
-sample = cand[::step][:40]
-print(f"ข้อมูลบนเว็บสร้างเมื่อ {meta['generated_at']} · สุ่มเทียบ {len(sample)} กอง (ชนิดหน่วยเดียว)")
-
-hist = {}
-today = dt.date.today()
-since = (today - dt.timedelta(days=21)).isoformat()
-same = newer = older = err = 0
-lines = []
-for r in sample:
-    code, pid = r[C["code"]], r[C["proj_id"]]
-    b = bucket(pid, nb)
-    if b not in hist:
-        try:
-            hist[b] = js_obj(get(SITE + "history/%s.js?t=%d" % (b, time.time())))
-        except Exception as e:
-            hist[b] = {}
-    rec = hist[b].get(code, {}).get("n")
-    site_d = site_v = None
-    if rec:
-        o = dt.date.fromisoformat(rec[0]).toordinal() + sum(rec[1])
-        site_d, site_v = dt.date.fromordinal(o).isoformat(), rec[2][-1]
+Q = [("M0239_2567", "KT-GOLDUH-USD-A", "2026-05-20", "2026-05-28"), ("M1024_2567", "KT-WQUALITY-USD-A", "2026-05-22", "2026-05-29"),
+     ("M0554_2567", "SIGNATURE GINCOME-USD-R", "2026-03-24", "2026-03-30"), ("M1148_2568", "SIGNATURE GINGRO-USD-R", "2026-04-03", "2026-04-23"),
+     ("M0317_2559", "KF-QUALITY-ID", "2026-11-09", "2026-11-18"), ("M0074_2558", "K-JPX-C(A)", "2025-11-17", "2025-11-21"),
+     ("M0588_2560", "K-APB-C(A)", "2025-11-17", "2025-11-24"), ("M0257_2564", "K-US500X-C(A)", "2025-11-17", "2025-11-24"),
+     ("M0654_2551", None, "2026-12-07", "2026-12-12")]
+for pid, cls, a, b in Q:
+    p = {"proj_id": pid, "start_nav_date": a, "end_nav_date": b, "page_size": 100}
+    if cls:
+        p["fund_class_name"] = cls
     try:
-        d = json.loads(get(f"https://api.sec.or.th/v2/fund/daily-info/nav?proj_id={pid}&start_nav_date={since}&end_nav_date={today}&page_size=100",
-                           {"Ocp-Apim-Subscription-Key": KEY, "Accept": "application/json"}))
-        pts = sorted((str(i.get("nav_date"))[:10], i.get("last_val")) for i in (d.get("items") or []) if i.get("last_val"))
-        gh_d, gh_v = (pts[-1] if pts else (None, None))
+        r = urllib.request.Request("https://api.sec.or.th/v2/fund/daily-info/nav?" + urllib.parse.urlencode(p),
+                                   headers={"Ocp-Apim-Subscription-Key": KEY, "Accept": "application/json"})
+        d = json.loads(urllib.request.urlopen(r, timeout=60).read().decode())
+        it = d.get("items") or []
+        skip = {"proj_id", "unique_id", "proj_name_th", "proj_name_en", "comp_name_th", "comp_name_en"}
+        keys = sorted({k for i in it for k in i} - skip)
+        txt = "|".join(keys) + " ## " + " ## ".join("|".join(str(i.get(k))[:24] for k in keys) for i in sorted(it, key=lambda i: str(i.get("nav_date"))))
     except Exception as e:
-        gh_d = gh_v = None
-        err += 1
-        lines.append(f"  {code:<18} ผิดพลาด {type(e).__name__}")
-        continue
-    if gh_d and site_d:
-        if gh_d == site_d:
-            same += 1; tag = "ตรงกัน"
-            if site_v and gh_v and abs(float(gh_v) - float(site_v)) > 0.0002 * float(site_v):
-                tag = f"วันตรง แต่ค่า NAV ต่าง ({site_v} vs {gh_v})"
-        elif gh_d > site_d:
-            newer += 1; tag = "GitHub ใหม่กว่า"
-        else:
-            older += 1; tag = "GitHub เก่ากว่า ⚠"
-    else:
-        tag = "ไม่มีข้อมูลฝั่งใดฝั่งหนึ่ง"
-    lines.append(f"  {code:<18} เว็บ {site_d}  GitHub {gh_d}  {tag}")
-
-print("\n".join(lines))
-summ = f"สรุป: ตรงกัน {same} · GitHub ใหม่กว่า {newer} · GitHub เก่ากว่า {older} · ผิดพลาด {err}"
-verdict = "✅ GitHub ได้ข้อมูลไม่ช้ากว่าเครื่องในไทย" if older == 0 and err <= 2 else "⚠ GitHub ได้ข้อมูลช้ากว่าบางกอง"
-print(summ); print(verdict)
-if os.environ.get("GITHUB_STEP_SUMMARY"):
-    with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
-        fh.write(f"### เทียบ NAV: GitHub vs เว็บ (PC)\n\nข้อมูลบนเว็บ: {meta['generated_at']}\n\n**{summ}**\n\n{verdict}\n\n```\n" + "\n".join(lines) + "\n```\n")
+        txt = f"ERR {type(e).__name__} {str(e)[:100]}"
+    print(f"::notice title={cls or pid}::{txt[:3800]}")
+    time.sleep(0.5)
