@@ -716,34 +716,67 @@ def tisco(funds, keep):
 
 
 # ------------------------------------------------------------------ DAOL: ปฏิทินกองทุนบนเว็บ บลจ. (ข้อมูลฝังในหน้า)
+# วันหยุดทำการของผู้ประกอบธุรกิจหลักทรัพย์ตามประกาศ ก.ล.ต. (เพิ่มปีใหม่เมื่อประกาศ) ที่มา: https://www.thaipr.net/finance/3757818
+TH_SEC = {"2027": {
+    "2027-01-01": "วันขึ้นปีใหม่", "2027-02-22": "ชดเชยวันมาฆบูชา", "2027-04-06": "วันจักรี", "2027-04-13": "วันสงกรานต์",
+    "2027-04-14": "วันสงกรานต์", "2027-04-15": "วันสงกรานต์", "2027-05-03": "ชดเชยวันแรงงานแห่งชาติ", "2027-05-04": "วันฉัตรมงคล",
+    "2027-05-20": "วันวิสาขบูชา", "2027-06-03": "วันเฉลิมพระชนมพรรษาสมเด็จพระราชินี", "2027-07-19": "ชดเชยวันอาสาฬหบูชา",
+    "2027-07-28": "วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัว", "2027-08-12": "วันแม่แห่งชาติ", "2027-10-13": "วันนวมินทรมหาราช",
+    "2027-10-25": "ชดเชยวันปิยมหาราช", "2027-12-06": "ชดเชยวันพ่อแห่งชาติ", "2027-12-10": "วันรัฐธรรมนูญ", "2027-12-31": "วันสิ้นปี"}}
 DAOL_PAGE = "https://www.daolinvestment.co.th/mutual-fund/info/calendar"
 
 
-def daol(funds, keep):
-    html = get(DAOL_PAGE).decode("utf-8", "ignore")
+def parse_daol(html):
+    """หน้าปฏิทิน DAOL -> {รหัสกอง: {วัน: ชื่อวันหยุด}} (None = ไม่พบข้อมูลในหน้า)"""
     m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
     if not m:
-        log("    DAOL: ไม่พบข้อมูลในหน้า", len(html))
-        return {}, [DAOL_PAGE]
-    ev = json.loads(m.group(1)).get("props", {}).get("pageProps", {}).get("initialEvents") or []
-    res, cache, n_row = {}, {}, 0
-    for e in ev:
+        return None
+    out, foreign = {}, {}
+    for e in json.loads(m.group(1)).get("props", {}).get("pageProps", {}).get("initialEvents") or []:
         try:
             d = json.loads(e.get("id") or "{}")
         except Exception:
             continue
         iso, c = d.get("date"), d.get("fundCode") or e.get("fundCode")
-        if not iso or not c or not keep(iso) or not (d.get("holidayTh") or d.get("holidayEn")):
+        nm = (d.get("holidayTh") or d.get("holidayEn") or "").strip()
+        if not iso or not c or not nm:
             continue
-        if c not in cache:
-            cache[c] = funds.projs_for(c)
-        cn = re.sub(r"\s*\(.*?\)", "", d.get("country") or "").strip()
-        lab = (f"วันหยุด{cn}: " if cn else "") + (d.get("holidayTh") or d.get("holidayEn")).strip()
-        for p in cache[c]:
-            x = res.setdefault(p, {})
-            x[iso] = lab if iso not in x or lab in x[iso] else x[iso] + " · " + lab
-        n_row += 1
-    log(f"    DAOL: {len(ev)} รายการ, {n_row} แถว, {len(res)} โครงการ")
+        cn = re.sub(r"\s*\(.*?\)", "", d.get("country") or "").strip().replace("ลัมเซมเบิร์ก", "ลักเซมเบิร์ก")
+        lab = (f"วันหยุด{cn}: " if cn else "") + nm
+        x = out.setdefault(c, {})
+        x[iso] = lab if iso not in x or x[iso] in lab else x[iso] if lab in x[iso] else x[iso] + " · " + lab
+        if cn != "ไทย":
+            foreign.setdefault(c, set()).add(iso[:4])
+    # ปีที่ประกาศวันหยุดต่างประเทศแล้วแต่ยังไม่ใส่วันหยุดไทย: เติมตามประกาศ ก.ล.ต. ไม่ให้รายการดูเหมือนครบทั้งที่ขาดสงกรานต์
+    has_th = {iso for x in out.values() for iso, n in x.items() if "วันหยุดไทย" in n}
+    for y, days in TH_SEC.items():
+        if sum(i[:4] == y for i in has_th) >= 10:
+            continue
+        for c, ys in foreign.items():
+            if y in ys:
+                for iso, nm in days.items():
+                    lab, x = f"วันหยุดไทย: {nm} (ประกาศ ก.ล.ต.)", out[c]
+                    if "วันหยุดไทย" not in x.get(iso, ""):
+                        x[iso] = x[iso] + " · " + lab if iso in x else lab
+    return out
+
+
+def by_code(data, funds, keep):
+    """{รหัสกอง: {วัน: ชื่อ}} -> {โครงการ: {วัน: ชื่อ}}"""
+    res = {}
+    for c, days in data.items():
+        for p in funds.projs_for(c):
+            for iso, lab in days.items():
+                if keep(iso):
+                    x = res.setdefault(p, {})
+                    x[iso] = lab if iso not in x or lab in x[iso] else x[iso] + " · " + lab
+    return res
+
+
+def daol(funds, keep):
+    data = parse_daol(get(DAOL_PAGE).decode("utf-8", "ignore"))
+    res = by_code(data or {}, funds, keep)
+    log(f"    DAOL: {len(data or {})} รหัส, {len(res)} โครงการ")
     return res, [DAOL_PAGE]
 
 
@@ -855,35 +888,33 @@ def kkp(funds, keep):
 ASP_PAGE = "https://www.assetfund.co.th/home/calendar.aspx"
 
 
-def assetplus(funds, keep):
+def parse_assetplus(raw):
+    """หน้าปฏิทิน Asset Plus -> {รหัสกอง: {วัน: ชื่อวันหยุด}} (None = ไม่พบข้อมูลในหน้า)"""
     import html as _h
-    raw = get(ASP_PAGE).decode("utf-8", "ignore")
     m = re.search(r"var chk_json\s*=\s*'(.*?)';", raw, re.S)
     if not m:
-        log("    Asset Plus: ไม่พบข้อมูลในหน้า", len(raw), re.sub(r"\s+", " ", raw[:200]))
-        return {}, [ASP_PAGE]
-    data = json.loads(m.group(1))
-    res, cache, n_row, thai = {}, {}, 0, {}
-    for e in data:
+        return None
+    out, thai = {}, set()
+    for e in json.loads(m.group(1)):
         iso = (e.get("start") or "")[:10]
-        if not keep(iso):
+        if (e.get("type") or e.get("category")) == "THAI_HOLIDAY":   # วันหยุดของ บลจ. (fundcode เป็น {THAI_HOLIDAY} ไม่ใช่รหัสกอง)
+            thai.add(iso)
             continue
-        codes = [_h.unescape(c).strip() for c in re.findall(r"\{([^}]+)\}", e.get("fundcode") or "")]
-        typ = e.get("type") or e.get("category") or ""
-        if typ == "THAI_HOLIDAY" and not codes:
-            thai[iso] = (e.get("title") or "วันหยุดทำการ").strip()
-            continue
-        lab = "วันหยุดไทย" if typ == "THAI_HOLIDAY" else (e.get("title") or "วันหยุดกองทุนต่างประเทศ").strip()
-        for c in codes:
-            if c not in cache:
-                cache[c] = funds.projs_for(c)
-            for p in cache[c]:
-                res.setdefault(p, {})[iso] = lab
-            n_row += 1
-    for p in res:   # วันหยุดไทยใช้กับทุกกอง
-        for iso, n in thai.items():
-            res[p].setdefault(iso, "วันหยุดไทย: " + n)
-    log(f"    Asset Plus: {len(data)} รายการ, {n_row} แถว, {len(res)} โครงการ")
+        for c in re.findall(r"\{([^}]+)\}", e.get("fundcode") or ""):
+            out.setdefault(_h.unescape(c).strip(), {})[iso] = (e.get("title") or "วันหยุดกองทุนต่างประเทศ").strip()
+    # วันหยุดของ บลจ. ใช้กับทุกกอง แต่ใส่เฉพาะปีที่กองนั้นประกาศวันหยุดต่างประเทศแล้ว ไม่ให้รายการดูเหมือนครบทั้งที่ยังไม่ประกาศ
+    for x in out.values():
+        ys = {i[:4] for i in x}
+        for iso in thai:
+            if iso[:4] in ys:
+                x[iso] = "วันหยุดทำการของ บลจ." + (" · " + x[iso] if iso in x else "")
+    return out
+
+
+def assetplus(funds, keep):
+    data = parse_assetplus(get(ASP_PAGE).decode("utf-8", "ignore"))
+    res = by_code(data or {}, funds, keep)
+    log(f"    Asset Plus: {len(data or {})} รหัส, {len(res)} โครงการ")
     return res, [ASP_PAGE]
 
 
@@ -1016,6 +1047,40 @@ ADAPTERS = [
 ]
 
 
+# เว็บ บลจ. ที่ไม่ให้ระบบอ่าน: เจ้าของบันทึกหน้าปฏิทินจากเบราว์เซอร์ แล้วแปลงด้วย  python build_holidays.py --import ไฟล์.html
+MANUAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manual_holidays")
+MANUAL_PARSERS = {"DAOL": (parse_daol, DAOL_PAGE), "AssetPlus": (parse_assetplus, ASP_PAGE)}
+
+
+def import_page(path, asof=None):
+    """หน้าที่บันทึกไว้ -> manual_holidays/<AMC>.json (เก็บเฉพาะรหัสกองกับวันหยุด ไม่เก็บตัวหน้าเว็บ)"""
+    with open(path, encoding="utf-8", errors="ignore") as fh:
+        raw = fh.read()
+    for amc, (fn, url) in MANUAL_PARSERS.items():
+        data = fn(raw)
+        if data:
+            os.makedirs(MANUAL, exist_ok=True)
+            asof = asof or (datetime.now(timezone.utc) + timedelta(hours=7)).date().isoformat()
+            with open(os.path.join(MANUAL, amc + ".json"), "w", encoding="utf-8") as fh:
+                # หนึ่งบรรทัดต่อกอง ตัดวันที่ผ่านไปเกินเดือนทิ้ง ให้ดูความต่างใน git ได้ง่าย
+                lo = (date.fromisoformat(asof) - timedelta(days=31)).isoformat()
+                dump = lambda v: json.dumps(v, ensure_ascii=False)
+                rows = [f"{dump(c)}: {dump({i: n for i, n in sorted(d.items()) if i >= lo})}" for c, d in sorted(data.items())]
+                fh.write(f'{{"asof": {dump(asof)}, "url": {dump(url)}, "funds": {{\n' + ",\n".join(rows) + "\n}}\n")
+            log(f"{amc}: {len(data)} รหัส, วันหยุดถึง {max(i for d in data.values() for i in d)}")
+            return amc
+    raise SystemExit("ไม่พบข้อมูลวันหยุดในไฟล์นี้")
+
+
+def load_manual(amc, funds, keep):
+    try:
+        with open(os.path.join(MANUAL, amc + ".json"), encoding="utf-8") as fh:
+            m = json.load(fh)
+    except FileNotFoundError:
+        return None, None
+    return by_code(m["funds"], funds, keep), {"urls": [m["url"]], "asof": m["asof"], "manual": True}
+
+
 def clean_label(n):
     import html as _h
     n = _h.unescape(re.sub(r"<[^>]+>", " ", n or ""))
@@ -1076,6 +1141,13 @@ def main():
         if not res:   # ล้มเหลวหรือไม่ได้ข้อมูล: เก็บของเดิมของ บลจ. นี้ไว้
             out["failed"][amc] = why   # tools/health_check.py ใช้รายงาน
             print(f"::warning::วันหยุด {amc}: {why}")
+            res, src = load_manual(amc, funds, keep)
+            if res:
+                for p, days in res.items():
+                    out["proj"].setdefault(p, []).extend([[d, clean_label(n), amc] for d, n in sorted(days.items())])
+                out["sources"][amc] = dict(src, n=len(res))
+                log(f"  {amc}: ใช้ไฟล์ที่เจ้าของบันทึก ณ {src['asof']} {len(res)} โครงการ")
+                continue
             for p, rows in old.get("proj", {}).items():
                 keepr = [r for r in rows if r[2] == amc and keep(r[0])]
                 if keepr:
@@ -1110,4 +1182,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 2 and sys.argv[1] == "--import":
+        for f in sys.argv[2:]:
+            import_page(f)
+    else:
+        main()

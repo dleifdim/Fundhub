@@ -88,7 +88,18 @@ try:
     if none:
         notes.append("บลจ. ที่ยังไม่มีข้อมูลวันหยุดเลย (หน้ากองลิงก์ไปปฏิทินของ บลจ. แทน): " + ", ".join(none))
     old = sorted(k for k, v in hol.get("sources", {}).items()
-                 if v.get("asof") and (NOW.astimezone(BKK).date() - datetime.fromisoformat(v["asof"]).date()).days > 14)
+                 if v.get("asof") and not v.get("manual") and (NOW.astimezone(BKK).date() - datetime.fromisoformat(v["asof"]).date()).days > 14)
+    last = {}
+    for rows in hol.get("proj", {}).values():
+        for d, _, a in rows:
+            last[a] = max(last.get(a, ""), d)
+    for k, v in hol.get("sources", {}).items():
+        if v.get("manual"):   # มาจากหน้าที่เจ้าของบันทึกเอง ไม่อัปเดตเอง
+            line = f"วันหยุดของ {k} มาจากไฟล์ที่บันทึกเมื่อ {v['asof']} มีถึง {last.get(k, '-')}"
+            if last.get(k, "") < (NOW + timedelta(days=14)).date().isoformat():
+                problems.append(line + " → ต้องบันทึกหน้าปฏิทินใหม่")
+            else:
+                notes.append(line)
     if old:
         problems.append("วันหยุดของ บลจ. ที่ดึงใหม่ไม่ได้เกิน 14 วัน: " + ", ".join(old))
 except Exception as e:

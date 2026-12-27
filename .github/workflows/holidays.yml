@@ -10,7 +10,7 @@ on:
       dump: { description: "พิมพ์ข้อความของไฟล์ (URL คั่นด้วย ,) เพื่อดูโครงสร้าง ไม่บันทึก", default: "" }
   push:
     branches: [main]
-    paths: ["build_holidays.py", "tools/build_fslinks.py"]
+    paths: ["build_holidays.py", "manual_holidays/**", "tools/build_fslinks.py"]
 
 permissions:
   contents: write
