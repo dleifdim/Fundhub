@@ -19,7 +19,7 @@
 
 ## ข่าวของ Fund Hub (ตั้งแต่ 28 ธ.ค. 2569)
 
-แผนกข่าวหาข้อมูลและเขียนข่าวเองตาม `wiki/news-desk.md` ถ้า prompt ของแผนกใดยังบอกว่าข่าวมาจาก morning-brief ให้ใช้ `https://dleifdim.github.io/Fundhub/news/` (`latest.json`, `full.json`) แทน ข่าวผิดแก้ได้ที่ `news/YYYY-MM-DD.json` แล้วรัน `tools/news_build.py` ห้ามแก้ไฟล์ใน `site/news/` ด้วยมือ งานตั้งเวลา Morning Brief ปิดแล้วเมื่อ 28 ธ.ค. 2569 ห้ามเปิดกลับหรือแก้ repo `morning-brief` เว้นแต่เจ้าของสั่ง
+แผนกข่าวหาข้อมูลและเขียนข่าวเองตาม `wiki/news-desk.md` ถ้า prompt ของแผนกใดยังบอกว่าข่าวมาจาก morning-brief ให้ใช้ `https://dleifdim.github.io/Fundhub/news/` (`latest.json`, `full.json`) แทน ข่าวผิดแก้ได้ที่ `news/YYYY-MM-DD.json` แล้วรัน `tools/news_build.py` ข่าวใหม่ระหว่างวัน (รอบ 12:43 และ 17:43) ทำตามหัวข้อ "อัปเดตระหว่างวัน" ในหน้าเดียวกัน ห้ามแก้ไฟล์ใน `site/news/` ด้วยมือ งานตั้งเวลา Morning Brief ปิดแล้วเมื่อ 28 ธ.ค. 2569 ห้ามเปิดกลับหรือแก้ repo `morning-brief` เว้นแต่เจ้าของสั่ง
 
 ## เช็กอินที่ออฟฟิศทีม (เฉพาะงานตั้งเวลาของ Fund Hub Agent Team)
 

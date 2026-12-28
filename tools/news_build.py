@@ -65,6 +65,30 @@ def live_codes():
     return {r[i] for r in d["rows"]}
 
 
+def intraday(n, D):
+    """ข่าวที่เพิ่มหรือเปลี่ยนระหว่างวัน ต้องบอกผู้อ่านว่าอะไรใหม่ เมื่อไร"""
+    up, now = n.get("updated", ""), datetime.now(BKK)
+    log = n.get("changes", []) + n.get("corrections", [])
+    marks = [(x["id"], x[k]) for x in n["stories"] for k in ("added", "changed") if x.get(k)]
+    for w, t in [("made", n["made"]), ("updated", up or n["made"])] + [("changes/corrections", r[0]) for r in log] + marks:
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
+            err.append(f"{w}: เวลา {t} ต้องเป็น HH:MM")
+        elif D == now.date() and t > now.strftime("%H:%M"):
+            err.append(f"{w}: เวลา {t} ยังมาไม่ถึง")
+        elif w != "made" and not n["made"] <= t <= (up or n["made"]):
+            err.append(f"{w}: เวลา {t} ต้องอยู่ระหว่าง made กับ updated")
+    if up and up not in [r[0] for r in log]:
+        err.append(f"updated {up}: ต้องมีรายการเวลาเดียวกันใน changes (ข้อมูลใหม่) หรือ corrections (แก้ของผิด)")
+    if log and not up:
+        err.append("มี changes หรือ corrections แต่ไม่ได้ใส่ updated")
+    for i, t in marks:
+        if t not in [r[0] for r in n.get("changes", [])]:
+            err.append(f"{i}: ใหม่เวลา {t} แต่ไม่มีรายการเวลานี้ใน changes")
+    for x in n["stories"]:
+        if x.get("added") and x["score"] < 4:
+            err.append(f"{x['id']}: ข่าวเพิ่มระหว่างวันต้องมีคะแนน 4 ขึ้นไป")
+
+
 def check(n, G, codes, prev, file_date):
     need = ["date", "made", "headline", "lead", "stance", "prices", "quick", "stories", "overview", "groups", "chains", "marketsEasy", "newsEasy",
             "flows", "flowsNote", "flowsEasy", "ideasLead", "ideasEasy", "cal", "calKeys", "calEasy", "talk", "bottom", "gloss", "unverified", "sources"]
@@ -110,8 +134,10 @@ def check(n, G, codes, prev, file_date):
         err.append("ต้องมีราคาที่ตั้ง fig 9–12 ตัว")
     # ข่าว
     ids = [x["id"] for x in n["stories"]]
-    if not 5 <= len(ids) <= 7 or len(set(ids)) != len(ids):
-        err.append("ต้องมีข่าว 5–7 เรื่อง และ id ไม่ซ้ำ")
+    add = [x for x in n["stories"] if x.get("added")]
+    if not 5 <= len(ids) - len(add) <= 7 or len(add) > 3 or len(set(ids)) != len(ids):
+        err.append("ต้องมีข่าวเช้า 5–7 เรื่อง ข่าวเพิ่มระหว่างวัน (added) ไม่เกิน 3 เรื่อง และ id ไม่ซ้ำ")
+    intraday(n, D)
     for x in n["stories"]:
         if x["status"] not in STATUS:
             err.append(f"{x['id']}: status ต้องเป็น {', '.join(STATUS)}")
@@ -185,9 +211,9 @@ def check(n, G, codes, prev, file_date):
     for x in n["flows"]:
         pool |= nums(x["amt"])
     pool |= nums(json.dumps([n["cal"], n["flowsNote"]], ensure_ascii=False))
-    strict = {"headline", "lead", "quick", "stories"}
+    strict = {"headline", "lead", "quick", "stories", "changes"}
     for p, t in texts({k: v for k, v in n.items() if k not in ("sources", "prices", "flows", "cal", "flowsNote", "unverified", "gloss", "corrections")}):
-        if re.search(r"\.(what|why|watch|change|src|id|when)\b", p) and p.startswith(("stories", "groups")) and not p.endswith(".why") or re.search(r"stories\[\d+\]\.(what|why)", p):
+        if re.search(r"\.(what|why|watch|change|src|id|when|added|changed)\b", p) and p.startswith(("stories", "groups")) and not p.endswith(".why") or re.search(r"stories\[\d+\]\.(what|why)", p):
             continue
         bad = nums(t) - pool
         if bad:
@@ -195,6 +221,11 @@ def check(n, G, codes, prev, file_date):
     for k in S:
         if k not in used and not re.search(rf"\b{re.escape(k)}\b", json.dumps(n.get("extraSrc", []))):
             warn.append(f"ที่มา {k} ไม่ได้ถูกอ้าง (ถ้าใช้กับปฏิทินให้ใส่ใน extraSrc)")
+
+
+def fresh(x):
+    """ป้ายข่าวที่เพิ่มหรือเปลี่ยนหลังฉบับเช้า"""
+    return f"ใหม่ {x['added']} น." if x.get("added") else f"อัปเดต {x['changed']} น." if x.get("changed") else ""
 
 
 def feeds(n, G):
@@ -205,13 +236,13 @@ def feeds(n, G):
     src = [[f"{s[0]}: {s[1]} ({short(day(s[3]), False)})", s[2]] for s in n["sources"].values()]
     order = sorted(n["groups"], key=lambda k: "gyr".index(n["groups"][k]["tone"]))
     note = "ตัวอย่างกองทุนเรียงตามขนาดกองทุน บลจ. ละ 1 กอง เฉพาะกองที่คนทั่วไปซื้อได้ ไม่ได้คัดว่ากองไหนดีกว่า"
-    base = {"date": n["date"], "made": n["made"], "updated": n.get("updated", ""), "asof": n["asof"], "headline": n["headline"], "lead": n["lead"], "corrections": n.get("corrections", [])}
+    base = {"date": n["date"], "made": n["made"], "updated": n.get("updated", ""), "asof": n["asof"], "headline": n["headline"], "lead": n["lead"], "corrections": n.get("corrections", []), "changes": n.get("changes", [])}
     steps = [[1 if r[4] == 3 else 0, f"{DOW[(t := datetime.fromisoformat(r[1])).weekday()]} {short(t, False)}" + (f" {r[0]}" if ":" in r[0] else ""),
               r[3] + (f" · คาด {r[6]}" if r[6] else "") + (f" (ก่อนหน้า {r[7]})" if r[7] else "")] for _, rs in n["cal"] for r in rs if r[4] >= 2 and not r[5]][:7]
     latest = {**base, "stance": {"level": n["stance"]["level"], "label": STANCE[n["stance"]["level"]], "text": n["stance"]["reasons"][0]},
               "figs": [[f"{p['n']} ({p['asof']})", p["v"], p["c"], p["dir"]] for p in n["prices"] if p.get("fig")],
               "fignote": "ในวงเล็บคือวันหรือเวลาของราคา · 1 bps = 0.01%", "quick": n["quick"],
-              "stories": [[x["score"], x["t"], x["short"], x["fund"], st(x), x["status"]] for x in n["stories"][:5]],
+              "stories": [[x["score"], x["t"], x["short"], x["fund"], st(x), x["status"], fresh(x)] for x in n["stories"][:5]],
               "fundsNote": "มุมมองเป็นการประเมินจากข่าววันนี้ ไม่ใช่คำแนะนำซื้อขาย · " + note,
               "funds": [[G[k]["name"], n["groups"][k]["tone"], TONE[n["groups"][k]["tone"]], n["groups"][k]["why"], ex(k)] for k in order],
               "steps": steps, "sources": src, "full": SITE + "news/", "archive": SITE + "news/#past", "share": f"{SITE}news/{n['date']}/",
@@ -227,7 +258,7 @@ def feeds(n, G):
                  L[0][1]["why"] if one else " · ".join(f"{x}: {v['why']}" for x, v in L), sorted({ids.index(s) for _, v in L for s in v.get("stories", [])})]
     full = {**base, "stance": {"level": n["stance"]["level"], "label": STANCE[n["stance"]["level"]], "reasons": n["stance"]["reasons"]},
             "markets": [[p["n"], p["v"], p["c"], f"{p['mean']} ({p['asof']})"] for p in n["prices"]], "chains": n["chains"], "marketsEasy": n["marketsEasy"],
-            "stories": [{"s": x["score"], "status": st(x), "sk": x["status"], **{k: x[k] for k in ("t", "what", "why", "up", "down", "watch")}, "tf": x.get("tf", ""),
+            "stories": [{"s": x["score"], "status": st(x), "sk": x["status"], "new": fresh(x), **{k: x[k] for k in ("t", "what", "why", "up", "down", "watch")}, "tf": x.get("tf", ""),
                          "src": [[n["sources"][i][0], n["sources"][i][2]] for i in x["src"]]} for x in n["stories"]],
             "newsEasy": n["newsEasy"], "flows": [[f["n"], f["tone"], f["dir"], f["amt"]] for f in n["flows"]], "flowsNote": n["flowsNote"], "flowsEasy": n["flowsEasy"],
             "ideasLead": n["ideasLead"], "funds": [[G[k]["name"], n["groups"][k]["tone"], TONE[n["groups"][k]["tone"]], ex(k), n["groups"][k]["why"], n["groups"][k]["change"]] for k in order],
@@ -251,7 +282,7 @@ def page(n, G, editions, dated):
         nth = lambda k: f" ({names[:k + 1].count(names[k])})" if names.count(names[k]) > 1 else ""
         return " · ".join(f'<a href="{e(S[i][2])}" target="_blank" rel="noopener">{e(S[i][0])}{nth(k)}</a>' for k, i in enumerate(ids))
     chip = lambda x: f'<span class="st {x["status"]}">{e(STATUS[x["status"]] + (" · " + x["when"] if x.get("when") else ""))}</span>'
-    story = "".join(f"""<article class="story" id="{e(x['id'])}"><div class="sh"><span class="no">{i}</span>{chip(x)}</div><h3>{e(x['t'])}</h3><p>{e(x['short'])}</p>
+    story = "".join(f"""<article class="story" id="{e(x['id'])}"><div class="sh"><span class="no">{i}</span>{f'<span class="st new">{fresh(x)}</span>' if fresh(x) else ''}{chip(x)}</div><h3>{e(x['t'])}</h3><p>{e(x['short'])}</p>
 <ul class="hit">{''.join(f'<li>{tag(h[1])}<span><b>{e(G[h[0]]["name"])}</b> {e(h[2])}</span></li>' for h in x['hit'])}</ul>
 <details><summary>อ่านรายละเอียด</summary><dl><dt>เกิดอะไรขึ้น</dt><dd>{e(x['what'])}</dd><dt>ทำไมจึงสำคัญ</dt><dd>{e(x['why'])}</dd><dt>อาจได้ประโยชน์</dt><dd>{e(x['up'])}</dd><dt>ต้องระวัง</dt><dd>{e(x['down'])}</dd><dt>ติดตามต่อ</dt><dd>{e(x['watch'])}</dd></dl></details>
 <p class="src">ที่มา: {srcs(x['src'])}</p></article>""" for i, x in enumerate(n["stories"], 1))
@@ -265,15 +296,16 @@ def page(n, G, editions, dated):
         f'<li class="{"hi" if r[4] == 3 else ""}"><time>{e(r[0])}</time><div><b>{e(r[3])}</b><small>{" · ".join(e(a + " " + b) for a, b in (("ออกมา", r[5]), ("คาด", r[6]), ("ก่อนหน้า", r[7])) if b)}</small></div></li>' for r in rs) + "</ul>" for lab, rs in n["cal"])
     past = "".join(f'<li><a href="{up}news/{x["date"]}/">{e(DOW[day(x["date"]).weekday()])} {short(day(x["date"]))}</a><span>{e(x["headline"])}</span></li>' for x in editions)
     corr = "".join(f"<li><b>{e(a)}</b> {e(b)}</li>" for a, b in n.get("corrections", []))
+    chg = "".join(f"<li><b>{e(a)} น.</b> {e(b)}</li>" for a, b in reversed(n.get("changes", [])))
     lv = n["stance"]["level"]
     V = {"TITLE": e(n["headline"]), "DESC": e(n["lead"][:200]), "URL": url if dated else SITE + "news/", "SHARE": url, "UP": up, "SITE": SITE,
-         "DATE": f"{DOW[D.weekday()]} {short(D)}", "ISO": n["date"], "MADE": e(n["made"]) + (f" แก้ไข {e(n['updated'])}" if n.get("updated") else ""), "ASOF": e(n["asof"]),
+         "DATE": f"{DOW[D.weekday()]} {short(D)}", "ISO": n["date"], "MADE": e(n["made"]) + (f" น. · อัปเดต {e(n['updated'])}" if n.get("updated") else ""), "ASOF": e(n["asof"]),
          "HEADLINE": e(n["headline"]), "LEAD": e(n["lead"]), "STANCE": e(STANCE[lv]), "DIAL": "".join(f'<i class="{"on" if i == lv else ""}"></i>' for i in range(4)),
          "REASONS": "".join(f"<li>{e(r)}</li>" for r in n["stance"]["reasons"]), "QUICK": "".join(f"<li><b>{e(a)}</b> {e(b)}</li>" for a, b in n["quick"]),
          "STORIES": story, "NSTORY": str(len(n["stories"])), "NEWSEASY": e(n["newsEasy"]), "GROUPS": groups, "PRICES": price, "MARKETSEASY": e(n["marketsEasy"]),
          "CAL": cal, "CALEASY": e(n["calEasy"]), "GLOSS": "".join(f"<dt>{e(a)}</dt><dd>{e(b)}</dd>" for a, b in n["gloss"]),
          "SOURCES": "".join(f'<li><a href="{e(s[2])}" target="_blank" rel="noopener">{e(s[0])}: {e(s[1])}</a> <small>{short(day(s[3]), False)}</small></li>' for s in S.values()),
-         "UNVERIFIED": e(n["unverified"]), "CORR": f'<h3>แก้ไขข่าวฉบับนี้</h3><ul class="corr">{corr}</ul>' if corr else "", "PAST": past, "DATED": "1" if dated else ""}
+         "UNVERIFIED": e(n["unverified"]), "CORR": f'<h3>แก้ไขข่าวฉบับนี้</h3><ul class="corr">{corr}</ul>' if corr else "", "CHANGES": f'<section id="changes"><h2>อัปเดตระหว่างวัน</h2><ul class="quick">{chg}</ul></section>' if chg else "", "PAST": past, "DATED": "1" if dated else ""}
     out = re.sub(r"\{\{(\w+)\}\}", lambda m: V[m.group(1)], tpl)
     return out
 
@@ -302,6 +334,7 @@ def main():
     print(f"ผ่านการตรวจ (เตือน {len(warn)} ข้อ)")
     if "--check" in sys.argv:
         return
+    n["stories"].sort(key=lambda x: x.get("added", ""), reverse=True)   # ข่าวที่เพิ่มระหว่างวันขึ้นก่อน ที่เหลือเรียงตามต้นฉบับ
     editions = sorted([x for x in editions if x["date"] != n["date"]] + [{"date": n["date"], "headline": n["headline"]}], key=lambda x: x["date"], reverse=True)
     latest, full = feeds(n, G)
     files = {f"{n['date']}/index.html": page(n, G, editions, True), "editions.json": json.dumps(editions, ensure_ascii=False, indent=1)}

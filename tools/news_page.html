@@ -30,8 +30,8 @@ button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16p
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}nav .w{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}nav a{flex:none;white-space:nowrap;padding:0 12px;min-height:46px;display:flex;align-items:center;text-decoration:none;font-weight:600;font-size:15px}nav a:first-child{padding-left:0}
 section{padding-block:30px 6px}h2{font-size:24px;line-height:1.4;margin:0 0 14px}h3{font-size:19px;line-height:1.5;margin:0}
 .quick{margin:0;padding:0;list-style:none}.quick li{padding:11px 0;border-bottom:1px solid var(--line)}.quick li b{color:var(--acc)}
-.story{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}.story p{margin:8px 0;color:var(--ink2)}.sh{display:flex;gap:10px;align-items:center;margin-bottom:8px}
-.no{font-weight:700;color:var(--mute)}.st{font-size:13.5px;font-weight:600;border:1px solid var(--line);border-radius:6px;padding:1px 9px;color:var(--mute)}.st.pending,.st.proposed,.st.developing{border-color:light-dark(#B98B1E,#8A6D22);color:light-dark(#6B5010,#EBD28C)}
+.story{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}.story p{margin:8px 0;color:var(--ink2)}.sh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.no{font-weight:700;color:var(--mute)}.st{font-size:13.5px;font-weight:600;border:1px solid var(--line);border-radius:6px;padding:1px 9px;color:var(--mute)}.st.new{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0B130E)}.st.pending,.st.proposed,.st.developing{border-color:light-dark(#B98B1E,#8A6D22);color:light-dark(#6B5010,#EBD28C)}
 .hit{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;font-size:16px}.hit li{display:flex;gap:10px;align-items:baseline}.tag{flex:none;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px;min-width:58px;text-align:center}.hit .tag,h3 .tag,.tag.tag{padding:1px 10px;border:0;text-align:center;white-space:nowrap}.tag.g{background:light-dark(#DCEFE2,#163B24);color:light-dark(#14532D,#86EFAC)}.tag.y{background:light-dark(#F3EEE0,#2E2814);color:light-dark(#6B5414,#E5D39A)}.tag.r{background:light-dark(#FBE3DF,#43201B);color:light-dark(#8F2018,#F8B4AB)}
 summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:44px;display:flex;align-items:center}summary::before{content:'+';width:20px;font-weight:700}details[open] summary::before{content:'−'}
 dl{margin:0 0 8px;font-size:16px}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0;color:var(--ink2)}.src{font-size:14px;color:var(--mute)!important}
@@ -53,6 +53,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
 <div class="stance"><div><span>ภาพรวมตลาด</span><b>{{STANCE}}</b><div class="dial" aria-hidden="true">{{DIAL}}</div></div><ul>{{REASONS}}</ul></div></div></div>
 <nav aria-label="สารบัญ"><div class="w"><a href="#quick">อ่าน 1 นาที</a><a href="#news">ข่าว</a><a href="#funds">ผลต่อกองทุน</a><a href="#prices">ตัวเลขตลาด</a><a href="#cal">ปฏิทิน</a><a href="#past">ฉบับย้อนหลัง</a></div></nav>
 <main class="w">
+{{CHANGES}}
 <section id="quick"><h2>อ่าน 1 นาที</h2><ul class="quick">{{QUICK}}</ul></section>
 <section id="news"><h2>{{NSTORY}} ข่าวที่ต้องรู้</h2>{{STORIES}}<p class="easy"><b>สรุปง่าย ๆ</b> {{NEWSEASY}}</p></section>
 <section id="funds"><h2>ข่าววันนี้มีผลต่อกองทุนกลุ่มไหน</h2><div class="gs">{{GROUPS}}</div><p class="note">กดรหัสเพื่อดูข้อมูลกองทุน · เป็นตัวอย่างที่เรียงตามขนาดกองทุน บลจ. ละ 1 กอง เฉพาะกองที่คนทั่วไปซื้อได้ ไม่ได้คัดว่ากองไหนดีกว่า · มุมมองเป็นการประเมินระยะสั้นจากข่าว ไม่ใช่คำแนะนำการลงทุน</p></section>
