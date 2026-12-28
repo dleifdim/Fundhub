@@ -194,6 +194,8 @@ h1{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.2}
 .yr div{position:relative;height:22px;background:var(--soft);border-radius:4px}
 .yr div i{position:absolute;top:0;height:100%}.yr div em{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--faint)}
 .note{font-size:14px;color:var(--faint);margin:0}
+.fnote{white-space:pre-line;overflow-wrap:anywhere}
+.fnote+.fnote{margin-top:8px}
 .ck{width:28px;height:28px;border-radius:7px;border:2px solid var(--faint);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;vertical-align:middle}
 .ck[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 .ck svg{visibility:hidden}.ck[aria-pressed=true] svg{visibility:visible}
@@ -698,7 +700,7 @@ function toggleStar(code) { STARS.has(code) ? STARS.delete(code) : STARS.add(cod
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-star]'); if (!b) return; e.preventDefault(); toggleStar(b.dataset.star); if (st.starOnly && !$('listView').hidden) renderList(); });
 
 const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : null; };
-const signed = (v, d = 2) => (v == null ? '' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d) + '%');
+const signed = (v, d = 2) => { if (v == null) return ''; const t = Math.abs(v).toFixed(d); return (+t === 0 ? '' : v > 0 ? '+' : '−') + t + '%'; };
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 /* บันทึกไฟล์: บนเว็บปกติใช้ลิงก์ดาวน์โหลด, ใน Claude artifact ต้องขอผ่าน capability downloads */
 let DLNS = null;
@@ -757,13 +759,35 @@ const ICON_DOC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" st
 const dropKeys = (r, bad) => Object.fromEntries(Object.entries(r).filter(([k, v]) => !bad(k, num(v))));
 const cleanStat = (r) => dropKeys(r, (k, n) => (n != null && Math.abs(n) === 999.99) || (k === 'yield_to_maturity' && n === 0) || (k === 'portfolio_duration_period' && /^\s*\d{3,}\s*ปี/.test(r[k])));
 const cleanFee = (r) => dropKeys(r, (k, n) => (k === 'rate' || k === 'actual_value') && n === 999999);
+/* ข้อความจาก ก.ล.ต. บางช่องมีโค้ด HTML ปนมา เช่น <b>, <br/>, &amp; ถอดออกให้เหลือข้อความธรรมดา (ยังต้องผ่าน esc ก่อนแสดง)
+   เครื่องหมาย < ที่แปลว่า "น้อยกว่า" ต้องอยู่ครบ จึงตัดเฉพาะแท็กที่รู้จัก และแปลง &lt; หลังตัดแท็กแล้ว */
+const HTML_TAG = /<\/?(?:b|strong|i|em|u|p|br|div|span|font|ul|ol|li|sup|sub|a)(?:\s[^<>]*)?\/?>/gi;
+const HTML_ENT = { nbsp: ' ', lt: '<', gt: '>', quot: '"', '#39': "'", amp: '&' };
+const unTag = (s) => s.replace(HTML_TAG, ' ').replace(/&(nbsp|lt|gt|quot|#39|amp);/gi, (_, k) => HTML_ENT[k.toLowerCase()]);
+/* วรรณยุกต์และสระไทยแบบฟอนต์เก่า (U+F700–F71A) แสดงเป็นช่องสี่เหลี่ยมในบางเครื่อง แปลงเป็นตัวมาตรฐาน */
+const TH_PUA = '\u0e10\u0e34\u0e35\u0e36\u0e37\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e0d\u0e31\u0e4d\u0e47\u0e48\u0e49\u0e4a\u0e4b\u0e4c\u0e38\u0e39\u0e3a';
+const thFix = (s) => s.replace(/[\uf700-\uf71a]/g, (c) => TH_PUA[c.charCodeAt(0) - 0xf700]).replace(/ํา/g, 'ำ');
+const plain = (v) => typeof v === 'string' ? thFix(unTag(v)).replace(/\s+/g, ' ').trim()
+  : Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v;
+/* หมายเหตุค่าธรรมเนียม: ขึ้นบรรทัดใหม่ตรงหัวข้อ (<b>), <br> และข้อย่อยที่ขึ้นต้นด้วย - * หรือเลขข้อ แทนการต่อกันเป็นพืด */
+const plainNote = (s) => unTag(thFix(String(s)).replace(/\s*[\r\n]\s*(?![-*•(\s]|\d+[.)])/g, ' ').replace(/<b>|<br\s*\/?>/gi, '\n'))
+  .replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim();
+/* ค่าสถิติที่ส่งมาเกิน 4 ตำแหน่ง ปัดเหลือ 2 ตำแหน่งเหมือนกองอื่น */
+const roundStat = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, /^-?\d*\.\d{5,}$/.test(String(v)) ? num(v).toFixed(2).replace(/^-(0\.00)$/, '$1') : v]));
+/* วันซื้อขาย: "อื่น ๆ โปรดระบุ" คือตัวเลือกในแบบฟอร์มของ ก.ล.ต. คำตอบจริงอยู่ใน redemp_period_oth */
+const cleanPeriod = (r) => { const oth = /^[-–\s]*$/.test(r.redemp_period_oth || '') ? '' : r.redemp_period_oth, ph = /โปรดระบุ/.test(r.period || '');
+  return { ...r, period: ph ? oth : r.period, redemp_period_oth: ph ? '' : oth, settlement_period: r.settlement_period && String(r.settlement_period).replace(/คือ(?=\d)/, 'คือ ') }; };
+/* ผลตอบแทนที่เป็นไปไม่ได้ (ก.ล.ต. ส่ง -214682628100 แทนปีที่ยังไม่มีข้อมูล) และความผันผวนติดลบ */
+const badPerf = (desc, v) => { const n = num(v); return n != null && (Math.abs(n) >= 1e6 || n < (/ผันผวน/.test(desc) ? 0 : -100)); };
 function expand(rec) {
   if (!rec || rec.factsheet) return rec;
+  const notes = (rec.fee_notes || []).map(plainNote).filter(Boolean);
+  Object.assign(rec, plain(rec), { fee_notes: notes });
   const pt = META.perf_types || [];
   const fs = {};
   ['risk', 'statistics', 'dividend', 'fees', 'allocation', 'top5', 'benchmarks', 'minimums', 'periods', 'urls'].forEach((k) => (fs[k] = rec[k] || []));
-  fs.statistics = fs.statistics.map(cleanStat); fs.fees = fs.fees.map(cleanFee);
-  fs.performance = (rec.perf || []).map(([t, p, v]) => ({ performance_type_desc: pt[t] || '', reference_period: p, performance_value: v }));
+  fs.statistics = fs.statistics.map(cleanStat).map(roundStat); fs.periods = fs.periods.map(cleanPeriod); fs.fees = fs.fees.map(cleanFee);
+  fs.performance = (rec.perf || []).map(([t, p, v]) => ({ performance_type_desc: pt[t] || '', reference_period: p, performance_value: v })).filter((p) => !badPerf(p.performance_type_desc, p.performance_value));
   rec.factsheet = fs;
   return rec;
 }
@@ -1088,7 +1112,7 @@ function perfTable(f) {
   const have = new Set(fact(f, 'performance').map((p) => periodKey(p.reference_period)));
   const ps = order.filter((p) => have.has(p));
   if (!ps.length) return '<p class="note">ยังไม่มีข้อมูลผลตอบแทน</p>';
-  const cell = (k, p, bold) => { const v = perfVal(f, k, p); return `<td class="r" style="${bold ? 'font-weight:700;' : ''}${v != null && v < 0 ? 'color:var(--down)' : ''}">${v == null ? '<span class="na">–</span>' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(2)}</td>`; };
+  const cell = (k, p, bold) => { const v = perfVal(f, k, p); return `<td class="r" style="${bold ? 'font-weight:700;' : ''}${v != null && v < 0 ? 'color:var(--down)' : ''}">${v == null ? '<span class="na">–</span>' : (v <= -0.005 ? '−' : '') + Math.abs(v).toFixed(2)}</td>`; };
   const bm = fact(f, 'benchmarks').map((b) => b.benchmark).filter(Boolean);
   return `<div style="overflow-x:auto"><table class="dt"><thead><tr><th scope="col" style="width:34%">ช่วงเวลา</th><th scope="col" class="r" style="width:22%">กองทุน</th><th scope="col" class="r" style="width:22%">ตัวชี้วัด</th><th scope="col" class="r" style="width:22%">ค่าเฉลี่ยกลุ่ม</th></tr></thead>
     <tbody>${ps.map((p) => `<tr><th scope="row" style="font-weight:500">${label[p]}</th>${cell('fund', p, 1)}${cell('bench', p)}${cell('peer', p)}</tr>`).join('')}</tbody></table></div>
@@ -1139,12 +1163,12 @@ function feesTable(f) {
   const units = new Map(sorted.map((r) => [r, feeUnit(r, notes, f.proj)])), us = [...units.values()];
   return `<div style="overflow-x:auto"><table class="dt"><thead><tr><th scope="col" style="width:56%">รายการ</th><th scope="col" class="r" style="width:22%">เก็บจริง</th><th scope="col" class="r" style="width:22%">สูงสุด</th></tr></thead><tbody>
     ${sorted.map((r) => { const u = units.get(r), t = /รวมทั้งหมด|total/i.test(r.fee_type_desc || ''); return `<tr><th scope="row" style="font-weight:${t ? 700 : 500}">${esc(short(r.fee_type_desc))}</th><td class="r" style="font-weight:${t ? 700 : 600}">${cell(r, 'actual_value', u)}</td><td class="r" style="color:var(--faint);font-weight:${t ? 700 : 400}">${cell(r, 'rate', u)}</td></tr>`; }).join('')}
-  </tbody></table></div>${us.includes('none') ? '<p class="note">"ไม่ระบุหน่วย" คือข้อมูลจาก ก.ล.ต. มีแต่ตัวเลข และสูงเกินกว่าจะเป็น % ดูหน่วยจริงใน Factsheet</p>' : ''}${notes.map((n) => `<p class="note">${esc(n)}</p>`).join('')}`;
+  </tbody></table></div>${us.includes('none') ? '<p class="note">"ไม่ระบุหน่วย" คือข้อมูลจาก ก.ล.ต. มีแต่ตัวเลข และสูงเกินกว่าจะเป็น % ดูหน่วยจริงใน Factsheet</p>' : ''}${notes.map((n) => `<p class="note fnote">${esc(n)}</p>`).join('')}`;
 }
 /* ---------- พอร์ตของกองทุนหลัก (กอง feeder): จาก factsheet ของ บลจ. และไฟล์หลักทรัพย์ของผู้ออก ETF ---------- */
 let MPORT = null, masterP = null;
 const loadMaster = () => masterP || (masterP = fetch('master/master.json?v=__BUILD__')
-  .then((r) => (r.ok ? r.json() : null)).then((j) => (MPORT = j)).catch(() => null));
+  .then((r) => (r.ok ? r.json() : null)).then((j) => plain(j)).then((j) => (MPORT = j)).catch(() => null));
 let MIDX = null, PCODE = null;
 // เปิด factsheet ดูในเบราว์เซอร์เลย ไม่ต้องดาวน์โหลด: ไฟล์ของ ก.ล.ต. ส่งมาแบบให้ดาวน์โหลด จึงเปิดผ่านตัวแสดง PDF ของ Google
 /* เปิด PDF ตรง ๆ ในเบราว์เซอร์ (เดิมผ่าน Google Docs Viewer ซึ่งบางองค์กรบล็อก) */
@@ -2374,7 +2398,7 @@ function aboutPanel(f) {
   const okIsin = (v) => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(v || ''));
   const mi = okIsin(d.m_isin?.isin) ? d.m_isin : null;
   const items = [['ISIN ของกองนี้', isin ? code(isin) : '', true],
-    ['ISIN ของกองทุนหลัก', mi?.isin ? `${code(mi.isin)}<br><span style="font-weight:400;font-size:13px;color:var(--faint)">${mi.borrowed ? 'อ้างอิงจากกองอื่นที่ลงทุนในกองหลักเดียวกัน (พอร์ตของกองนี้ไม่ได้ระบุ ISIN)' : mi.manual ? 'จากไฟล์ master_isin_manual.csv ที่ใส่เอง' : ''}${mi.name ? 'ผู้ออก ' + esc(mi.name) : ''}${mi.pct != null ? ` · ${(+mi.pct).toFixed(2)}% ของ NAV` : ''}${mi.asof ? ` · พอร์ต ณ ${esc(String(mi.asof).slice(0, 10))}` : ''}</span>` : d.master ? `<span style="font-weight:400;color:var(--mute)">ไม่มีในข้อมูลที่ บลจ. ส่ง ก.ล.ต.</span> <a href="https://www.google.com/search?q=${encodeURIComponent(d.master.replace(/^กองทุน\s*/, '') + ' ISIN')}" target="_blank" rel="noopener" style="font-size:14px">ค้นหาบนเว็บ ↗</a>` : '', true], ['นโยบายการลงทุน', d.policy], ['รูปแบบการบริหาร', d.style_th], ['ลงทุนผ่านกองทุนหลัก', d.master || '', false, d.master ? masterLinks(d.master, mi?.isin) : ''], ['ป้องกันความเสี่ยงค่าเงิน', d.hedge],
+    ['ISIN ของกองทุนหลัก', mi?.isin ? `${code(mi.isin)}<br><span style="font-weight:400;font-size:13px;color:var(--faint)">${mi.borrowed ? 'อ้างอิงจากกองอื่นที่ลงทุนในกองหลักเดียวกัน (พอร์ตของกองนี้ไม่ได้ระบุ ISIN)' : mi.manual ? 'จากไฟล์ master_isin_manual.csv ที่ใส่เอง' : ''}${mi.name ? 'ผู้ออก ' + esc(mi.name) : ''}${mi.pct != null ? ` · ${(+mi.pct).toFixed(2)}% ของ NAV` : ''}${mi.asof ? ` · พอร์ต ณ ${hdDate(String(mi.asof).slice(0, 10), { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</span>` : d.master ? `<span style="font-weight:400;color:var(--mute)">ไม่มีในข้อมูลที่ บลจ. ส่ง ก.ล.ต.</span> <a href="https://www.google.com/search?q=${encodeURIComponent(d.master.replace(/^กองทุน\s*/, '') + ' ISIN')}" target="_blank" rel="noopener" style="font-size:14px">ค้นหาบนเว็บ ↗</a>` : '', true], ['นโยบายการลงทุน', d.policy], ['รูปแบบการบริหาร', d.style_th], ['ลงทุนผ่านกองทุนหลัก', d.master || '', false, d.master ? masterLinks(d.master, mi?.isin) : ''], ['ป้องกันความเสี่ยงค่าเงิน', d.hedge],
     ['อายุโครงการ', d.term_len], ['ลักษณะพิเศษ', (d.specs || []).join(' · ')],
     ['วันจดทะเบียนกองทุน', d.init ? new Date(d.init + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''], ['บลจ.', amcFull(f.amc)], ['ธีม', f.themes.map((k) => THEME_LABEL[k]).join(' · ')], ['ภูมิภาคที่ลงทุน', REGION_LABEL[f.region] || '']].filter(([, v]) => v);
   return `<section class="card panel"><h2>เกี่ยวกับกองทุน</h2><div>${items.map(([k, v, raw, extra]) => `<div class="kv${extra ? ' kv-x' : ''}"><span>${k}</span><span>${raw ? v : esc(v)}</span></div>${extra || ''}`).join('')}</div></section>`;
@@ -2442,7 +2466,7 @@ function renderDetail(f) {
       ${kpi('ระดับความเสี่ยง', r == null ? '–' : `<span style="color:${rcol}">${r}</span> <span style="font-size:17px;font-weight:500;color:var(--faint)">จาก 8</span>`, esc(fact(f, 'risk')[0]?.risk_spectrum_desc || ''), `<div class="rbar">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<i style="${r && n <= r ? 'background:' + rcol : ''}"></i>`).join('')}</div>`)}
       ${kpi(`ผลตอบแทน 1 ปี <span style="font-size:13px;font-weight:400;color:var(--faint)">ตาม Factsheet${pAs || detOf(f)?.perf_date ? ' ณ ' + new Date((pAs || detOf(f).perf_date) + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>`, y == null ? `<span style="font-size:20px">${ny != null ? 'ไม่มีข้อมูล' : 'ยังไม่ครบปี'}</span>` : `<span class="${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`, [bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY), odd && `<span style="color:var(--down);font-weight:600">ต่างจาก NAV ช่วงเดียวกัน (${signed(ny)})</span> อาจเพราะมีปันผลที่ไม่อยู่ในข้อมูล ก.ล.ต. หรือ Factsheet ใช้ตัวเลขงวดอื่น`, os && `<span style="color:var(--down);font-weight:600">ต่างจาก ${esc(os.code)} ในกองเดียวกัน (${signed(os.ret)})</span> ทั้งที่ผลตอบแทนตั้งแต่ต้นปีใกล้กัน อาจเพราะ NAV ช่วงปีก่อนในข้อมูล ก.ล.ต. ผิดปกติ`].filter(Boolean).join(' · '))}
       ${kpi('ค่าใช้จ่ายรวมต่อปี', t == null ? '–' : +t.toFixed(3) + '%', tr && num(tr.rate) != null ? 'เพดานตามโครงการ ' + +num(tr.rate).toFixed(2) + '%' : '')}
-      ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur), sub?.period && esc(sub.period), sd && `<span style="color:var(--down);font-weight:600">NAV ลดราว ${sd[2].toFixed(1)}% เมื่อ ${dayStr(sd[1], { day: 'numeric', month: 'short', year: '2-digit' })} ช่วงเดียวกับที่ ${esc(sd[0])} ขึ้น XD</span> อาจมีการจ่ายเงินที่ไม่อยู่ในข้อมูล ก.ล.ต.`].filter(Boolean).join(' · '))}
+      ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur), sub?.period && (sub.period.length > 60 ? 'วันที่ซื้อได้มีเงื่อนไข ดูหัวข้อซื้อขาย' : esc(sub.period)), sd && `<span style="color:var(--down);font-weight:600">NAV ลดราว ${sd[2].toFixed(1)}% เมื่อ ${dayStr(sd[1], { day: 'numeric', month: 'short', year: '2-digit' })} ช่วงเดียวกับที่ ${esc(sd[0])} ขึ้น XD</span> อาจมีการจ่ายเงินที่ไม่อยู่ในข้อมูล ก.ล.ต.`].filter(Boolean).join(' · '))}
     </div>
     ${divStrip(f)}
     <section class="card fnb" id="fundNews" aria-live="polite"><i class="sk" style="width:40%;height:20px"></i><i class="sk" style="margin-top:10px"></i></section>
@@ -2544,7 +2568,7 @@ function exportExtra(f, d, H, th) {
     });
   }
   const ps = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].filter(([k]) => perfVal(f, 'fund', k) != null);
-  const fm = (x) => x == null ? '–' : (x < 0 ? '−' : '') + Math.abs(x).toFixed(2);
+  const fm = (x) => x == null ? '–' : (x <= -0.005 ? '−' : '') + Math.abs(x).toFixed(2);
   if (ps.length && ps.some(([k]) => perfVal(f, 'bench', k) != null || perfVal(f, 'peer', k) != null))
     out.bench = `${H('ผลตอบแทนเทียบตัวชี้วัด (%)')}<div class="xs-tb"><div class="xs-tbh"><span></span><span>กองทุน</span><span>ตัวชี้วัด</span><span>ค่าเฉลี่ยกลุ่ม</span></div>${ps.map(([k, l]) => `<div><span>${l}</span><b>${fm(perfVal(f, 'fund', k))}</b><span>${fm(perfVal(f, 'bench', k))}</span><span>${fm(perfVal(f, 'peer', k))}</span></div>`).join('')}</div>`;
   const ys = [...new Set(fact(f, 'performance').map((p) => periodKey(p.reference_period)).filter((p) => /^\d{4}$/.test(p)))].sort().slice(-5).map((y) => [y, perfVal(f, 'fund', y)]).filter(([, v]) => v != null);
@@ -2841,7 +2865,7 @@ function masterKey(f) {
   const toks = String(t.asset_name || '').replace(/\([^)]*\)/g, ' ').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter((w) => w && !STOP.has(w) && !/^(I|A|C|R|IUSD|IACC|[A-Z]?USD)$/.test(w)).map((w) => MAP[w] || w);
   return toks.length >= 3 ? toks.slice(0, 5).join(' ') : null;
 }
-const fmtP = (v) => (v == null ? null : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(2));
+const fmtP = (v) => (v == null ? null : (v <= -0.005 ? '−' : v >= 0.005 ? '+' : '') + Math.abs(v).toFixed(2));
 function cmpRows(fs) {
   const stt = (f) => fact(f, 'statistics')[0] || {};
   const feeBy = (f, re) => { const r = fact(f, 'fees').find((x) => re.test(x.fee_type_desc || '')); return r ? num(r.actual_value ?? r.rate) : null; };
@@ -2923,18 +2947,18 @@ function renderCompare() {
       <div class="card" style="overflow-x:auto"><table class="cmp" style="--n:${fs.length}"><tbody>${rows.map(([lab, get, dir, fmt, signColor]) => {
         const vals = fs.map(get);
         const nums = vals.filter((v) => typeof v === 'number');
-        let bestIdx = -1;
-        if (dir && nums.length >= 2 && new Set(nums).size > 1) { const b = dir === 'max' ? Math.max(...nums) : Math.min(...nums); bestIdx = vals.indexOf(b); }
+        let best = null;   // เสมอกันได้ดาวทุกกอง
+        if (dir && nums.length >= 2 && new Set(nums).size > 1) { const b = dir === 'max' ? Math.max(...nums) : Math.min(...nums); best = b; }
         return `<tr><th scope="row" style="width:25%">${lab}</th>${vals.map((v, i) => {
           if (v == null) return `<td style="width:${w}%"><span class="na">–</span></td>`;
           const txt = typeof v === 'number' && fmt ? fmt(v) : String(v);
           const col = signColor && typeof v === 'number' && v < 0 ? 'color:var(--down);' : '';
-          return i === bestIdx ? `<td class="best" style="width:${w}%"><span style="display:inline-flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><b style="${col}">${esc(txt)}</b><span class="star">★<span class="bt"> ดีสุด</span></span></span></td>` : `<td style="width:${w}%"><span style="${col}">${esc(txt)}</span></td>`;
+          return v === best ? `<td class="best" style="width:${w}%"><span style="display:inline-flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><b style="${col}">${esc(txt)}</b><span class="star">★<span class="bt"> ดีสุด</span></span></span></td>` : `<td style="width:${w}%"><span style="${col}">${esc(txt)}</span></td>`;
         }).join('')}</tr>`;
       }).join('')}</tbody></table></div></section>`).join('');
-  const pick = (get, dir) => { const v = fs.map(get); const ok = v.filter((x) => x != null); if (ok.length < 2 || new Set(ok).size < 2) return null; const b = dir === 'max' ? Math.max(...ok) : Math.min(...ok); return fs[v.indexOf(b)]; };
+  const pick = (get, dir) => { const v = fs.map(get); const ok = v.filter((x) => x != null); if (ok.length < 2 || new Set(ok).size < 2) return null; const b = dir === 'max' ? Math.max(...ok) : Math.min(...ok); return fs.filter((_, i) => v[i] === b); };
   const bR = pick((f) => f.ret, 'max'), bT = pick((f) => f.ter, 'min'), bD = pick((f) => num(fact(f, 'statistics')[0]?.maximum_drawdown), 'max');
-  const nameC = (f) => `<b style="color:${COLORS[fs.indexOf(f)]}">${esc(f.code)}</b>`;
+  const nameC = (l) => l.map((f) => `<b style="color:${COLORS[fs.indexOf(f)]}">${esc(f.code)}</b>`).join(', ');
   const summary = [bR && `ผลตอบแทน 1 ปีสูงสุด: ${nameC(bR)}`, bT && `ค่าใช้จ่ายต่ำสุด: ${nameC(bT)}`, bD && `ขาดทุนสูงสุดน้อยที่สุด: ${nameC(bD)}`].filter(Boolean);
   const groupsM = {}; fs.forEach((f) => { const k = f.mkey || masterKey(f); if (k) (groupsM[k] = groupsM[k] || []).push(f); });
   const calls = Object.values(groupsM).filter((g) => g.length > 1).map((g) => {
@@ -2963,7 +2987,7 @@ function renderCompare() {
   $('compareView').innerHTML = `
     <a href="#" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปเลือกกองทุน</a>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between">
-      <div><h1>เปรียบเทียบ ${n} กองทุน</h1><p style="margin:6px 0 0;color:var(--mute)">${asofs.length ? 'ข้อมูล Factsheet ณ ' + asofs.map(thd).join(' – ') + '<br>' : ''}<span style="color:var(--acc);font-weight:600">★</span> คือค่าที่ดีที่สุดในกลุ่มที่เทียบ</p></div>
+      <div><h1>เปรียบเทียบ ${n} กองทุน</h1><p style="margin:6px 0 0;color:var(--mute)">${asofs.length ? 'ข้อมูล Factsheet ณ ' + [...new Set([asofs[0], asofs[asofs.length - 1]])].map(thd).join(' – ') + '<br>' : ''}<span style="color:var(--acc);font-weight:600">★</span> คือค่าที่ดีที่สุดในกลุ่มที่เทียบ</p></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="cmpMore" style="border-style:dashed">＋ เพิ่ม / เปลี่ยนกองทุน</button><button type="button" class="btn pri" id="cmpShare">แชร์ลิงก์การเปรียบเทียบนี้</button><button type="button" class="btn" id="cmpCopy" style="border-color:var(--line);color:var(--ink)">คัดลอกตาราง</button></div>
     </div>
  ${cmpPicker(fs, cmpPickOpen)}
@@ -3156,7 +3180,7 @@ function tvCmp(el, c, ser) {  // กราฟเปรียบเทียบ�
   if (el._cmp) { try { el._cmp.ch.remove(); } catch {} el._cmp = null; }
   const dark = tvTheme(), ln = dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.07)';
   el.innerHTML = '<div class="tvc-leg cmp-leg"></div>'; el.style.position = 'relative';
-  const pct = (v) => { const x = v - 100; return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2) + '%'; };
+  const pct = (v) => { const x = v - 100; const t = Math.abs(x).toFixed(2); return (+t === 0 ? '' : x > 0 ? '+' : '−') + t + '%'; };
   const ch = L.createChart(el, {
     autoSize: true,
     layout: { background: { type: 'solid', color: 'transparent' }, textColor: dark ? '#B9C2B6' : '#5C6B61', fontFamily: '"Noto Sans Thai", Tahoma, sans-serif', fontSize: 12 },
@@ -3923,7 +3947,7 @@ function setData(d) {
   META = d.meta;
   TYPE_ORDER = META.types.map(([k]) => k); TYPE_LABEL = Object.fromEntries(META.types);
   const ci = Object.fromEntries(META.cols.map((c, i) => [c, i]));
-  funds = d.rows.map((r) => ({ code: r[ci.code], proj: r[ci.proj_id], name: r[ci.name_th] || '', en: r[ci.name_en] || '', amc: r[ci.amc], type: r[ci.type], tax: r[ci.tax] || '',
+  funds = d.rows.map((r) => ({ code: r[ci.code], proj: r[ci.proj_id], name: plain(r[ci.name_th] || ''), en: r[ci.name_en] || '', amc: r[ci.amc], type: r[ci.type], tax: r[ci.tax] || '',
     risk: r[ci.risk], ret: r[ci.ret1y], ytd: r[ci.ytd], r3: r[ci.ret3y], ter: r[ci.ter], div: r[ci.div] || '', pdf: safeUrl(r[ci.pdf]), ipo: !!r[ci.ipo], inst: !!r[ci.inst],
     term: !!r[ci.term], nofs: !!r[ci.nofs], master: r[ci.master] || '', mkey: r[ci.mkey] || '', hedge: r[ci.hedge] || '', style: r[ci.style] || '', nav: !!r[ci.nav], isin: (ci.isin != null && r[ci.isin]) || '', misin: (ci.misin != null && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(r[ci.misin] || '') && r[ci.misin]) || '' }));
   funds.forEach((f) => { if (f.r3 === 0) f.r3 = null; if (f.ret === 0) f.ret = null; if (f.ytd === 0 && f.ret == null) f.ytd = null; });  // 0 = ก.ล.ต. ไม่มีข้อมูล
