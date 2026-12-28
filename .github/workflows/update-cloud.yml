@@ -157,6 +157,9 @@ jobs:
         with:
           name: data
           path: site/data
+      - name: คำนวณผลตอบแทน 1 ปีล่าสุดสำหรับหน้าค้นหา
+        # ไม่สำเร็จ = หน้าค้นหาใช้ค่าจาก Factsheet แทน ไม่หยุดการเผยแพร่
+        run: node tools/build_ret1.js || echo "::warning::คำนวณผลตอบแทน 1 ปีไม่สำเร็จ หน้าค้นหาจะใช้ค่าจาก Factsheet"
       - name: ใส่หมายเลขเวอร์ชัน
         run: |
           V="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"

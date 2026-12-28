@@ -10,6 +10,7 @@
 | `README.md`, `reports/`, `wiki/` | ไม่ขึ้นเว็บ |
 
 ## กลไกสำคัญ
+- ทุกงานที่เผยแพร่ (`deploy-ui`, `update-cloud`, `update`) รัน `tools/build_ret1.js` ก่อนใส่เลขเวอร์ชัน ได้ `data/ret1.js` ใหม่ทุกครั้ง
 - `deploy-ui.yml` คัดลอก `data/` จากเว็บที่ใช้อยู่ เพราะข้อมูลไม่อยู่ใน git ทำใน `tools/pull_live_data.py`: ดาวน์โหลดไม่ครบจะลองซ้ำแล้วหยุด ไม่เผยแพร่ เว็บเดิมอยู่ครบ
 - ไฟล์ที่เว็บตอบ 404 ข้ามได้ เพราะบางกลุ่มไม่มีกองหรือไม่มี NAV ถ้าควรมีแต่ไม่มีจะเตือนใน log ให้รัน `update-cloud.yml`
 - งานที่ commit ไฟล์ใน `site/` เอง (`holidays`, `dividends`, `master`, `fs-check`, `fs-mirror`) สั่ง `deploy-ui.yml` ต่อท้ายทุกตัว
