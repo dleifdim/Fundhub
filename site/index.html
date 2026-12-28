@@ -3351,7 +3351,17 @@ function cmpNavSection(fs) {
     <p class="note">NAV ล่าสุดของแต่ละกอง: ${ss.map(({ f, s }) => `${esc(f.code)} ${dayStr(s.t[s.t.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`).join(' · ')} · กราฟตัดที่วันล่าสุดที่ทุกกองมีข้อมูล<br>คำนวณจาก NAV จึงไม่รวมปันผลที่จ่ายออกไป กองที่จ่ายปันผลจะดูต่ำกว่าผลตอบแทนจริง ลูกศร XD บนกราฟคือวันที่ NAV ลดลงเพราะจ่ายปันผล${miss.length ? ` · ไม่มีข้อมูล NAV: ${miss.join(', ')}` : ''}</p></section>`;
 }
 
-/* ---------- tax planner (ละเอียดแบบเครื่องคำนวณของธนาคาร ปีภาษี 2569) ---------- */
+/* ---------- tax planner (ละเอียดแบบเครื่องคำนวณของธนาคาร) ---------- */
+/* กติกาที่ต่างกันรายปีภาษี ต้องตรวจกับกรมสรรพากรทุกปีแล้วเพิ่มปีใหม่ที่นี่
+   ThaiESG: กฎกระทรวง 126 ข้อ 2 (105) · LTF สับเปลี่ยน: ข้อ 2 (107) · ประกันสังคม: เพดานค่าจ้าง 17,500 ปี 2569–2571 */
+const TAX_RULES = {
+  2569: { esgMax: 300000, esgHold: 5, ssMax: 10500, ltfxMax: 50000, key: 'fundhub-tax2' },
+  2570: { esgMax: 100000, esgHold: 8, ssMax: 10500, ltfxMax: 50000, key: 'fundhub-tax2-2570' },
+};
+const TAX_YEARS = Object.keys(TAX_RULES).map(Number), TAX_LAST = TAX_YEARS[TAX_YEARS.length - 1];
+const taxYearNow = () => new Date(Date.now() + 7 * 3600e3).getUTCFullYear() + 543; // ปี พ.ศ. ตามเวลาไทย
+let TXY = Math.max(TAX_YEARS[0], Math.min(taxYearNow(), TAX_LAST));
+const nTh = (v) => v.toLocaleString('th-TH');
 const BRACKETS = [[150000, 0], [300000, 0.05], [500000, 0.10], [750000, 0.15], [1000000, 0.20], [2000000, 0.25], [5000000, 0.30], [Infinity, 0.35]];
 function pit(n) { let t = 0, prev = 0; for (const [cap, r] of BRACKETS) { if (n > prev) t += (Math.min(n, cap) - prev) * r; prev = cap; } return t; }
 function marg(n) { for (const [cap, r] of BRACKETS) if (n <= cap) return r; return 0.35; }
@@ -3362,15 +3372,22 @@ const TX_DEF = { sal: 50000, bonus: 0, inc2: 0, inc8: 0, inc5: 0, wht: 0,
   pvd: 0, gpf: 0, teach: 0, nsf: 0,
   se: 0, oth: 0, donP: 0, donE: 0, donG: 0,
   rmf: '', esg: '', esgx: 0, ltfx: 0, whtMode: '' };
-let TX = { ...TX_DEF };
-try { const s = JSON.parse(localStorage.getItem('fundhub-tax2') || 'null'); if (s) { TX = { ...TX_DEF, ...s }; if (!s.whtMode && +s.wht > 0) TX.whtMode = 'known'; } } catch {}
+/* แต่ละปีเก็บแยกกัน ปีที่ยังไม่เคยกรอกเริ่มจากข้อมูลของปีก่อน ยกเว้นยอดที่เกิดเฉพาะปีนั้น */
+const TX_ONCE = ['wht', 'whtMode', 'rmf', 'esg', 'esgx', 'ltfx', 'solar', 'preg', 'oth', 'donP', 'donE', 'donG'];
+function loadTX(y) {
+  let s = null; try { s = JSON.parse(localStorage.getItem(TAX_RULES[y].key) || 'null'); } catch {}
+  if (s) { const t = { ...TX_DEF, ...s }; if (!s.whtMode && +s.wht > 0) t.whtMode = 'known'; return t; }
+  if (!TAX_RULES[y - 1]) return { ...TX_DEF };
+  const t = loadTX(y - 1); TX_ONCE.forEach((k) => { t[k] = TX_DEF[k]; }); return t;
+}
+let TX = loadTX(TXY);
 const baht = (v) => Math.round(v).toLocaleString('th-TH') + ' บาท';
 const nz = (v) => Math.max(0, +v || 0);
 const PLAN_KEYS = ['rmf', 'esg', 'esgx', 'ltfx'];
 
 /* คำนวณทั้งหมด: o = ค่าที่จะแทนที่ (เช่น ทดลองไม่ซื้อกองทุน) */
 function taxCalc(o = {}) {
-  const S = { ...TX, ...o }, n = (k) => nz(S[k]);
+  const S = { ...TX, ...o }, n = (k) => nz(S[k]), R = TAX_RULES[TXY];
   const salY = n('sal') * 12, wage = salY + n('bonus');
   const inc = wage + n('inc2') + n('inc8') + n('inc5');
   const exp12 = Math.min((wage + n('inc2')) * 0.5, 100000), exp8 = n('inc8') * 0.6, exp5 = n('inc5') * 0.3;
@@ -3390,7 +3407,7 @@ function taxCalc(o = {}) {
   ded += add('ครอบครัว', `อุปการะผู้พิการ/ทุพพลภาพ (${n('dis')} คน)`, n('dis') * 60000, n('dis') * 60000);
   ded += add('ครอบครัว', 'ค่าฝากครรภ์และคลอดบุตร', n('preg'), Math.min(n('preg'), 60000), 'ไม่เกิน 60,000');
   // ประกันสังคม / บ้าน
-  ded += add('ประกันสังคม & ที่อยู่อาศัย', 'เงินสมทบประกันสังคม', n('ss'), Math.min(n('ss'), 10500), 'ปี 2569 ไม่เกิน 10,500');
+  ded += add('ประกันสังคม & ที่อยู่อาศัย', 'เงินสมทบประกันสังคม', n('ss'), Math.min(n('ss'), R.ssMax), `ปี ${TXY} ไม่เกิน ${nTh(R.ssMax)}`);
   ded += add('ประกันสังคม & ที่อยู่อาศัย', 'ดอกเบี้ยเงินกู้ซื้อที่อยู่อาศัย', n('home'), Math.min(n('home'), 100000), 'ไม่เกิน 100,000');
   ded += add('ประกันสังคม & ที่อยู่อาศัย', 'ติดตั้งโซลาร์รูฟท็อป', n('solar'), Math.min(n('solar'), 200000), 'ตามจริง ไม่เกิน 200,000 ตามเงื่อนไข');
   // ประกัน
@@ -3414,13 +3431,13 @@ function taxCalc(o = {}) {
   const rmf = S.rmf === '' ? rmfRoom : Math.min(n('rmf'), rmfRoom);
   room -= rmf;
   ded += add('กองทุนลดหย่อนภาษี', 'RMF', S.rmf === '' ? rmf : n('rmf'), rmf, '30% ของเงินได้ และรวมกลุ่มเกษียณไม่เกิน 500,000');
-  const esgCap = Math.min(inc * 0.3, 300000);
+  const esgCap = Math.min(inc * 0.3, R.esgMax);
   const esgx = Math.min(n('esgx'), esgCap), esgRoom = esgCap - esgx;
   const esg = S.esg === '' ? esgRoom : Math.min(n('esg'), esgRoom);
   ded += add('กองทุนลดหย่อนภาษี', 'ThaiESG', S.esg === '' ? esg : n('esg'), esg, 'ใช้วงเงินร่วมกับ ThaiESGX เงินใหม่');
-  ded += add('กองทุนลดหย่อนภาษี', 'ThaiESGX (เงินใหม่)', n('esgx'), esgx, '30% ของเงินได้ ไม่เกิน 300,000 รวมกับ ThaiESG');
-  const ltfx = Math.min(n('ltfx'), 50000);
-  ded += add('กองทุนลดหย่อนภาษี', 'ThaiESGX (สับเปลี่ยนจาก LTF)', n('ltfx'), ltfx, 'ปี 2569 ไม่เกิน 50,000');
+  ded += add('กองทุนลดหย่อนภาษี', 'ThaiESGX (เงินใหม่)', n('esgx'), esgx, `30% ของเงินได้ ไม่เกิน ${nTh(R.esgMax)} รวมกับ ThaiESG`);
+  const ltfx = Math.min(n('ltfx'), R.ltfxMax);
+  ded += add('กองทุนลดหย่อนภาษี', 'ThaiESGX (สับเปลี่ยนจาก LTF)', n('ltfx'), ltfx, `ปี ${TXY} ไม่เกิน ${nTh(R.ltfxMax)}`);
   // อื่น ๆ
   ded += add('อื่น ๆ', 'ลงทุนวิสาหกิจเพื่อสังคม', n('se'), Math.min(n('se'), 100000), 'ไม่เกิน 100,000');
   ded += add('อื่น ๆ', 'บริจาคพรรคการเมือง', n('donP'), Math.min(n('donP'), 10000), 'ไม่เกิน 10,000');
@@ -3468,11 +3485,11 @@ function taxFundList(tags, id) {
     ${all.length > 10 ? `<button type="button" class="bar" data-txall="${id}">${o.all ? 'ย่อกลับ ▲' : `ดูทั้งหมด ${all.length.toLocaleString('th-TH')} กองทุน ▼`}</button>` : ''}
     <p class="note">${o.all ? `ทั้งหมด ${all.length.toLocaleString('th-TH')} กอง` : `${Math.min(10, all.length)} จาก ${all.length.toLocaleString('th-TH')} กอง`} ไม่รวมกองที่มีกำหนดอายุ กดหัวตารางเพื่อเรียงลำดับ ควรพิจารณานโยบายและความเสี่ยงประกอบ ไม่ใช่แค่ค่าใช้จ่ายหรือผลตอบแทนในอดีต</p>`;
 }
-const TX_SECTIONS = [
+const txSections = () => [
   ['1. รายได้ทั้งปี', [['sal', 'เงินเดือน (ต่อเดือน)'], ['bonus', 'โบนัสทั้งปี'], ['inc2', 'ค่าจ้างฟรีแลนซ์ / ค่านายหน้า 40(2)', 'รวมกับเงินเดือน หักค่าใช้จ่าย 50% ไม่เกิน 100,000'],
     ['inc8', 'ขายของออนไลน์ / ธุรกิจ 40(8)', 'หักค่าใช้จ่ายแบบเหมา 60%'], ['inc5', 'ค่าเช่าบ้าน / อาคาร 40(5)', 'หักค่าใช้จ่ายแบบเหมา 30%']]],
   ['2. ครอบครัว', 'family'],
-  ['3. ประกันสังคมและที่อยู่อาศัย', [['ss', 'เงินสมทบประกันสังคม', 'ปี 2569 สูงสุด 10,500 (875 × 12)'], ['home', 'ดอกเบี้ยเงินกู้ซื้อที่อยู่อาศัย', 'ไม่เกิน 100,000'], ['solar', 'ค่าติดตั้งโซลาร์รูฟท็อป', 'ตามจริง ไม่เกิน 200,000 ตามเงื่อนไขกรมสรรพากร']]],
+  ['3. ประกันสังคมและที่อยู่อาศัย', [['ss', 'เงินสมทบประกันสังคม', `ปี ${TXY} สูงสุด ${nTh(TAX_RULES[TXY].ssMax)} (${nTh(TAX_RULES[TXY].ssMax / 12)} × 12)`], ['home', 'ดอกเบี้ยเงินกู้ซื้อที่อยู่อาศัย', 'ไม่เกิน 100,000'], ['solar', 'ค่าติดตั้งโซลาร์รูฟท็อป', 'ตามจริง ไม่เกิน 200,000 ใช้สิทธิได้ครั้งเดียว ตามเงื่อนไขกรมสรรพากร (มาตรการถึง 31 ธ.ค. 2571)']]],
   ['4. ประกัน', [['life', 'เบี้ยประกันชีวิต / สะสมทรัพย์', 'ไม่เกิน 100,000'], ['health', 'เบี้ยประกันสุขภาพตนเอง', 'ไม่เกิน 25,000 รวมประกันชีวิตไม่เกิน 100,000'],
     ['spLife', 'ประกันชีวิตคู่สมรส (ไม่มีเงินได้)', 'ไม่เกิน 10,000', 'noinc'], ['pHealth', 'ประกันสุขภาพบิดามารดา', 'ไม่เกิน 15,000'], ['pension', 'เบี้ยประกันบำนาญ', '15% ของเงินได้ ไม่เกิน 200,000 นับรวมกลุ่มเกษียณ']]],
   ['5. กองทุนเกษียณอื่น ๆ', [['pvd', 'กองทุนสำรองเลี้ยงชีพ (ส่วนที่คุณจ่าย)', 'ไม่เกิน 15% ของเงินเดือน'], ['gpf', 'กบข.', 'ไม่เกิน 30% ของเงินเดือน'], ['teach', 'กองทุนสงเคราะห์ครูโรงเรียนเอกชน', 'ไม่เกิน 15% ของเงินเดือน'], ['nsf', 'กองทุนการออมแห่งชาติ (กอช.)', 'ไม่เกิน 30,000']]],
@@ -3502,7 +3519,7 @@ function whtEstimate() {
   const n = (k) => nz(TX[k]), salY = n('sal') * 12, wage = salY + n('bonus'), noinc = TX.status === 'spouse_noinc';
   const par = [TX.fa, TX.mo, noinc && TX.sfa, noinc && TX.smo].filter(Boolean).length;
   const ded = 60000 + (noinc ? 60000 : 0) + par * 30000 + (TX.kid1 ? 30000 : 0) + n('kidsB') * 30000 + n('kidsA') * 60000 + n('dis') * 60000
-    + Math.min(n('ss'), 10500) + Math.min(n('pvd'), salY * 0.15) + Math.min(n('gpf'), salY * 0.3);
+    + Math.min(n('ss'), TAX_RULES[TXY].ssMax) + Math.min(n('pvd'), salY * 0.15) + Math.min(n('gpf'), salY * 0.3);
   return pit(Math.max(0, wage - Math.min(wage * 0.5, 100000) - ded)) + n('inc2') * 0.03;
 }
 function txWht() {
@@ -3510,20 +3527,40 @@ function txWht() {
   return `<div class="tx" id="txWht" style="margin-top:4px">
     <label><span>เงินได้ของคุณถูกหักภาษี ณ ที่จ่ายไหม</span><select data-tx="whtMode">${[['', 'เลือกคำตอบ'], ['known', 'ถูกหัก และรู้ยอด (ดูจาก 50 ทวิ)'], ['est', 'ถูกหัก แต่ไม่รู้ยอด (ให้ประมาณให้)'], ['none', 'ไม่ถูกหักเลย']].map(([v, l]) => `<option value="${v}"${m === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
       <small class="note">ใช้คำนวณว่าตอนยื่นภาษีจะได้เงินคืนหรือต้องจ่ายเพิ่ม · พนักงานประจำส่วนใหญ่ถูกหักทุกเดือน</small></label>
-    ${m === 'known' ? txField('wht', 'ภาษีที่ถูกหัก ณ ที่จ่ายทั้งปี', 'รวมทุกใบ 50 ทวิ ของปี 2569 (ถ้ายังไม่ถึงสิ้นปี ใส่ยอดที่คาดว่าจะถูกหักทั้งปี)') : ''}
+    ${m === 'known' ? txField('wht', 'ภาษีที่ถูกหัก ณ ที่จ่ายทั้งปี', `รวมทุกใบ 50 ทวิ ของปี ${TXY} (ถ้ายังไม่ถึงสิ้นปี ใส่ยอดที่คาดว่าจะถูกหักทั้งปี)`) : ''}
   </div>`;
 }
+const TAX_PENDING_2570 = `<div class="card" style="padding:14px 16px"><b>กติกาปี 2570 ยังอาจเปลี่ยน</b><p class="note" style="margin-top:4px">หน้านี้ใช้กฎหมายที่ประกาศแล้ว ตรวจเมื่อ 28 ธ.ค. 2569 กระทรวงการคลังกำลังเสนอบัญชีการออม THISA (เดิมชื่อ TISA) ให้เริ่มใช้ปี 2570 แต่ยังไม่พบประกาศเป็นกฎหมาย จึงยังไม่นำมาคำนวณ ถ้าประกาศใช้ วงเงินของ RMF, ThaiESG และกลุ่มเกษียณอาจเปลี่ยน</p></div>`;
+function taxNotes() {
+  const R = TAX_RULES[TXY], a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  const li = [
+    `ThaiESG และ ThaiESGX (เงินใหม่) ใช้วงเงินร่วมกันไม่เกิน 30% ของเงินได้และไม่เกิน ${nTh(R.esgMax)} บาท ถือ ${R.esgHold} ปีนับจากวันซื้อ`,
+    ...(TXY === 2570 ? ['วงเงิน 300,000 บาทและถือ 5 ปี ใช้กับ ThaiESG ที่ซื้อระหว่าง 1 ม.ค. 2567 – 31 ธ.ค. 2569 เท่านั้น หน่วยที่ซื้อในช่วงนั้นยังนับ 5 ปีตามเดิม',
+      'เอกสาร ก.ล.ต. เขียนเรื่องนับ ThaiESGX รวมกับ ThaiESG ไว้ชัดเฉพาะปี 2569 ของปี 2570 ยังไม่พบคำยืนยันตรง ๆ หน้านี้จึงนับรวมกันไว้ก่อน โปรดถาม บลจ. ก่อนซื้อ ThaiESGX'] : []),
+    'ThaiESGX ที่สับเปลี่ยนจาก LTF ในปี 2568 ใช้สิทธิเฉพาะส่วนที่เกิน 300,000 บาท (รวมไม่เกิน 500,000) แบ่งเท่ากัน 4 ปี (ปี 2569–2572) จึงได้ปีละไม่เกิน 50,000 บาท เช่น สับเปลี่ยน 350,000 บาท ได้ปีละ 12,500 บาท',
+    'RMF ไม่เกิน 30% ของเงินได้ และเมื่อรวมกองทุนสำรองเลี้ยงชีพ กบข. กอช. กองทุนครูเอกชน ประกันบำนาญ ไม่เกิน 500,000 บาท ถือไม่น้อยกว่า 5 ปีและขายได้เมื่ออายุ 55 ปี',
+    'SSF ที่ซื้อใหม่ตั้งแต่ปี 2568 ไม่ได้สิทธิลดหย่อนแล้ว',
+    ...(TXY === 2570 ? ['บริจาคเพื่อการศึกษาและกีฬาผ่าน e-Donation หักได้ 2 เท่าถึง 31 ธ.ค. 2570'] : []),
+    'ผู้มีเงินได้นอกจากเงินเดือนตั้งแต่ 120,000 บาท ต้องเทียบภาษีขั้นต่ำ 0.5% ของเงินได้ส่วนนั้นด้วย (ถ้าไม่เกิน 5,000 บาทได้รับยกเว้น)',
+    `ที่มา: ${a('https://www.rd.go.th/2502.html', 'กฎกระทรวง ฉบับที่ 126 (กรมสรรพากร)')} · ${a('https://www.rd.go.th/557.html', 'รายการลดหย่อน (กรมสรรพากร)')} · ${a('https://www.sec.or.th/TH/Documents/Thai%20ESGX/QA-LTF-to-Thai%20ESGX-010468.pdf', 'ถาม-ตอบ ThaiESGX (ก.ล.ต.)')}`,
+    'ตัวเลขทั้งหมดเป็นการประมาณ ไม่ใช่คำแนะนำด้านภาษีหรือการลงทุน โปรดตรวจเงื่อนไขกับกรมสรรพากรและ บลจ. ก่อนซื้อ'];
+  return `<div class="note"><b>เงื่อนไขหลักปี ${TXY}</b><ul class="tnote">${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
+}
 function renderTax() {
-  $('taxView').innerHTML = `<div><h1>วางแผนลดหย่อนภาษี</h1><p class="lead">คำนวณวงเงิน RMF, ThaiESG และ ThaiESGX ที่ยังซื้อได้ พร้อมภาษีที่ประหยัดได้ ปีภาษี 2569</p></div>
+  $('taxView').innerHTML = `<div><h1>วางแผนลดหย่อนภาษี</h1><p class="lead">คำนวณวงเงิน RMF, ThaiESG และ ThaiESGX ที่ยังซื้อได้ พร้อมภาษีที่ประหยัดได้ ปีภาษี ${TXY}</p></div>
+    <div style="display:flex;flex-direction:column;gap:10px"><div class="seg" role="group" aria-label="เลือกปีภาษี">${TAX_YEARS.map((y) => `<button type="button" data-txyear="${y}" aria-pressed="${y === TXY}">ปีภาษี ${y}</button>`).join('')}</div>
+      <p class="note">ปีภาษี ${TXY} คือเงินได้และกองทุนที่ซื้อระหว่าง 1 ม.ค. – 31 ธ.ค. ${TXY} ยื่นภาษีต้นปี ${TXY + 1} · ข้อมูลที่กรอกจำแยกกันแต่ละปี</p>
+      ${taxYearNow() > TAX_LAST ? `<p class="note" style="color:var(--down)"><b>หน้านี้ยังไม่มีกติกาของปีภาษี ${taxYearNow()}</b> ตัวเลขที่เห็นเป็นของปี ${TAX_LAST}</p>` : ''}
+      ${TXY === 2570 ? TAX_PENDING_2570 : ''}</div>
     <section class="card panel"><h2>ข้อมูลของคุณ</h2>
-      ${TX_SECTIONS.map(([title, f], i) => `<details class="txsec"${i < 2 ? ' open' : ''}><summary>${title}<span class="note" data-txsum="${i}"></span></summary>
+      ${txSections().map(([title, f], i) => `<details class="txsec"${i < 2 ? ' open' : ''}><summary>${title}<span class="note" data-txsum="${i}"></span></summary>
         ${f === 'family' ? txFamily() : `<div class="tx">${f.map((x) => txField(...x)).join('')}</div>${i === 0 ? txWht() : ''}`}</details>`).join('')}
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="bar" data-txreset style="width:auto;padding:0 18px">ล้างค่าที่กรอก</button><p class="note">ข้อมูลที่กรอกจำไว้ในเบราว์เซอร์นี้เท่านั้น ไม่ได้ส่งไปที่ไหน</p></div>
     </section>
     <div id="taxOut" style="display:flex;flex-direction:column;gap:20px"></div>
     <section class="card panel"><h2>กองทุน ThaiESG / ThaiESGX</h2><div data-txlist="esg"></div></section>
     <section class="card panel"><h2>กองทุน RMF</h2><div data-txlist="rmf"></div></section>
-    <div class="note"><b>เงื่อนไขหลักปี 2569</b><ul class="tnote"><li>ThaiESG และ ThaiESGX (เงินใหม่) ใช้วงเงินร่วมกันไม่เกิน 30% ของเงินได้และไม่เกิน 300,000 บาท ถือ 5 ปีนับจากวันซื้อ</li><li>ThaiESGX ที่สับเปลี่ยนจาก LTF ทยอยใช้สิทธิปีละไม่เกิน 50,000 บาท (ปี 2569–2572)</li><li>RMF ไม่เกิน 30% ของเงินได้ และเมื่อรวมกองทุนสำรองเลี้ยงชีพ กบข. กอช. กองทุนครูเอกชน ประกันบำนาญ ไม่เกิน 500,000 บาท ถือไม่น้อยกว่า 5 ปีและขายได้เมื่ออายุ 55 ปี</li><li>SSF ที่ซื้อใหม่ตั้งแต่ปี 2568 ไม่ได้สิทธิลดหย่อนแล้ว</li><li>ผู้มีเงินได้นอกจากเงินเดือนตั้งแต่ 120,000 บาท ต้องเทียบภาษีขั้นต่ำ 0.5% ของเงินได้ส่วนนั้นด้วย (ถ้าไม่เกิน 5,000 บาทได้รับยกเว้น)</li><li>ตัวเลขทั้งหมดเป็นการประมาณ ไม่ใช่คำแนะนำด้านภาษีหรือการลงทุน โปรดตรวจเงื่อนไขกับกรมสรรพากรและ บลจ. ก่อนซื้อ</li></ul></div>`;
+    ${taxNotes()}`;
   renderTaxOut(); renderTaxLists();
 }
 function whtCard(r) {
@@ -3561,9 +3598,9 @@ function renderTaxOut() {
     <section class="card panel"><h2>วางแผนซื้อกองทุนลดหย่อนภาษี</h2>
       <div style="overflow-x:auto"><table class="dt" style="min-width:640px"><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">ซื้อได้สูงสุด</th><th scope="col" class="r">จะซื้อ</th><th scope="col">เงื่อนไข</th></tr></thead><tbody>
         <tr><th scope="row">RMF</th><td class="r">${baht(r.rmfRoom)}</td><td class="r">${planInp('rmf', r.rmf)}</td><td class="note">30% ของเงินได้ (${baht(r.inc * 0.3)}) และรวมกลุ่มเกษียณไม่เกิน 500,000 · ใช้กลุ่มเกษียณอื่นไปแล้ว ${baht(r.otherRet)}</td></tr>
-        <tr><th scope="row">ThaiESG</th><td class="r">${baht(r.esgRoom)}</td><td class="r">${planInp('esg', r.esg)}</td><td class="note" rowspan="2">วงเงินร่วมกัน ${baht(r.esgCap)} (30% ของเงินได้ ไม่เกิน 300,000)</td></tr>
+        <tr><th scope="row">ThaiESG</th><td class="r">${baht(r.esgRoom)}</td><td class="r">${planInp('esg', r.esg)}</td><td class="note" rowspan="2">วงเงินร่วมกัน ${baht(r.esgCap)} (30% ของเงินได้ ไม่เกิน ${nTh(TAX_RULES[TXY].esgMax)}) · ถือ ${TAX_RULES[TXY].esgHold} ปีนับจากวันซื้อ</td></tr>
         <tr><th scope="row">ThaiESGX (เงินใหม่)</th><td class="r">${baht(r.esgCap - r.esg)}</td><td class="r">${planInp('esgx', r.esgx)}</td></tr>
-        <tr><th scope="row">ThaiESGX (สับเปลี่ยนจาก LTF)</th><td class="r">${baht(50000)}</td><td class="r">${planInp('ltfx', r.ltfx)}</td><td class="note">เฉพาะผู้ที่สับเปลี่ยน LTF ไปปี 2568 · ปี 2569 ใช้สิทธิได้ไม่เกิน 50,000</td></tr>
+        <tr><th scope="row">ThaiESGX (สับเปลี่ยนจาก LTF)</th><td class="r">${baht(TAX_RULES[TXY].ltfxMax)}</td><td class="r">${planInp('ltfx', r.ltfx)}</td><td class="note">เฉพาะผู้ที่สับเปลี่ยน LTF เกิน 300,000 บาทในปี 2568 · ปี ${TXY} ใช้ได้ 1 ใน 4 ของส่วนที่เกิน ไม่เกิน ${nTh(TAX_RULES[TXY].ltfxMax)}</td></tr>
       </tbody></table></div>
       <div class="kpis">
         <div class="kpi" style="padding:0"><span>ภาษีถ้าไม่ซื้อกองทุนเลย</span><b>${baht(none.tax)}</b></div>
@@ -3594,7 +3631,7 @@ function renderTaxLists() {
   document.querySelector('[data-txlist="esg"]').innerHTML = taxFundList(['ThaiESG', 'ThaiESGX'], 'esg');
   document.querySelector('[data-txlist="rmf"]').innerHTML = taxFundList(['RMF'], 'rmf');
 }
-const saveTX = () => { try { localStorage.setItem('fundhub-tax2', JSON.stringify(TX)); } catch {} };
+const saveTX = () => { try { localStorage.setItem(TAX_RULES[TXY].key, JSON.stringify(TX)); } catch {} };
 $('taxView').addEventListener('change', (e) => {
   const t = e.target.closest('[data-txf]'); if (t) { const [id, name] = t.dataset.txf.split(':'); TXS[id][name] = t.value; renderTaxLists(); return; }
   const i = e.target.closest('[data-tx]'); if (!i) return;
@@ -3610,6 +3647,8 @@ $('taxView').addEventListener('click', (e) => {
   const so = e.target.closest('[data-txsort]'), al = e.target.closest('[data-txall]');
   if (so) { const [id, key] = so.dataset.txsort.split(':'), o = TXS[id]; o.dir = o.key === key ? (o.dir === 'asc' ? 'desc' : 'asc') : TXS_DEF[key]; o.key = key; renderTaxLists(); document.querySelector(`[data-txsort="${id}:${key}"]`)?.focus({ preventScroll: true }); }
   if (al) { const o = TXS[al.dataset.txall]; o.all = !o.all; renderTaxLists(); }
+  const yb = e.target.closest('[data-txyear]');
+  if (yb) { TXY = +yb.dataset.txyear; TX = loadTX(TXY); const y = scrollY; renderTax(); scrollTo(0, y); document.querySelector(`[data-txyear="${TXY}"]`)?.focus({ preventScroll: true }); return; }
   if (e.target.closest('[data-txmax]')) { TX.rmf = ''; TX.esg = ''; TX.esgx = 0; saveTX(); renderTaxOut(); }
   if (e.target.closest('[data-txzero]')) { TX.rmf = 0; TX.esg = 0; TX.esgx = 0; TX.ltfx = 0; saveTX(); renderTaxOut(); }
   if (e.target.closest('[data-txgo]')) { const w = $('txWht'); if (w) { w.closest('details').open = true; w.scrollIntoView({ behavior: 'smooth', block: 'center' }); w.querySelector('select')?.focus({ preventScroll: true }); } }
