@@ -569,13 +569,28 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
 @media (max-width:600px){.nav{scrollbar-width:none;-webkit-overflow-scrolling:touch}.nav::-webkit-scrollbar{display:none}.nav a{flex:none}.sim-k b{font-size:18px}.sim-say{font-size:16.5px}.sim-btns .btn{flex:1}}
 .hd-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}.hd-l li{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line,#E5E7EB);font-size:15px}.hd-l li:first-child{border-top:0}.hd-l b{flex:0 0 128px;white-space:nowrap;font-weight:600}.hd-l span{color:var(--ink2);min-width:0;overflow-wrap:anywhere}.hd-more summary{cursor:pointer;color:var(--acc);font-size:15px;padding:6px 0}.hd-soon{display:inline-block;background:#FEF3C7;color:#92400E;border-radius:999px;padding:1px 10px;font-size:14px;font-weight:600}
 .hd-top{margin:2px 0 0;border:1px solid #F5C26B;background:#FFF7E6;color:#92400E;border-radius:999px;padding:4px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:left}.hd-top:hover{background:#FDECC8}
+/* หน้าติดตามกองที่ติดดาว (#watch) */
+.wk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.wk>*{display:flex;flex-direction:column;gap:2px;padding:14px 16px;text-align:left;font:inherit;color:inherit;min-width:0}.wk button{cursor:pointer}.wk button:hover{border-color:var(--gold)}
+.wk>*>span{font-size:14px;color:var(--mute)}.wk b{font-size:20px;line-height:1.35}.wk small{font-size:13.5px;color:var(--ink2);overflow-wrap:anywhere}
+.wt-h{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}.wt-h h2{margin:0}.wt-h label{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--mute)}.wt-h select{font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.wt{width:100%;border-collapse:collapse;font-size:15px}.wt th,.wt td{padding:12px 14px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}.wt thead th{border-top:0;font-size:14px;font-weight:600;color:var(--mute);background:var(--soft)}
+.wt tbody th{font-weight:400}.wt tbody th>b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:16px}.wt small{display:block;font-size:13.5px;line-height:1.5;color:var(--mute)}.wt tbody th small{max-width:34ch}
+.wt .big{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}.wt td>b{font-weight:600}.wt .stb{margin:-10px -4px -10px -14px}.wt .tag{margin-left:0}.wt .hd-soon{font-size:13.5px}
+.wt tr:has(.stb[aria-pressed=false])>*{opacity:.5}.wt tr:has(.stb[aria-pressed=false])>th{opacity:1}
+.wt-n{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:0;border:0;background:none;font:inherit;font-size:13.5px;color:var(--ink2);cursor:pointer;text-align:left;min-height:28px}.wt-n:hover{text-decoration:underline}.wt-n .nw-tag{font-size:12.5px;padding:1px 8px}
+.wd{list-style:none;margin:0;padding:0}.wd li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;padding:12px 0;border-top:1px solid var(--line)}.wd li:first-child{border-top:0}.wd p{margin:0;line-height:1.6}.wd small{display:block;color:var(--mute);font-size:13.5px;line-height:1.5}
+.wn{padding:14px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.wn:first-of-type{border-top:0;padding-top:0}.wn p{margin:0;line-height:1.65}.wn-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#watchView .panel{scroll-margin-top:170px}
+@media (max-width:900px){.wk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.wk{gap:8px}.wk>*{padding:11px 12px}.wk b{font-size:17px}.wt,.wt tbody{display:block}.wt thead{display:none}.wt tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;padding:14px 16px;border-top:1px solid var(--line)}.wt tbody tr:first-child{border-top:0}
+.wt th,.wt td{display:block;padding:0;border:0}.wt tbody th{grid-column:1/-1}.wt tbody th small{max-width:none}.wt td::before{content:attr(data-l);display:block;font-size:13px;color:var(--faint)}.wd li{grid-template-columns:minmax(0,1fr)}.wt-h label{width:100%}.wt-h select{flex:1}.wt-n{min-height:36px}}
 </style>
 <script src="lib/lwc.js"></script>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="#news"><img class="logo-i" src="icons/logo-128.png" width="40" height="40" alt=""><span><b>Fund Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
-  <nav class="nav" aria-label="เมนู"><a href="#news" id="navNews">ข่าววันนี้</a><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca">จำลองลงทุน</a><a href="#" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
+  <nav class="nav" aria-label="เมนู"><a href="#news" id="navNews">ข่าววันนี้</a><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca">จำลองลงทุน</a><a href="#watch" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
   <div id="jump" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" id="jumpQ" placeholder="ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN" aria-label="ค้นหากองทุนอื่นเพื่อดูสรุป" role="combobox" aria-expanded="false" aria-controls="jumpList" aria-autocomplete="list" autocomplete="off">
     <ul id="jumpList" role="listbox" hidden></ul></div>
@@ -663,6 +678,7 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
 <main class="wrap" id="compareView" hidden></main>
 <main class="wrap" id="holdView" hidden></main>
 <main class="wrap" id="newsView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
+<main class="wrap" id="watchView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="aboutView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="taxView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="dcaView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
@@ -1342,6 +1358,14 @@ function holLink(f) {
   const n = amcShort(f.amc) + ' ' + (META?.amcs?.[f.amc]?.[1] || '');
   return (HOL_LINK_NAME.find(([re]) => re.test(n)) || [])[1] || '';
 }
+/* กองต่างประเทศที่ตารางของปีหน้า (หรือปีนี้ที่ยังเหลืออีกหลายวัน) มีแต่วันหยุดไทย: คืนปีนั้น เพื่อบอกว่ารายการยังไม่ครบ */
+function holThOnly(f, rows, today) {
+  const up = rows.filter((r) => r[0] >= today), foreign = !!(f.master || (f.region && f.region !== 'th'));
+  return (foreign || rows.some((r) => !r[1].startsWith('วันหยุดไทย') || r[1].includes('กองทุนหลัก'))) && [...new Set(up.map((r) => r[0].slice(0, 4)))].find((y) => {
+    const ys = up.filter((r) => r[0].startsWith(y));
+    return (y > today.slice(0, 4) || ys.length >= 8) && ys.every((r) => r[1].startsWith('วันหยุดไทย') && !r[1].includes(' · '));
+  });
+}
 function holHtml(f, H) {
   const rows = H?.proj?.[f.proj] || [];
   const foreign = !!(f.master || (f.region && f.region !== 'th'));
@@ -1358,11 +1382,7 @@ function holHtml(f, H) {
   const li = (r) => `<li><b>${hdDate(r[0])}</b><span>${esc(r[1])}</span></li>`;
   const first = up.slice(0, 6), rest = up.slice(6);
   const near = Math.round((new Date(up[0][0]) - new Date(today)) / 864e5);
-  // กองต่างประเทศที่ตารางของปีหน้า (หรือปีนี้ที่ยังเหลืออีกหลายวัน) มีแต่วันหยุดไทย: บอกว่ารายการยังไม่ครบ
-  const thOnly = (foreign || rows.some((r) => !r[1].startsWith('วันหยุดไทย') || r[1].includes('กองทุนหลัก'))) && [...new Set(up.map((r) => r[0].slice(0, 4)))].find((y) => {
-    const ys = up.filter((r) => r[0].startsWith(y));
-    return (y > today.slice(0, 4) || ys.length >= 8) && ys.every((r) => r[1].startsWith('วันหยุดไทย') && !r[1].includes(' · '));
-  });
+  const thOnly = holThOnly(f, rows, today);
   return `<section class="card panel hd">${head}
     ${near <= 1 ? `<p style="margin:2px 0 8px"><span class="hd-soon">${near === 0 ? 'หยุดวันนี้' : 'หยุดพรุ่งนี้'}</span></p>` : '<div style="height:4px"></div>'}
     <ul class="hd-l">${first.map(li).join('')}</ul>
@@ -2310,6 +2330,100 @@ async function fundNewsBox(f) {
     <p>${esc(why)}</p>${ids.length ? `<div class="fnb-l">ข่าวที่เกี่ยวข้อง: ${ids.filter((i) => NEWSF.stories[i]).map((i) => `<a href="#news-full" data-gostory="${i}">${esc(NEWSF.stories[i].t)} ›</a>`).join('')}</div>` : ''}
     <small class="fnb-n">สรุปโดย AI จากข่าวของวันนั้น เป็นมุมมองระยะสั้นต่อกลุ่มสินทรัพย์ ไม่ใช่การคาดการณ์หรือคำแนะนำซื้อขายกองนี้</small>`;
 }
+
+/* ---------- ติดตามกองที่ติดดาว (#watch): NAV ล่าสุด ข่าว ปันผล วันหยุดซื้อขาย ในหน้าเดียว ---------- */
+const WATCH_DAYS = 14, WATCH_DIV = 30;
+const WATCH_SORT = { star: 'ติดดาวล่าสุด', move: 'NAV ขยับมากสุด', hol: 'วันหยุดใกล้สุด', div: 'ปันผลล่าสุด' };
+let watchSort = 'star';
+/* NAV ล่าสุดเทียบกับวันทำการก่อนหน้า · ถ้าวันนั้นขึ้น XD คืนผลที่บวกปันผลกลับด้วย จะได้ไม่เข้าใจว่ากองขาดทุน */
+function navMove(f) {
+  const s = navSeries(f), e = s ? s.t.length - 1 : 0; if (e < 1) return null;
+  const xd = xdOf({ name: f.code, ...s, dv: histOf(f)?.dv || [] }).filter((x) => x.ok && x.d === s.t[e]).reduce((a, x) => a + x.amt, 0);
+  return { nav: s.v[e], day: s.t[e], prev: s.t[e - 1], chg: (s.v[e] / s.v[e - 1] - 1) * 100, xd, tot: ((s.v[e] + xd) / s.v[e - 1] - 1) * 100, stale: !!navStale(f) };
+}
+function watchData(H, N) {
+  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), gap = (d) => Math.round(dayNo(d) - dayNo(today));
+  const L = [...STARS].reverse().map((c) => byCode.get(c)).filter(Boolean).map((f) => {
+    const rows = H?.proj?.[f.proj] || [], up = rows.filter((r) => r[0] >= today), k = assetOf(f), vw = N?.views?.[k];
+    return { f, m: navMove(f), r1: ret1Now(f), dv: divStats(f), up, thOnly: holThOnly(f, rows, today), next: up[0] ? gap(up[0][0]) : null, k, vw };
+  });
+  const by = { move: (x) => (x.m && !x.m.stale ? -Math.abs(x.m.tot) : 1), hol: (x) => x.next ?? 1e4, div: (x) => (x.dv ? -dayNo(x.dv.day) : 1) }[watchSort];
+  if (by) L.sort((a, b) => by(a) - by(b));
+  return { L, today, gap };
+}
+const watchCode = (f) => `<a class="fl" href="#f=${encodeURIComponent(f.code)}">${esc(f.code)}</a>`;
+const upDown = (v) => (Math.abs(v) < .005 ? '' : v > 0 ? 'up' : 'down');
+const chgTxt = (v) => signed(v) || '0.00%';
+const VIEW_LAB = { g: 'บวก', y: 'กลาง', r: 'ระวัง' };
+function watchRow({ f, m, r1, dv, up, next, vw }, D) {
+  const na = (t) => `<span class="na">${t}</span>`, u = isUsd(f) ? 'USD' : 'บาท', soon = (t) => `<span class="hd-soon">${t}</span>`;
+  const nav = !m ? na(f.ipo ? 'กองใหม่ ยังไม่มี NAV' : 'ไม่มีข้อมูล NAV') : m.stale ? `<b>${m.nav.toFixed(4)}</b><small>NAV หยุดที่ ${dayStr(m.day)}</small>`
+    : `<span class="big ${upDown(m.chg)}">${chgTxt(m.chg)}</span><small>${m.nav.toFixed(4)} ${u}<br>${dayStr(m.day)} เทียบ ${dayStr(m.prev, { day: 'numeric', month: 'short' })}</small>${m.xd ? `<small><b>XD ${xdAmt(m.xd)}</b> รวมปันผลแล้ว ${chgTxt(m.tot)}</small>` : ''}`;
+  const ret = !r1 ? na('–') : `<span class="big ${upDown(r1.v)}">${chgTxt(r1.v)}</span>${r1.k === 'full' ? '<small>รวมปันผล</small>' : r1.k === 'none' || r1.k === 'part' ? '<small>ยังไม่รวมปันผล</small>' : ''}`;
+  const dg = dv && D.gap(dv.day);
+  const div = dv ? `<b>${xdAmt(dv.amt)} ${u}</b><small>${dg > 0 ? 'จะจ่าย' : 'จ่าย'} ${divDay(dv.day)}</small>${dg >= -WATCH_DIV ? soon(dg > 0 ? 'รอจ่าย' : dg === 0 ? 'จ่ายวันนี้' : `${-dg} วันก่อน`) : ''}` : f.div === 'จ่าย' ? na('ไม่มีรายการในข้อมูล') : na(f.div === 'ไม่จ่าย' ? 'นโยบายไม่จ่าย' : '–');
+  const hl = !up.length && holLink(f), hol = up.length ? `<b>${hdDate(up[0][0], { weekday: 'short', day: 'numeric', month: 'short' })}</b>${next <= 1 ? ` ${soon(next ? 'พรุ่งนี้' : 'วันนี้')}` : ''}<small>${esc(up[0][1])}</small>` : hl ? `${na('ไม่มีตารางในระบบ')}<small><a href="${esc(hl)}" target="_blank" rel="noopener">ดูที่ ${esc(amcShort(f.amc))} ›</a></small>` : na('ไม่มีตารางในระบบ');
+  return `<tr><th scope="row"><b>${starBtn(f.code)} ${watchCode(f)}</b><small>${esc(f.name || f.en)}</small>${vw ? `<button type="button" class="wt-n" data-wgo="wNews"><span class="nw-tag ${vw[1]}">${VIEW_LAB[vw[1]]}</span>ข่าววันนี้: ${esc(vw[0])}</button>` : ''}</th>
+    <td data-l="NAV ล่าสุด">${nav}</td><td data-l="ผลตอบแทน 1 ปี">${ret}</td><td data-l="ปันผลล่าสุด">${div}</td><td data-l="วันหยุดซื้อขายถัดไป">${hol}</td></tr>`;
+}
+function watchHol({ L, today, gap }) {
+  const by = new Map(), codes = (a) => a.map((x) => watchCode(x.f)).join(', ');
+  L.forEach((x) => x.up.filter((r) => gap(r[0]) <= WATCH_DAYS).forEach(([d, why]) => { const g = by.get(d) || new Map(); by.set(d, g); g.set(why, [...(g.get(why) || []), x]); }));
+  const days = [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1)), none = L.filter((x) => !x.up.length), th = L.filter((x) => x.thOnly);
+  const li = ([d, g]) => { const n = gap(d); return `<li><div><b>${hdDate(d, { weekday: 'short', day: 'numeric', month: 'short' })}</b> ${n <= 1 ? `<span class="hd-soon">${n ? 'พรุ่งนี้' : 'วันนี้'}</span>` : `<small>อีก ${n} วัน</small>`}</div><div>${[...g].map(([why, xs]) => `<p>${codes(xs)}<small>${esc(why)}</small></p>`).join('')}</div></li>`; };
+  return `<section class="card panel" id="wHol"><h2>วันหยุดซื้อขายใน ${WATCH_DAYS} วันข้างหน้า</h2>
+    ${days.length ? `<ul class="wd">${days.map(li).join('')}</ul>` : `<p class="note">ไม่มีวันหยุดในตารางของกองที่ติดดาว</p>`}
+    ${th.length ? `<p class="note"><b>ตารางอาจยังไม่ครบ:</b> ${codes(th)} ปี ${+th[0].thOnly + 543} ยังมีเฉพาะวันหยุดไทย วันหยุดของต่างประเทศยังไม่ประกาศ</p>` : ''}
+    ${none.length ? `<p class="note"><b>ไม่มีตารางวันหยุดในระบบ:</b> ${codes(none)} ตรวจกับ บลจ. ก่อนส่งคำสั่ง</p>` : ''}
+    <p class="note">ที่มา: ประกาศของ บลจ. ซึ่งอาจเปลี่ยนวันหยุดได้ ควรตรวจกับ บลจ. ก่อนส่งคำสั่ง</p></section>`;
+}
+function watchNews({ L }, N) {
+  if (!N) return '<section class="card panel" id="wNews"><h2>ข่าววันนี้ที่เกี่ยวกับกองที่ติดดาว</h2><p class="note">โหลดข่าวไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p></section>';
+  const g = new Map(), dt = hdDate(N.date, { day: 'numeric', month: 'short', year: 'numeric' }), none = L.filter((x) => !x.vw);
+  L.filter((x) => x.vw).forEach((x) => g.set(x.k, [...(g.get(x.k) || []), x]));
+  return `<section class="card panel" id="wNews"><h2>ข่าววันนี้ที่เกี่ยวกับกองที่ติดดาว <span style="font-weight:400;font-size:15px;color:var(--faint)">· ${esc(dt)}</span></h2>
+    ${[...g.values()].sort((a, b) => 'ryg'.indexOf(a[0].vw[1]) - 'ryg'.indexOf(b[0].vw[1])).map((xs) => { const [name, v, why, ids] = xs[0].vw; return `<div class="wn"><div class="wn-h"><span class="nw-tag ${v}">${VIEW_LAB[v]}</span><b>${esc(name)}</b><span>${xs.map((x) => watchCode(x.f)).join(', ')}</span></div><p>${esc(why)}</p>${ids.some((i) => N.stories[i]) ? `<div class="fnb-l">${ids.filter((i) => N.stories[i]).map((i) => `<a href="#news-full" data-gostory="${i}">${esc(N.stories[i].t)} ›</a>`).join('')}</div>` : ''}</div>`; }).join('')}
+    ${none.length ? `<p class="note">ไม่มีประเด็นเฉพาะ: ${none.map((x) => watchCode(x.f)).join(', ')}</p>` : ''}
+    <p class="note">สรุปโดย AI จากข่าวของวันนั้น เป็นมุมมองระยะสั้นต่อกลุ่มสินทรัพย์ ไม่ใช่การคาดการณ์หรือคำแนะนำซื้อขายกองใด</p></section>`;
+}
+function watchKpis(D) {
+  const mv = D.L.filter((x) => x.m && !x.m.stale), n = (s) => mv.filter((x) => upDown(x.m.chg) === s).length;
+  const hs = D.L.filter((x) => x.next != null && x.next <= WATCH_DAYS), h0 = Math.min(...hs.map((x) => x.next)), hn = hs.filter((x) => x.next === h0);
+  const dv = D.L.filter((x) => x.dv && D.gap(x.dv.day) >= -WATCH_DIV), bad = D.L.filter((x) => x.vw?.[1] === 'r');
+  const box = (go, t, b, s) => `<button type="button" class="card" data-wgo="${go}"><span>${t}</span><b>${b}</b><small>${s}</small></button>`, names = (a) => a.slice(0, 2).map((x) => esc(x.f.code)).join(', ') + (a.length > 2 ? ` และอีก ${a.length - 2} กอง` : '');
+  return `<div class="wk">${box('wFunds', 'NAV ล่าสุดของแต่ละกอง', `<span class="up">ขึ้น ${n('up')}</span> · <span class="down">ลง ${n('down')}</span>`, n('') ? `ไม่เปลี่ยน ${n('')} กอง` : 'เทียบวันทำการก่อนหน้า')}
+    ${box('wHol', 'วันหยุดซื้อขายใกล้สุด', hs.length ? hdDate(hn[0].up[0][0], { weekday: 'short', day: 'numeric', month: 'short' }) : `ไม่มีใน ${WATCH_DAYS} วัน`, hs.length ? `หยุด ${hn.length} กอง` : 'ตามตารางที่มีในระบบ')}
+    ${box('wFunds', `ปันผลใน ${WATCH_DIV} วันล่าสุด`, dv.length ? `${dv.length} กอง` : 'ไม่มีรายการ', names(dv))}
+    ${box('wNews', 'ข่าววันนี้ที่ให้ระวัง', bad.length ? `${bad.length} กอง` : 'ไม่มี', names(bad))}</div>`;
+}
+let WATCH_H = null;
+function renderWatch() {
+  const v = $('watchView'), lost = [...STARS].filter((c) => !byCode.has(c)), n = STARS.size - lost.length;
+  const head = `<div><h1>กองที่ติดดาว</h1><p class="lead">${n ? `ติดตาม ${n} กอง: NAV ล่าสุด ข่าว ปันผล และวันหยุดซื้อขาย` : 'รวม NAV ล่าสุด ข่าว ปันผล และวันหยุดซื้อขายของกองที่คุณติดดาวไว้หน้าเดียว'}</p></div>`;
+  const gone = lost.length ? `<p class="note">ไม่พบในข้อมูลล่าสุด อาจเปลี่ยนรหัสหรือปิดกองแล้ว: ${lost.map((c) => `${starBtn(c)} ${esc(c)}`).join(' ')}</p>` : '';
+  if (!n) { v.innerHTML = `${head}<section class="card panel"><h2>ยังไม่มีกองที่ติดดาว</h2><p style="margin:0">กด ☆ หน้ารหัสกองในหน้าค้นหาหรือหน้าสรุปกอง แล้วกลับมาดูที่นี่</p><p style="margin:0"><a class="btn pri dbtn" href="#">ค้นหากองทุน</a></p></section>${gone}`; return; }
+  const D = watchData(WATCH_H, NEWSF);
+  v.innerHTML = `${head}${watchKpis(D)}
+    <section class="card" id="wFunds" style="overflow:hidden;scroll-margin-top:170px"><div class="wt-h" style="padding:16px"><h2 style="font-size:20px">กองของคุณ</h2><label>เรียงตาม <select id="wSort">${Object.entries(WATCH_SORT).map(([k, t]) => `<option value="${k}"${k === watchSort ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <table class="wt"><thead><tr><th scope="col" style="width:34%">กองทุน</th><th scope="col">NAV ล่าสุด</th><th scope="col">ผลตอบแทน 1 ปี</th><th scope="col">ปันผลล่าสุด</th><th scope="col" style="width:20%">วันหยุดซื้อขายถัดไป</th></tr></thead><tbody>${D.L.map((x) => watchRow(x, D)).join('')}</tbody></table></section>
+    ${watchHol(D)}${watchNews(D, NEWSF)}${gone}
+    <div class="nw-cta"><a class="btn dbtn dbtn-web" href="#" data-wlist>ดูในตารางค้นหา</a>${n > 1 && n <= 4 ? `<a class="btn dbtn dbtn-exp" href="#compare=${encodeURIComponent(D.L.map((x) => x.f.code).join(','))}">เปรียบเทียบ ${n} กองนี้</a>` : ''}</div>
+    <p class="note">% ในช่อง NAV ล่าสุดคือการเปลี่ยนแปลงจากวันทำการก่อนหน้าของกองนั้น กองต่างประเทศมักประกาศ NAV ช้ากว่ากองไทย วันที่จึงไม่ตรงกัน · ผลตอบแทน 1 ปีคำนวณจาก NAV ล่าสุด ถ้ามีรายการปันผลครบจะรวมปันผล ก่อนหักภาษี · รายการติดดาวเก็บในเบราว์เซอร์นี้เท่านั้น เครื่องอื่นจะไม่เห็น<br>ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน</p>`;
+}
+async function openWatch(seq) {
+  const fs = [...STARS].map((c) => byCode.get(c)).filter(Boolean);
+  if (fs.length) {
+    $('watchView').innerHTML = `<div><h1>กองที่ติดดาว</h1></div><div class="skw" role="status" aria-label="กำลังโหลดกองที่ติดดาว">${SKC(4)}${SKC(5)}</div>`;
+    const [H] = await Promise.all([loadHol(), NEWSF || newsJson('full.json').then((n) => { NEWSF = n; }).catch(() => null), ...[...new Set(fs.map(bucketOf))].map(loadHist)]);
+    WATCH_H = H;
+  }
+  if (seq === routeSeq) renderWatch();
+}
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-wgo]'); if (g) $(g.dataset.wgo)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  if (e.target.closest('[data-wlist]')) { st.starOnly = true; $('starOnly').checked = true; }
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'wSort') { watchSort = e.target.value; renderWatch(); $('wSort').focus(); } });
 
 /* ---------- TradingView (เฉพาะเว็บจริงบน GitHub Pages; artifact บล็อกสคริปต์ภายนอก) ---------- */
 const TV_ON = /github\.io$/.test(location.hostname);
@@ -3904,8 +4018,8 @@ async function route() {
   $('holdView').hidden = !(hm && META);
   if (hm && META) {   // กองที่ถือหลักทรัพย์ตัวนี้
     if (!$('listView').hidden) lastScroll = scrollY;
-    ['listView', 'detailView', 'compareView', 'taxView', 'dcaView', 'aboutView', 'newsView'].forEach((id) => { if ($(id)) $(id).hidden = true; });
-    ['navNews', 'navList', 'navTax', 'navDca'].forEach((id) => $(id)?.removeAttribute('aria-current'));
+    ['listView', 'detailView', 'compareView', 'taxView', 'dcaView', 'aboutView', 'newsView', 'watchView'].forEach((id) => { if ($(id)) $(id).hidden = true; });
+    ['navNews', 'navList', 'navTax', 'navDca', 'navStar'].forEach((id) => $(id)?.removeAttribute('aria-current'));
     LISTV = false; $('jump').hidden = true; closeJump(); renderTray();
     scrollTo(0, 0); loading($('holdView')); await loadMaster();
     if (seq === routeSeq) { let k = ''; try { k = decodeURIComponent(hm[1]); } catch {} renderHold(k); }
@@ -3927,19 +4041,21 @@ async function route() {
   const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, rk = (location.hash.split('=')[0] || '#') + (f ? f.code : '');
   const rkChanged = rk !== PREV_RK;
   if (META) { if (!cmp && PREV_RK !== null && rk !== PREV_RK && CMP.length) { CMP = []; saveCmp(); } PREV_RK = rk; }
-  const tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news', newsF = location.hash === '#news-full';
-  if ((f || miss || cmp || tax || about || news || newsF) && !$('listView').hidden) lastScroll = scrollY;
+  const tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news', newsF = location.hash === '#news-full', watch = location.hash === '#watch' && !!META;
+  if ((f || miss || cmp || tax || about || news || newsF || watch) && !$('listView').hidden) lastScroll = scrollY;
   $('aboutView').hidden = !about; $('newsView').hidden = !(news || newsF);
-  $('listView').hidden = !!(f || miss || cmp || tax || about || news || newsF); $('detailView').hidden = !(f || miss); $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
+  $('watchView').hidden = !watch; $('listView').hidden = !!(f || miss || cmp || tax || about || news || newsF || watch); $('detailView').hidden = !(f || miss); $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
   (news || newsF) ? $('navNews').setAttribute('aria-current', 'page') : $('navNews').removeAttribute('aria-current');
-  !(f || miss || cmp || tax || about || news || newsF) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
+  !(f || miss || cmp || tax || about || news || newsF || watch) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
   tax && !dca ? $('navTax').setAttribute('aria-current', 'page') : $('navTax').removeAttribute('aria-current');
   dca ? $('navDca').setAttribute('aria-current', 'page') : $('navDca').removeAttribute('aria-current');
+  watch ? $('navStar').setAttribute('aria-current', 'page') : $('navStar').removeAttribute('aria-current');
   renderTray();
-  LISTV = !(f || miss || cmp || tax || about || news || newsF);
-  setTitle(f ? `${f.code} · ${f.name || f.en || ''}` : miss ? `ไม่พบกองทุน ${code}` : cmp ? `เปรียบเทียบ ${CMP.join(', ')}` : dca ? 'จำลองการลงทุนย้อนหลัง' : tax ? 'วางแผนลดหย่อนภาษี' : about ? 'เกี่ยวกับข้อมูล' : newsF ? 'ข่าววันนี้ ฉบับเต็ม' : news ? 'ข่าววันนี้' : 'ค้นหากองทุน'); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
+  LISTV = !(f || miss || cmp || tax || about || news || newsF || watch);
+  setTitle(f ? `${f.code} · ${f.name || f.en || ''}` : miss ? `ไม่พบกองทุน ${code}` : cmp ? `เปรียบเทียบ ${CMP.join(', ')}` : dca ? 'จำลองการลงทุนย้อนหลัง' : tax ? 'วางแผนลดหย่อนภาษี' : about ? 'เกี่ยวกับข้อมูล' : watch ? 'กองที่ติดดาว' : newsF ? 'ข่าววันนี้ ฉบับเต็ม' : news ? 'ข่าววันนี้' : 'ค้นหากองทุน'); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
   if (miss) { scrollTo(0, 0); renderMissing(code); return; }
   if (about) { scrollTo(0, 0); renderAbout(); return; }
+  if (watch) { scrollTo(0, 0); await openWatch(seq); return; }
   if (news) { scrollTo(0, 0); renderNews(); return; }
   if (newsF) { scrollTo(0, 0); renderNewsFull().then(() => { const i = window.__goStory; window.__goStory = null; const el = i != null && document.getElementById('nf-story-' + i); if (el) { requestAnimationFrame(() => { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('nf-hit'); setTimeout(() => el.classList.remove('nf-hit'), 2600); }); } }); return; }
   if (dca) { if (rkChanged) { SIM = { ...SIM0, w: {} }; if (!/^#dca=/.test(location.hash)) DCAF = []; } scrollTo(0, 0); renderDcaView(); const bs = [...new Set(DCAF.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))]; await Promise.all(bs.map(loadHist)); if (seq === routeSeq) renderDcaView(); return; }
@@ -4059,7 +4175,6 @@ $('sort').addEventListener('change', () => { const [k, d] = $('sort').value.spli
 $('inst').addEventListener('change', () => { st.inst = $('inst').checked; renderList(); });
 $('nofs').addEventListener('change', () => { st.nofs = $('nofs').checked; renderList(); });
 $('starOnly').addEventListener('change', () => { st.starOnly = $('starOnly').checked; renderList(); });
-$('navStar').addEventListener('click', (e) => { e.preventDefault(); st.starOnly = true; $('starOnly').checked = true; if (location.hash) location.hash = ''; else route(); });
 { const setF = (o) => { $('fpanel').hidden = !o; $('fToggle').setAttribute('aria-expanded', o); try { localStorage.setItem('fundhub-fopen', o ? '1' : ''); } catch {} };
   let o0 = false; try { o0 = localStorage.getItem('fundhub-fopen') === '1'; } catch {}
   setF(o0); $('fToggle').addEventListener('click', () => setF($('fpanel').hidden)); }
