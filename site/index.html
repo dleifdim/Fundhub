@@ -513,6 +513,10 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .tag.dv-full{background:light-dark(#DDF3E4,#17402A);color:light-dark(#14532D,#BBF7D0)}.tag.dv-part,.tag.dv-none{background:light-dark(#FEF0C7,#4A3708);color:light-dark(#7A4B00,#FDE68A)}
 .dv-tags{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}.dv-tags .tag:first-child{margin-left:0}.dv-sub{display:block;font-size:12.5px;color:var(--mute);font-weight:400}
 .dv-ln{display:block;margin-left:18px}.dv-ln:empty{display:none}.dv-ln .tag{margin-left:0}
+.dvs{padding:16px 20px;display:flex;flex-direction:column;gap:10px;border-left:4px solid var(--gold2)}.dvs-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}.dvs-g>div{display:flex;flex-direction:column;gap:2px;min-width:0}.dvs-g span{font-size:15px;color:var(--mute)}.dvs-g b{font-size:22px;line-height:1.35}.dvs-g small{font-size:14px;color:var(--ink2)}
+.dvs-f{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;justify-content:space-between}.dvs-f .note{flex:1 1 320px}.dvs-f button{border:none;background:none;padding:0;min-height:40px;font:inherit;font-size:15px;font-weight:600;color:var(--acc);cursor:pointer}
+@media (max-width:600px){.dvs{padding:14px 16px}.dvs-g{grid-template-columns:minmax(0,1fr);gap:0}.dvs-g>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--soft)}.dvs-g b{font-size:18px;text-align:right}.dvs-g small{grid-column:1/-1;text-align:right}}
+.dvy{display:flex;flex-direction:column;gap:8px}.dvy>div{display:grid;grid-template-columns:44px minmax(0,1fr) 116px;gap:10px;align-items:center;font-size:15px}.dvy i{display:block;height:16px;min-width:2px;background:var(--acc);border-radius:0 4px 4px 0}.dvy b{text-align:right;font-weight:600}.dvy small{font-size:13px;font-weight:400;color:var(--faint)}.dvy .na{font-weight:400;font-size:13.5px}
 .dv-warn{background:light-dark(#FFF7E0,#2E2408);border-left:4px solid #D49A1F;border-radius:8px;padding:10px 14px;font-size:15px;line-height:1.6;color:var(--ink2)}.dv-warn p{margin:0}.dv-warn p+p{margin-top:6px}
 .sim-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}.sim-k{background:var(--soft);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.sim-k span{font-size:13px;color:var(--mute)}.sim-k b{font-size:21px;font-variant-numeric:tabular-nums}.sim-k small{font-size:12px;color:var(--faint)}
 .sim-chart{height:300px;position:relative}.sim-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}.sim-leg span{display:inline-flex;align-items:center;gap:6px}.sim-leg i{display:inline-block;width:16px;height:3px;border-radius:2px}
@@ -2279,6 +2283,7 @@ function renderAbout() {
       ['ผลตอบแทนตาม Factsheet', 'ตัวเลขที่ บลจ. รายงานใน Factsheet เป็นผลตอบแทนหลังหักค่าใช้จ่ายแล้ว ช่วง 3 ปีขึ้นไปแสดงเป็นอัตราเฉลี่ยต่อปี'],
       ['ผลตอบแทนจาก NAV', 'คำนวณจากการเปลี่ยนแปลงของ NAV ถึงวันล่าสุด ไม่รวมเงินปันผลที่จ่ายออก จึงอาจต่างจากตัวเลขใน Factsheet ทั้งจากวันที่ที่ต่างกันและจากปันผล ข้อมูลก่อน 13 เดือนล่าสุดเก็บสัปดาห์ละ 1 จุด'],
       ['ปันผลในหน้าลงทุนย้อนหลัง', 'รวมปันผลตามรายการของ ก.ล.ต. โดยถือว่านำไปซื้อกองเดิมเพิ่มในวันที่ NAV ลดเพราะจ่ายปันผล ยังไม่หักภาษีเงินปันผล รายการมีตั้งแต่ ม.ค. 2567 ยกเว้นกองของ SCBAM ที่ใช้ประวัติจากเว็บ บลจ. ซึ่งย้อนได้ตั้งแต่จัดตั้งกอง กองที่ไม่มีรายการคิดจาก NAV อย่างเดียวและขึ้นว่า "ยังไม่รวมปันผล"'],
+      ['สถิติปันผลในหน้ากองทุน', 'รวมปันผลตามวันที่จ่าย % ของ NAV คือปันผลที่จ่ายใน 12 เดือนล่าสุดหารด้วย NAV ล่าสุด เป็นข้อมูลในอดีต ไม่ได้รับประกันว่าจะจ่ายเท่าเดิม และไม่ใช่ผลตอบแทนของกอง รายการของ ก.ล.ต. มีตั้งแต่ ม.ค. 2567 และอาจขาดบางรายการ'],
       ['ค่าใช้จ่ายรวมต่อปี', 'ค่าธรรมเนียมและค่าใช้จ่ายรวมทั้งหมดที่เรียกเก็บจริงตาม Factsheet ส่วนเพดานคืออัตราสูงสุดที่โครงการกำหนดไว้'],
       ['ขนาดกองทุน (AUM)', 'มูลค่าทรัพย์สินสุทธิของทุกชนิดหน่วยในโครงการเดียวกันรวมกัน ณ วันที่ระบุ'],
       ['กองที่โดดเด่นในกลุ่ม', 'เทียบกองที่ลงทุนในกองทุนหลักเดียวกัน แยกตามการป้องกันความเสี่ยงค่าเงิน ค่าที่ต่างจากค่ากลางของกลุ่มเกิน 5 จุดจะไม่นำมาจัดอันดับ เพราะอาจเป็นข้อมูลที่รายงานผิดพลาด'],
@@ -2400,6 +2405,7 @@ function renderDetail(f) {
       ${kpi('ค่าใช้จ่ายรวมต่อปี', t == null ? '–' : +t.toFixed(3) + '%', tr && num(tr.rate) != null ? 'เพดานตามโครงการ ' + +num(tr.rate).toFixed(2) + '%' : '')}
       ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur), sub?.period && esc(sub.period), sd && `<span style="color:var(--down);font-weight:600">NAV ลดราว ${sd[2].toFixed(1)}% เมื่อ ${dayStr(sd[1], { day: 'numeric', month: 'short', year: '2-digit' })} ช่วงเดียวกับที่ ${esc(sd[0])} ขึ้น XD</span> อาจมีการจ่ายเงินที่ไม่อยู่ในข้อมูล ก.ล.ต.`].filter(Boolean).join(' · '))}
     </div>
+    ${divStrip(f)}
     <section class="card fnb" id="fundNews" aria-live="polite"><i class="sk" style="width:40%;height:20px"></i><i class="sk" style="margin-top:10px"></i></section>
     ${hasFs ? `<div class="cols">
       <div class="col-a" style="flex:999 1 560px;display:flex;flex-direction:column;gap:20px">
@@ -3327,17 +3333,52 @@ function navPanel(f) {
     <a class="mlink" style="align-self:flex-start" href="#compare" data-cmpwith="${esc(f.code)}">เปรียบเทียบกองนี้กับกองอื่น →</a>
     <p class="note">ผลตอบแทนคำนวณจาก NAV ไม่รวมเงินปันผลที่จ่ายออก ลูกศร XD บนกราฟคือวันที่ NAV ลดลงเพราะจ่ายปันผล ข้อมูลก่อน 13 เดือนล่าสุดแสดงสัปดาห์ละจุด${isUsd(f) ? ' · กองนี้ซื้อขายเป็นดอลลาร์สหรัฐ ผลตอบแทนจึงไม่รวมผลจากค่าเงินบาท' : ''}</p></section>`;
 }
+/* สถิติปันผลของกอง: ครั้งล่าสุด, 12 เดือนล่าสุด (จำนวนครั้งนับตามวันจ่าย), % ของ NAV ล่าสุด, รวมรายปีตามวันจ่าย
+   ปีที่ไม่มีรายการไม่ได้แปลว่าไม่จ่าย จึงเก็บเป็น null ไม่ใช่ 0 · gaps = ช่วงที่ NAV ลดเหมือนจ่ายปันผลแต่ไม่มีรายการ */
+const DIV_YEARS = 10;
+function divStats(f) {
+  const dv = histOf(f)?.dv || []; if (!dv.length) return null;
+  const r4 = (x) => +x.toFixed(4), today = Math.floor(Date.now() / 864e5), last = today - 365;
+  const d12 = dv.filter(([d]) => Date.parse(d + 'T00:00:00Z') / 864e5 >= last), y12 = r4(d12.reduce((a, [, v]) => a + v, 0));
+  const s = navSeries(f), nav = s && !navStale(f) ? s.v[s.v.length - 1] : null;
+  const by = new Map(); dv.forEach(([d, v]) => { const y = +d.slice(0, 4), o = by.get(y) || { sum: 0, days: new Set() }; o.sum += v; o.days.add(d); by.set(y, o); });
+  const y1 = Math.max(new Date().getFullYear(), ...by.keys()), y0 = Math.min(...by.keys()), years = [];
+  for (let y = y1; y >= y0; y--) { const o = by.get(y); years.push({ y, sum: o ? r4(o.sum) : null, n: o ? o.days.size : 0 }); }
+  const q = s && simSeries(f), gaps = q ? divGaps(f, divAdj(f, q), Math.max(q.t[0], DIV_FROM), q.t[q.t.length - 1]) : [];
+  const d0 = dv[0][0];
+  return { dv, day: d0, amt: r4(dv.filter(([d]) => d === d0).reduce((a, [, v]) => a + v, 0)), n12: new Set(d12.map(([d]) => d)).size, y12, nav, navDay: s ? s.t[s.t.length - 1] : null, pct: nav && y12 ? y12 / nav * 100 : null, years, gaps, gap12: gaps.filter((t) => t >= last) };
+}
+const divDay = (d) => dayStr(Date.parse(d + 'T00:00:00Z') / 864e5, { day: 'numeric', month: 'short', year: 'numeric' });
+/* สรุปปันผลใต้ตัวเลขหลักของหน้ากอง รายละเอียดอยู่ใน divPanel */
+function divStrip(f) {
+  if (!window.__HIST[bucketOf(f)]) return f.div === 'จ่าย' ? '<section class="card dvs" role="status" aria-label="กำลังโหลดปันผล"><i class="sk" style="height:64px"></i></section>' : '';
+  const x = divStats(f); if (!x) return '';
+  const u = curU(f), miss = x.gap12.length ? ` ข้อมูลอาจขาดปันผลช่วง ${[...new Set(x.gap12.map(thM))].join(', ')} ยอดจริงอาจสูงกว่านี้` : '';
+  return `<section class="card dvs" aria-label="สรุปปันผล"><div class="dvs-g">
+      <div><span>ปันผลล่าสุด</span><b>${xdAmt(x.amt)} ${u}/หน่วย</b><small>จ่ายเมื่อ ${divDay(x.day)}</small></div>
+      <div><span>12 เดือนล่าสุด</span><b>${x.n12 ? `${x.n12} ครั้ง` : 'ไม่มีรายการ'}</b>${x.n12 ? `<small>รวม ${xdAmt(x.y12)} ${u}/หน่วย</small>` : ''}</div>
+      <div><span>ปันผล 12 เดือน เทียบกับ NAV</span><b>${x.pct == null ? '–' : x.pct.toFixed(2) + '%'}</b>${x.pct == null ? '' : `<small>ของ NAV ${x.nav.toFixed(4)} ณ ${dayStr(x.navDay)}</small>`}</div>
+    </div><div class="dvs-f"><p class="note">เป็นปันผลที่จ่ายไปแล้ว ไม่ได้รับประกันว่าจะจ่ายเท่าเดิม และไม่ใช่ผลตอบแทนของกอง เพราะ NAV ลดลงตามเงินที่จ่ายออก${miss}</p><button type="button" data-godiv>ดูประวัติและยอดรายปี ↓</button></div></section>`;
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-godiv]')) $('divPanel')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+function divYears(f, x) {
+  const ys = x.years.slice(0, DIV_YEARS), mx = Math.max(...ys.map((o) => o.sum || 0)), now = new Date().getFullYear(), more = x.years.length - ys.length;
+  if (!mx) return '';
+  return `<div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:4px">ปันผลรวมรายปี <span style="font-weight:400;color:var(--faint)">· ${curU(f)}/หน่วย</span></div>
+    <div class="dvy">${ys.map((o) => `<div><span>${o.y + 543}</span><div>${o.sum == null ? '' : `<i style="width:${o.sum / mx * 100}%"></i>`}</div>${o.sum == null ? '<b class="na">ไม่มีรายการ</b>' : `<b>${xdAmt(o.sum)} <small>(${o.n} ครั้ง)</small></b>`}</div>`).join('')}</div>
+    <p class="note">นับตามวันที่จ่าย ปี ${now + 543} นับถึงปัจจุบัน${more > 0 ? ` · แสดง ${DIV_YEARS} ปีล่าสุด` : ''}${amcDiv(f) ? '' : ` · รายการของ ก.ล.ต. เริ่ม ${DIV_FROM_TXT}`}${ys.some((o) => o.sum == null) ? ' · ปีที่ไม่มีรายการ อาจไม่ได้จ่ายหรือข้อมูลขาด' : ''}${x.gaps.length ? ` · อาจขาดปันผลช่วง ${[...new Set(x.gaps.slice(-3).map(thM))].join(', ')} เพราะ NAV ลดมากกว่าชนิดหน่วยที่ไม่จ่ายปันผล` : ''}</p>`;
+}
 function divPanel(f) {
   const h = histOf(f), dv = h?.dv || [];
   if (!dv.length) return f.div === 'จ่าย' && window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>ประวัติการจ่ายปันผล</h2><p class="note">ก.ล.ต. ไม่มีรายการจ่ายปันผลของกองนี้ในข้อมูล กองอาจเคยจ่ายโดยไม่มีรายการ ตรวจสอบได้ที่ บลจ.</p></section>` : '';
-  const last = Date.now() / 864e5 - 365;
-  const y12 = dv.filter(([d]) => Date.parse(d + 'T00:00:00Z') / 864e5 >= last).reduce((a, [, v]) => a + v, 0);
+  const x = divStats(f);
   const row = ([d, v]) => `<div class="kv"><span>${new Date(d + 'T00:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span><span>${v.toFixed(4)} ${curU(f)}</span></div>`;
-  return `<section class="card panel"><h2>ประวัติการจ่ายปันผล</h2>
-    <div class="kv"><span>รวม 12 เดือนล่าสุด (ต่อหน่วย)</span><span>${y12 ? y12.toFixed(4) + ' ' + curU(f) : '–'}</span></div>
+  return `<section class="card panel" id="divPanel" style="scroll-margin-top:90px"><h2>ประวัติการจ่ายปันผล</h2>
+    <div class="kv"><span>รวม 12 เดือนล่าสุด (ต่อหน่วย)</span><span>${x.y12 ? x.y12.toFixed(4) + ' ' + curU(f) : '–'}</span></div>
     <div class="kv"><span>จ่ายทั้งหมดในข้อมูล</span><span>${dv.length} ครั้ง</span></div>
     <div class="kv"><span>ที่มา</span><span>${amcDiv(f) ? 'SCBAM' : 'ก.ล.ต. (มีตั้งแต่ ม.ค. 2567)'}</span></div>
-    <div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:4px">ล่าสุด</div><div>${dv.slice(0, 6).map(row).join('')}</div>
+    ${divYears(f, x)}
+    <div style="font-size:15px;font-weight:600;color:var(--ink2);margin-top:4px">วันที่จ่ายและจำนวนเงินต่อหน่วย</div><div>${dv.slice(0, 6).map(row).join('')}</div>
     ${dv.length > 6 ? `<details><summary style="cursor:pointer;color:var(--acc);font-weight:600;min-height:40px;display:flex;align-items:center">ดูอีก ${dv.length - 6} ครั้ง</summary>${dv.slice(6).map(row).join('')}</details>` : ''}</section>`;
 }
 function cmpNavSection(fs) {
