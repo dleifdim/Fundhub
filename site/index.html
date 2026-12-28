@@ -752,10 +752,10 @@ const ICON_SHARE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" 
 const ICON_DOC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
 
 /* ---------- detail data (lazy, per AMC) ---------- */
-/* ก.ล.ต. ส่งรหัสแทน "ไม่มีข้อมูล" มาเป็นตัวเลข: 999.99 ในค่าความเสี่ยง, 999999 ในเพดานค่าธรรมเนียม และ YTM เป็น 0
+/* ก.ล.ต. ส่งรหัสแทน "ไม่มีข้อมูล" มาเป็นตัวเลข: 999.99 ในค่าความเสี่ยง, 999999 ในเพดานค่าธรรมเนียม, YTM เป็น 0 และอายุเฉลี่ยตราสารหนี้ 1000 ปี
    ตัดออกที่นี่ที่เดียว ทุกหน้า ตารางเปรียบเทียบ และไฟล์ Export จึงไม่เห็นค่าเหล่านี้ */
 const dropKeys = (r, bad) => Object.fromEntries(Object.entries(r).filter(([k, v]) => !bad(k, num(v))));
-const cleanStat = (r) => dropKeys(r, (k, n) => (n != null && Math.abs(n) === 999.99) || (k === 'yield_to_maturity' && n === 0));
+const cleanStat = (r) => dropKeys(r, (k, n) => (n != null && Math.abs(n) === 999.99) || (k === 'yield_to_maturity' && n === 0) || (k === 'portfolio_duration_period' && /^\s*\d{3,}\s*ปี/.test(r[k])));
 const cleanFee = (r) => dropKeys(r, (k, n) => (k === 'rate' || k === 'actual_value') && n === 999999);
 function expand(rec) {
   if (!rec || rec.factsheet) return rec;
