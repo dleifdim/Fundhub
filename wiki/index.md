@@ -15,6 +15,7 @@
 | แก้สูตร DCA, ภาษี, AUM, การจัดประเภท | [calculations](calculations.md) |
 | ปุ่ม Factsheet เปิดไม่ได้ | [factsheet-links](factsheet-links.md) |
 | วันหยุดกองทุน, พอร์ตกองทุนหลัก, ข่าว | [other-data](other-data.md) |
+| เขียนหรือแก้ข่าวรายวัน | [news-desk](news-desk.md) |
 | แก้แล้วไม่ขึ้นเว็บ | [deploy](deploy.md) |
 | สิ่งที่พังง่าย **(อ่านก่อนแก้โค้ด)** | [pitfalls](pitfalls.md) |
 | ทำไมถึงทำแบบนี้ | [decisions](decisions.md) |

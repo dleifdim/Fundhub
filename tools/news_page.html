@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} | ข่าวกองทุน Fund Hub</title>
+<meta name="description" content="{{DESC}}">
+<meta name="theme-color" content="#16301F">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Fund Hub"><meta property="og:locale" content="th_TH">
+<meta property="og:title" content="{{TITLE}}"><meta property="og:description" content="{{DESC}}"><meta property="og:url" content="{{URL}}">
+<meta property="og:image" content="{{SITE}}icons/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{URL}}">
+<link rel="icon" type="image/png" sizes="32x32" href="{{UP}}icons/favicon-32.png"><link rel="apple-touch-icon" href="{{UP}}icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F1E8,#0B130E);--card:light-dark(#FFFDF8,#121C16);--ink:light-dark(#18291E,#E3ECE5);--ink2:light-dark(#334538,#C3D1C7);--mute:light-dark(#4A5B4F,#9AAB9F);--line:light-dark(#E2DCCB,#223328);--acc:light-dark(#1F5A38,#8FD3A6);--up:light-dark(#14693A,#7FD8A0);--dn:light-dark(#A8291F,#F49A90);--lux:#16301F;--gold:#E6CC86}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 'Noto Sans Thai',system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+a{color:var(--acc)}small{font-size:14px;color:var(--mute)}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.w{max-width:860px;margin:0 auto;padding-inline:18px}
+.top{background:var(--lux);border-bottom:3px solid #C9A85C;color:#fff}.top .w{display:flex;align-items:center;gap:12px;justify-content:space-between;min-height:58px}
+.top a{color:#fff;text-decoration:none;font-weight:700;display:flex;gap:10px;align-items:center;min-height:44px}.top img{width:34px;height:34px;border-radius:8px}
+button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #C9A85C;background:transparent;color:var(--gold);cursor:pointer}
+.old{background:light-dark(#F3E7C4,#2E2814);text-align:center;padding:8px 18px;font-size:15px}
+.hero{background:var(--lux);color:#EDE6D2;padding-block:28px 30px}.hero h1{font-size:clamp(25px,5vw,36px);line-height:1.45;margin:6px 0 12px;color:var(--gold);text-wrap:balance}
+.hero p{margin:0}.meta{font-size:14px;color:#C9C0A4}.lead{font-size:18px;color:#E2DBC7}
+.stance{display:grid;grid-template-columns:150px 1fr;gap:20px;margin-top:22px;padding-top:18px;border-top:1px solid rgba(201,168,92,.4)}.stance b{display:block;font-size:20px}.stance span{font-size:14px;color:#C9C0A4}
+.dial{display:flex;gap:4px;margin-top:6px}.dial i{height:6px;flex:1;border-radius:3px;background:rgba(255,255,255,.2)}.dial i.on{background:var(--gold)}.stance ul{margin:0;padding-left:20px;font-size:16px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}nav .w{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}nav a{flex:none;white-space:nowrap;padding:0 12px;min-height:46px;display:flex;align-items:center;text-decoration:none;font-weight:600;font-size:15px}nav a:first-child{padding-left:0}
+section{padding-block:30px 6px}h2{font-size:24px;line-height:1.4;margin:0 0 14px}h3{font-size:19px;line-height:1.5;margin:0}
+.quick{margin:0;padding:0;list-style:none}.quick li{padding:11px 0;border-bottom:1px solid var(--line)}.quick li b{color:var(--acc)}
+.story{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}.story p{margin:8px 0;color:var(--ink2)}.sh{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.no{font-weight:700;color:var(--mute)}.st{font-size:13.5px;font-weight:600;border:1px solid var(--line);border-radius:6px;padding:1px 9px;color:var(--mute)}.st.pending,.st.proposed,.st.developing{border-color:light-dark(#B98B1E,#8A6D22);color:light-dark(#6B5010,#EBD28C)}
+.hit{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;font-size:16px}.hit li{display:flex;gap:10px;align-items:baseline}.tag{flex:none;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px;min-width:58px;text-align:center}.hit .tag,h3 .tag,.tag.tag{padding:1px 10px;border:0;text-align:center;white-space:nowrap}.tag.g{background:light-dark(#DCEFE2,#163B24);color:light-dark(#14532D,#86EFAC)}.tag.y{background:light-dark(#F3EEE0,#2E2814);color:light-dark(#6B5414,#E5D39A)}.tag.r{background:light-dark(#FBE3DF,#43201B);color:light-dark(#8F2018,#F8B4AB)}
+summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:44px;display:flex;align-items:center}summary::before{content:'+';width:20px;font-weight:700}details[open] summary::before{content:'−'}
+dl{margin:0 0 8px;font-size:16px}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0;color:var(--ink2)}.src{font-size:14px;color:var(--mute)!important}
+.easy{border-left:3px solid #C9A85C;padding:4px 0 4px 14px;margin:14px 0}
+.gs{columns:2;column-gap:26px}.gcol h3{padding-top:8px;break-after:avoid}.g{break-inside:avoid;padding:12px 0;border-bottom:1px solid var(--line)}.g p{margin:2px 0;font-size:16px;color:var(--ink2)}.g .chg{font-size:14px;color:var(--mute)}.fcs{display:flex;flex-wrap:wrap;gap:0 14px}.fc{font-size:15px;font-weight:600;min-height:36px;display:inline-flex;align-items:center}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px 10px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:16px}th{font-weight:600}th small,td small{display:block;font-weight:400}.r{text-align:right;white-space:nowrap;padding-right:18px}.up{color:var(--up)}.dn{color:var(--dn)}td small.up,td small.dn{font-weight:600}.mean{color:var(--ink2);width:46%}
+.cday{font-size:16px;margin-top:16px;color:var(--mute)}.cal{list-style:none;margin:0;padding:0}.cal li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.cal b{font-weight:400}.cal .hi b{font-weight:700}.cal small{display:block}time{color:var(--mute)}
+.slist,.past{padding-left:20px;font-size:15px}.past{list-style:none;padding:0}.past li{padding:8px 0;border-bottom:1px solid var(--line)}.past a{font-weight:600;margin-right:10px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}.cta a,.cta button{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:10px;border:1.5px solid var(--acc);color:var(--acc);font-weight:600;font-size:16px;text-decoration:none}.cta a.p{background:var(--lux);border-color:var(--lux);color:#fff}
+.note{font-size:14.5px;color:var(--mute)}footer{padding-block:20px 50px}
+@media(max-width:640px){.stance{grid-template-columns:1fr}.gs{columns:1}.mean{width:38%;font-size:15px}.r{padding-right:12px}.story{padding:17px}}
+@media print{nav,.cta,.top button,#past,summary{display:none!important}body{font-size:13px;background:#fff}.story{break-inside:avoid}}
+</style>
+</head>
+<body data-date="{{ISO}}" data-dated="{{DATED}}" data-share="{{SHARE}}" data-up="{{UP}}">
+<header class="top"><div class="w"><a href="{{UP}}"><img src="{{UP}}icons/favicon-96.png" alt="">Fund Hub</a><button type="button" data-share-btn>ส่งต่อข่าวนี้</button></div></header>
+<div class="old" id="old" hidden></div>
+<div class="hero"><div class="w"><p class="meta">ข่าววันนี้กับกองทุนของคุณ · {{DATE}} · <span style="white-space:nowrap">จัดทำ {{MADE}} น.</span></p><h1>{{HEADLINE}}</h1><p class="lead">{{LEAD}}</p>
+<div class="stance"><div><span>ภาพรวมตลาด</span><b>{{STANCE}}</b><div class="dial" aria-hidden="true">{{DIAL}}</div></div><ul>{{REASONS}}</ul></div></div></div>
+<nav aria-label="สารบัญ"><div class="w"><a href="#quick">อ่าน 1 นาที</a><a href="#news">ข่าว</a><a href="#funds">ผลต่อกองทุน</a><a href="#prices">ตัวเลขตลาด</a><a href="#cal">ปฏิทิน</a><a href="#past">ฉบับย้อนหลัง</a></div></nav>
+<main class="w">
+<section id="quick"><h2>อ่าน 1 นาที</h2><ul class="quick">{{QUICK}}</ul></section>
+<section id="news"><h2>{{NSTORY}} ข่าวที่ต้องรู้</h2>{{STORIES}}<p class="easy"><b>สรุปง่าย ๆ</b> {{NEWSEASY}}</p></section>
+<section id="funds"><h2>ข่าววันนี้มีผลต่อกองทุนกลุ่มไหน</h2><div class="gs">{{GROUPS}}</div><p class="note">กดรหัสเพื่อดูข้อมูลกองทุน · เป็นตัวอย่างที่เรียงตามขนาดกองทุน บลจ. ละ 1 กอง เฉพาะกองที่คนทั่วไปซื้อได้ ไม่ได้คัดว่ากองไหนดีกว่า · มุมมองเป็นการประเมินระยะสั้นจากข่าว ไม่ใช่คำแนะนำการลงทุน</p></section>
+<section id="prices"><h2>ตัวเลขตลาด</h2><table><tbody>{{PRICES}}</tbody></table><p class="easy"><b>สรุปง่าย ๆ</b> {{MARKETSEASY}}</p></section>
+<section id="cal"><h2>ปฏิทินที่ต้องจับตา</h2><p class="note">เวลาประเทศไทย · ตัวหนา = สำคัญมาก</p>{{CAL}}<p class="easy"><b>สรุปง่าย ๆ</b> {{CALEASY}}</p></section>
+<section><h2>ศัพท์น่ารู้</h2><dl>{{GLOSS}}</dl></section>
+<div class="cta"><a class="p" href="{{UP}}">ค้นหากองทุนใน Fund Hub</a><button type="button" data-share-btn>ส่งต่อข่าวนี้</button></div>
+<section id="past"><h2>ฉบับย้อนหลัง</h2><ul class="past" id="pastList">{{PAST}}</ul></section>
+</main>
+<footer class="w"><details><summary>แหล่งข้อมูลและข้อจำกัด</summary><ul class="slist">{{SOURCES}}</ul><p class="note"><b>ยังยืนยันไม่ได้:</b> {{UNVERIFIED}}</p></details>{{CORR}}
+<p class="note">ข้อมูลตลาด: {{ASOF}}<br>สรุปและเรียบเรียงโดย AI จากแหล่งข่าวข้างต้น จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ <b>ไม่ใช่คำแนะนำการลงทุน</b> การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p></footer>
+<script>
+(() => {
+  const B = document.body.dataset, D3 = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  document.querySelectorAll('[data-share-btn]').forEach((b) => b.addEventListener('click', async () => {
+    const d = { title: document.querySelector('h1').textContent, url: B.share }, t = b.textContent;
+    try { if (navigator.share) { await navigator.share(d); return; } await navigator.clipboard.writeText(B.share); b.textContent = 'คัดลอกลิงก์แล้ว'; setTimeout(() => { b.textContent = t; }, 2500); }
+    catch (err) { if (err.name !== 'AbortError') prompt('คัดลอกลิงก์นี้', B.share); }
+  }));
+  // รายชื่อฉบับล่าสุดและป้ายบอกว่ามีฉบับใหม่กว่า (ฉบับเก่าไม่ได้สร้างใหม่ทุกวัน จึงอ่านจากไฟล์รวม)
+  fetch(B.up + 'news/editions.json', { cache: 'no-store' }).then((r) => r.json()).then((L) => {
+    const th = (s) => { const [y, m, d] = s.split('-').map(Number); return d + ' ' + D3[m - 1] + ' ' + (y + 543); };
+    document.getElementById('pastList').replaceChildren(...L.map((x) => { const li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('span'); a.href = B.up + 'news/' + x.date + '/'; a.textContent = th(x.date); s.textContent = x.headline; li.append(a, s); return li; }));
+    if (B.dated && L[0].date > B.date) { const o = document.getElementById('old'), a = document.createElement('a'); a.href = B.up + 'news/'; a.textContent = 'อ่านฉบับล่าสุด ' + th(L[0].date); o.append('นี่คือข่าวของวันที่ ' + th(B.date) + ' ', a); o.hidden = false; }
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,10 @@
 # Log
 
+## 2026-12-28 · แผนกข่าวเขียนข่าวเอง และลิงก์ข่าวใหม่ `/news/`
+- เพิ่ม `news/`, `tools/news_build.py`, `tools/news_page.html`, `tools/news_funds.py` และหน้า [news-desk](news-desk.md)
+- `newsJson` อ่านแค่ `site/news/`, ลบ `loadCal`, เพิ่มป้ายสถานะ ที่มา และกล่องแก้ไขข่าวใน `renderNews`, `renderNewsFull`
+- `health_check.py` ดูข่าวของ Fund Hub เอง
+
 ## 2026-12-28 · แก้หัวข้อลูกโซ่ตลาดในข่าวฉบับเต็ม (`d7495ca`)
 - `renderNewsFull` เดิมเขียน "สัปดาห์ที่แล้ว" ตายตัว ทั้งที่ `chains` เป็นเรื่องของวันนั้น
 

@@ -5,7 +5,7 @@
 | แผนก | ชื่อ | เวลา (ไทย) | ไฟล์ |
 |---|---|---|---|
 | ตรวจข้อมูล | Data Integrity Desk | จ.–ศ. 08:16 | `reports/data/YYYY-MM-DD.md` |
-| ข่าวและคอนเทนต์ | News & Content Desk | จ.–ศ. 08:52 | `reports/news/YYYY-MM-DD.md` |
+| ข่าวและคอนเทนต์ | News & Content Desk (หาและเขียนข่าว) | จ.–ศ. 07:23 | `reports/news/YYYY-MM-DD.md` |
 | หัวหน้า | Chief of Staff | จ.–ศ. 09:34 | `reports/chief/YYYY-MM-DD.md` |
 | เทคนิค / QA เว็บ | Web QA Team | ส. 10:43 | `reports/qa/YYYY-MM-DD.md` |
 | กำกับดูแล | Compliance Office | พ. 14:07 | `reports/compliance/YYYY-MM-DD.md` |

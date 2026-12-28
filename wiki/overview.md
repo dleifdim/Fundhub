@@ -5,7 +5,7 @@ SEC Open API ──> fetch_all_funds.py ──> site/data/ ─────┐
 ประกาศ บลจ. ──> build_holidays.py ──> site/holidays/ ───┤
 Factsheet/ETF ─> build_master.py ───> site/master/ ─────┼─> site/index.html ─> GitHub Pages
 ลิงก์ บลจ. ────> tools/*fslinks*.py ─> site/fs*.json ───┤
-morning-brief ─> (อ่านตรงจากอีกเว็บ) ────────────────────┘
+news/ (แผนกข่าว) ─> tools/news_build.py ─> site/news/ ──┘
 ```
 
 ไม่มีเซิร์ฟเวอร์และไม่มีฐานข้อมูล ทุกอย่างเป็นไฟล์นิ่ง สร้างด้วย GitHub Actions
@@ -17,6 +17,7 @@ morning-brief ─> (อ่านตรงจากอีกเว็บ) ──�
 | `fetch_all_funds.py` | ดึงข้อมูล ก.ล.ต., จัดประเภท, กรอง NAV, เขียน `site/data/` |
 | `build_holidays.py` | วันหยุดซื้อขายรายกอง |
 | `build_master.py`, `master_factsheet.py` | พอร์ตของกองทุนหลัก |
+| `news/` | ต้นฉบับข่าวรายวัน |
 | `tools/` | ลิงก์ factsheet, ตรวจสุขภาพ, เทียบข้อมูล |
 | `.github/workflows/` | งานตั้งเวลาและการเผยแพร่ |
 | `reports/` | รายงานของทีม agent แต่ละแผนก |

@@ -6,6 +6,7 @@
 |---|---|---|
 | `#news` (หน้าแรก) | ข่าววันนี้ | `renderNews` |
 | `#news-full` | ข่าวฉบับเต็ม | `renderNewsFull` |
+| `news/`, `news/YYYY-MM-DD/` | ข่าวสำหรับส่งลูกค้า เป็นไฟล์แยกจาก `index.html` | `tools/news_page.html` |
 | ไม่มี hash หลังเปิดเว็บแล้ว | ค้นหากอง | `renderList` |
 | `#f=รหัส` | สรุปกองทุน | `renderDetail` |
 | `#compare=A,B` | เปรียบเทียบสูงสุด 4 กอง | `renderCompare` |

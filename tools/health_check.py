@@ -107,13 +107,13 @@ try:
 except Exception as e:
     problems.append(f"อ่านไฟล์วันหยุดกองทุนไม่ได้: {e}")
 
-# 4) ข่าวเช้า (Morning brief · ออกวันทำการ · เกิน 3 วันแปลว่าหยุดไป)
+# 4) ข่าวเช้า (แผนกข่าวเขียนเข้า site/news/ ทุกวันทำการ · เผื่อวันหยุดยาว เกิน 5 วันแปลว่าหยุดไป)
 try:
-    news = fetch("https://dleifdim.github.io/morning-brief/news/latest.json")
+    news = fetch(SITE + "news/latest.json")
     d = datetime.fromisoformat(news["date"]).replace(tzinfo=BKK)
     line = f"ข่าวเช้าฉบับล่าสุดวันที่ {d:%d/%m/%Y}"
-    if NOW.astimezone(BKK).date() - d.date() > timedelta(days=3):
-        problems.append(line + " → เก่าเกิน 3 วัน")
+    if NOW.astimezone(BKK).date() - d.date() > timedelta(days=5):
+        problems.append(line + " → เก่าเกิน 5 วัน")
     else:
         notes.append(line)
 except Exception as e:
