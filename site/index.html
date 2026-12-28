@@ -1107,12 +1107,16 @@ function yearBars(f) {
 }
 /* ค่าธรรมเนียมโอนและสับเปลี่ยน: ก.ล.ต. ส่งมาแต่ตัวเลข ไม่มีหน่วย หลายกองเป็นบาทต่อรายการหรือต่อ 1,000 หน่วย
    คืน 'baht' เมื่อหมายเหตุของกองนั้นระบุตัวเลขเดียวกันเป็นบาท, 'note' เมื่อหมายเหตุระบุค่าที่ไม่ตรงกับตาราง,
-   'none' เมื่อตัวเลขสูงเกินกว่าจะเป็น % แต่ไม่มีหลักฐานเรื่องหน่วย (ห้ามเดาว่าเป็นบาท), '' คือ % ตามปกติ */
-function feeUnit(r, notes) {
+   [ตัวเลข, หน่วยต่อ] หรือ 'reg' เมื่ออ่านหน่วยจาก PDF factsheet ได้, 'none' เมื่อตัวเลขสูงเกินกว่าจะเป็น % แต่ไม่มีหลักฐานเรื่องหน่วย (ห้ามเดาว่าเป็นบาท), '' คือ % ตามปกติ */
+let FEEU = null;   // หน่วยที่อ่านจาก PDF factsheet (tools/build_feeunits.py)
+function feeUnit(r, notes, proj) {
   const tr = /การโอน/.test(r.fee_type_desc || ''), sw = /สับเปลี่ยน/.test(r.fee_type_desc || '');
   if (!tr && !sw) return '';
   const vals = [num(r.rate), num(r.actual_value)].filter((n) => n > 0), mx = Math.max(0, ...vals);
   if (sw && mx < 10) return '';
+  const pu = mx > 0 ? FEEU?.[proj]?.[tr ? 'o' : 's'] : null;
+  if (pu === 'r') return 'reg';
+  if (pu && (vals.includes(pu[0]) || mx < 5)) return pu;
   const t = notes.join(' // ').replace(/\s+/g, ' ');
   for (const m of t.matchAll(/(?<![\d.,])([\d,]+(?:\.\d+)?) ?บาท/g))
     if (vals.includes(num(m[1])) && t.slice(Math.max(0, m.index - 160), m.index).includes(tr ? 'โอน' : 'สับเปลี่ยน')) return 'baht';
@@ -1124,13 +1128,15 @@ function feesTable(f) {
   const v = (x) => { const n = num(x); return n == null ? '<span class="na">–</span>' : +n.toFixed(4) + '%'; };
   const cell = (r, k, u) => { const n = num(r[k]);
     if (!u) return v(r[k]);
+    if (u === 'reg') return '<small>ตามที่นายทะเบียนเรียกเก็บ</small>';
+    if (Array.isArray(u) && n > 0 && n < 5) return `${u[0].toLocaleString('en-US')} บาท<br><small>ต่อ${/^\d/.test(u[1]) ? ' ' : ''}${esc(u[1])}</small>`;
     if (u === 'note') return '<small>ดูหมายเหตุ</small>';
     if (n == null || (k === 'rate' && n === 0)) return v(null);
-    return n.toLocaleString('en-US') + (u === 'baht' ? ' บาท' : n ? '<br><small>ไม่ระบุหน่วย</small>' : ''); };
+    return n.toLocaleString('en-US') + (Array.isArray(u) ? ' บาท' + (n ? `<br><small>ต่อ${/^\d/.test(u[1]) ? ' ' : ''}${esc(u[1])}</small>` : '') : u === 'baht' ? ' บาท' : n ? '<br><small>ไม่ระบุหน่วย</small>' : ''); };
   const short = (s) => String(s || '').replace(/\s*\((Transfer Fee|Total Fee and Expense)\)/i, '').replace('ค่าธรรมเนียมและค่าใช้จ่ายรวมทั้งหมด', 'ค่าใช้จ่ายรวมทั้งหมด');
   const sorted = [...rows].sort((a, b) => (/รวมทั้งหมด|total/i.test(a.fee_type_desc) ? 1 : 0) - (/รวมทั้งหมด|total/i.test(b.fee_type_desc) ? 1 : 0));
   const notes = [...new Set([...(detOf(f)?.fee_notes || []), ...rows.map((r) => String(r.fee_other_desc || '').trim())].filter(Boolean))];
-  const units = new Map(sorted.map((r) => [r, feeUnit(r, notes)])), us = [...units.values()];
+  const units = new Map(sorted.map((r) => [r, feeUnit(r, notes, f.proj)])), us = [...units.values()];
   return `<div style="overflow-x:auto"><table class="dt"><thead><tr><th scope="col" style="width:56%">รายการ</th><th scope="col" class="r" style="width:22%">เก็บจริง</th><th scope="col" class="r" style="width:22%">สูงสุด</th></tr></thead><tbody>
     ${sorted.map((r) => { const u = units.get(r), t = /รวมทั้งหมด|total/i.test(r.fee_type_desc || ''); return `<tr><th scope="row" style="font-weight:${t ? 700 : 500}">${esc(short(r.fee_type_desc))}</th><td class="r" style="font-weight:${t ? 700 : 600}">${cell(r, 'actual_value', u)}</td><td class="r" style="color:var(--faint);font-weight:${t ? 700 : 400}">${cell(r, 'rate', u)}</td></tr>`; }).join('')}
   </tbody></table></div>${us.includes('none') ? '<p class="note">"ไม่ระบุหน่วย" คือข้อมูลจาก ก.ล.ต. มีแต่ตัวเลข และสูงเกินกว่าจะเป็น % ดูหน่วยจริงใน Factsheet</p>' : ''}${notes.map((n) => `<p class="note">${esc(n)}</p>`).join('')}`;
@@ -1183,6 +1189,10 @@ const fsBtnFix = () => {
   b.href = a.u; b.lastChild.textContent = 'เปิดดู Factsheet'; b.hidden = false;
   b.title = a.sib ? `Factsheet ของ ${a.sib} (กองเดียวกัน)` : 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)';
 };
+fetch('feeunits.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j) => {
+  if (!j?.units) return; FEEU = j.units;
+  const b = document.getElementById('feeBox'), f = b && byCode.get(b.dataset.code); if (f) b.innerHTML = feesTable(f);
+}).catch(() => {});
 fetch('fsbroken.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j) => { if (Array.isArray(j?.codes)) { FSB = new Set(j.codes); fsBtnFix(); } }).catch(() => {});
 const FSLP = fetch('fslinks.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j) => {
   FSL = j?.links || {};
@@ -2441,7 +2451,7 @@ function renderDetail(f) {
         ${navPanel(f)}
         <section class="card panel"><h2>ผลตอบแทนย้อนหลัง (%)</h2>${perfTable(f)}</section>
         ${yearBars(f)}
-        <section class="card panel"><h2>ค่าธรรมเนียม (% ต่อปี)</h2>${feesTable(f)}</section>
+        <section class="card panel"><h2>ค่าธรรมเนียม (% ต่อปี)</h2><div id="feeBox" data-code="${esc(f.code)}">${feesTable(f)}</div></section>
         ${siblingsPanel(f)}
       </div>
       <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${f.master ? masterHtml(f) : ''}${divPanel(f)}${riskPanel(f)}<div id="hdBox" data-code="${esc(f.code)}"></div>${tradePanel(f)}${aboutPanel(f)}</div>
