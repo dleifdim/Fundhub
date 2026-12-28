@@ -81,6 +81,9 @@ jobs:
           path: fetched
       - name: ใส่ข้อมูลชุดใหม่
         run: rm -rf site/data && cp -r fetched/data site/data && ls site/data | head
+      - name: คำนวณผลตอบแทน 1 ปีล่าสุดสำหรับหน้าค้นหา
+        # ไม่สำเร็จ = หน้าค้นหาใช้ค่าจาก Factsheet แทน ไม่หยุดการเผยแพร่
+        run: node tools/build_ret1.js || echo "::warning::คำนวณผลตอบแทน 1 ปีไม่สำเร็จ หน้าค้นหาจะใช้ค่าจาก Factsheet"
       - name: ใส่หมายเลขเวอร์ชัน (ให้หน้าเว็บรู้ว่ามีของใหม่)
         run: |
           V="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"

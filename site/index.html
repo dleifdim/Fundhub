@@ -515,7 +515,7 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .tag.dv-full{background:light-dark(#DDF3E4,#17402A);color:light-dark(#14532D,#BBF7D0)}.tag.dv-part,.tag.dv-none{background:light-dark(#FEF0C7,#4A3708);color:light-dark(#7A4B00,#FDE68A)}
 .r1n{display:block;font-size:12.5px;color:var(--faint);white-space:nowrap}.r1n .tag{font-style:normal;margin-left:2px}
 @media (max-width:600px){.box:has(>.t){overflow:visible}.t{min-width:0;display:block}.t thead{display:none}.t tbody{display:block}
-.t tbody tr{display:grid;grid-template-columns:44px minmax(0,1.45fr) minmax(0,1fr) minmax(0,.9fr);gap:10px 8px;padding:14px;border-bottom:1px solid var(--line)}.t tbody tr:last-child{border-bottom:none}
+.t tbody tr{display:grid;grid-template-columns:44px minmax(0,1.45fr) minmax(0,1fr) minmax(0,.9fr);gap:10px 8px;padding:14px;border-bottom:1px solid var(--line)}.t tbody tr:last-child{border-bottom:none}.t tbody tr.picked{background:var(--accSoft)}.t tbody tr.picked>*{background:none!important}
 .t tbody tr>*{display:block;padding:0;border:none;text-align:left!important}.t tbody th.fc{grid-column:2/-1;grid-row:1}.t tbody td:first-child{grid-column:1;grid-row:1}
 .t td[data-l]{grid-row:2;font-size:15px}.t td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--faint);margin-bottom:2px}
 .t td[data-l^="ผลตอบแทน"]{grid-column:1/3}.t td[data-l^="ค่าใช้จ่าย"]{grid-column:3}.t td[data-l="ความเสี่ยง"]{grid-column:4}.t td[data-l^="ผลตอบแทน"] .num{font-size:20px;font-weight:700}.r1n{white-space:normal}
@@ -1114,7 +1114,7 @@ function renderList() {
   $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : st.by === 'region' ? 'ภูมิภาค' : 'บลจ.'}` : ''}`;
   if (!all.length) { $('sections').innerHTML = holdBanner() + '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
   const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 28)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 16, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:21%">Factsheet</th></tr></thead>`;
-  $('sections').innerHTML = holdBanner() + (window.FUND_RET1 ? '<p class="note" style="margin:0">ผลตอบแทน 1 ปีคำนวณจาก NAV ล่าสุดของแต่ละกอง ถ้ามีรายการปันผลครบจะรวมปันผลโดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</p>' : '') + groups.map(([key, title, full, rows]) => {
+  $('sections').innerHTML = holdBanner() + (window.FUND_RET1 ? '<p class="note" style="margin:0">ผลตอบแทน 1 ปีคำนวณจาก NAV ล่าสุดของแต่ละกอง ถ้ามีรายการปันผลครบจะรวมปันผลโดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</p>' : '<p class="note" style="margin:0">ผลตอบแทน 1 ปีในตารางเป็นค่าตาม Factsheet ซึ่งอาจเป็นของสิ้นเดือนก่อนๆ</p>') + groups.map(([key, title, full, rows]) => {
     const gk = st.by + ':' + key, open = !!st.open[gk] || st.by === 'none' && rows.length <= 60, n = rows.length;
     const show = open ? rows : rows.slice(0, PREVIEW);
     const sub = st.by === 'none' || st.type ? '' : breakdown(rows);
@@ -2366,6 +2366,7 @@ function renderAbout() {
     ])}
     ${sec('วิธีคำนวณ', [
       ['ผลตอบแทนตาม Factsheet', 'ตัวเลขที่ บลจ. รายงานใน Factsheet เป็นผลตอบแทนหลังหักค่าใช้จ่ายแล้ว ช่วง 3 ปีขึ้นไปแสดงเป็นอัตราเฉลี่ยต่อปี'],
+      ['ผลตอบแทน 1 ปีล่าสุด', 'ตัวเลขใหญ่ในหน้ากองและในหน้าค้นหา คำนวณจาก NAV ล่าสุดเทียบกับ 1 ปีก่อน ถ้ามีรายการปันผลครบจะรวมปันผล โดยถือว่านำไปซื้อกองเดิมเพิ่มในวัน XD และยังไม่หักภาษี ถ้ารายการขาดหรือไม่มีจะแสดงเฉพาะ NAV พร้อมป้าย "ยังไม่รวมปันผล"'],
       ['ผลตอบแทนจาก NAV', 'คำนวณจากการเปลี่ยนแปลงของ NAV ถึงวันล่าสุด ไม่รวมเงินปันผลที่จ่ายออก จึงอาจต่างจากตัวเลขใน Factsheet ทั้งจากวันที่ที่ต่างกันและจากปันผล ข้อมูลก่อน 13 เดือนล่าสุดเก็บสัปดาห์ละ 1 จุด'],
       ['ปันผลในหน้าลงทุนย้อนหลัง', 'รวมปันผลตามรายการของ ก.ล.ต. โดยถือว่านำไปซื้อกองเดิมเพิ่มในวันที่ NAV ลดเพราะจ่ายปันผล ยังไม่หักภาษีเงินปันผล รายการมีตั้งแต่ ม.ค. 2567 ยกเว้นกองของ SCBAM ที่ใช้ประวัติจากเว็บ บลจ. ซึ่งย้อนได้ตั้งแต่จัดตั้งกอง กองที่ไม่มีรายการคิดจาก NAV อย่างเดียวและขึ้นว่า "ยังไม่รวมปันผล"'],
       ['สถิติปันผลในหน้ากองทุน', 'รวมปันผลตามวันที่จ่าย % ของ NAV คือปันผลที่จ่ายใน 12 เดือนล่าสุดหารด้วย NAV ล่าสุด เป็นข้อมูลในอดีต ไม่ได้รับประกันว่าจะจ่ายเท่าเดิม และไม่ใช่ผลตอบแทนของกอง รายการของ ก.ล.ต. มีตั้งแต่ ม.ค. 2567 และอาจขาดบางรายการ'],
