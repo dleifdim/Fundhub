@@ -850,6 +850,24 @@ function navRet1y(f) {
   const dv = (histOf(f)?.dv || []).reduce((a, [d, v]) => { const x = Date.parse(d + 'T00:00:00Z') / 864e5; return x > s.t[i] && x <= s.t[j] + 45 ? a + v : a; }, 0);
   return ((s.v[j] + dv) / s.v[i] - 1) * 100;
 }
+/* หาชนิดหน่วยพี่น้องที่ YTD เท่ากันและตรงกับ NAV แต่ผลตอบแทน 1 ปีต่างกันมาก · เตือนเฉพาะชนิดหน่วยที่ NAV ผิดปกติเอง:
+   NAV เมื่อ 1 ปีก่อนถูกตัดจนเทียบไม่ได้ หรือ NAV กระโดดเกิน 5% ในช่วงนั้นโดยที่พี่น้องไม่ขยับตาม */
+function oddSib(f) {
+  if (f.ret == null || f.ytd == null) return null;
+  const s = navSeries(f), ny = navRet1y(f), asof = fact(f, 'urls')[0]?.as_of_date; if (!s || !asof) return null;
+  const end = Date.parse(asof + 'T00:00:00Z') / 864e5;
+  return funds.find((x) => {
+    if (x === f || x.proj !== f.proj || isUsd(x) !== isUsd(f) || x.ret == null || x.ytd == null || Math.abs(x.ytd - f.ytd) > .5 || Math.abs(x.ret - f.ret) <= 10) return false;
+    const n = navRet1y(x), xs = navSeries(x); if (n == null || Math.abs(n - x.ret) > 2) return false;
+    if (ny == null) return true;
+    const m = new Map(xs.t.map((d, i) => [d, xs.v[i]]));
+    return s.t.some((d, i) => {
+      const a = s.t[i - 1]; if (!i || a < end - 380 || d > end || !m.has(a) || !m.has(d)) return false;
+      const mf = s.v[i] / s.v[i - 1] - 1, mx = m.get(d) / m.get(a) - 1;
+      return Math.abs(mf - mx) > .05 && Math.abs(mf) > Math.abs(mx);
+    });
+  }) || null;
+}
 /* ก.ล.ต. ส่ง 0 มาแทน "ไม่มีข้อมูล" ในผลตอบแทนของกอง: ไม่แสดงเป็น +0.00% */
 function perfVal(f, kind, period) {
   const v = perfRaw(f, kind, period);
@@ -2367,7 +2385,7 @@ function idLine(f) {
 }
 function renderDetail(f) {
   const d = detOf(f), r = f.risk, y = f.ret, t = f.ter, dv = f.div, pdf = f.pdf, au = amcUrlOf(f), afs = fsFix(f, amcFs(f, au), pdf), fsWeb = afs && !afs.pdf ? afs.u : '', fsMir = afs?.pdf ? '' : fsMirror(pdf), fsU = afs?.pdf ? afs.u : (fsMir || fsWeb || safeUrl(pdf)), webU = fsWeb && fsU !== fsWeb ? fsWeb : (au && au !== fsU && !(fsWeb && !/\.pdf(\?|$)/i.test(au)) ? au : '');
-  const stale = navStale(f), ny = navRet1y(f), odd = y != null && ny != null && Math.abs(y - ny) > 15, pAs = perfAsOf(f), sd = silentDrop(f);
+  const stale = navStale(f), ny = navRet1y(f), odd = y != null && ny != null && Math.abs(y - ny) > 15, pAs = perfAsOf(f), sd = silentDrop(f), os = oddSib(f);
   const asof = fact(f, 'urls')[0]?.as_of_date;
   const asofTh = asof ? new Date(asof + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const m = fact(f, 'minimums')[0], sub = fact(f, 'periods').find((p) => /sub/i.test(p.type || ''));
@@ -2397,7 +2415,7 @@ function renderDetail(f) {
     </div>
     <div class="kpis">
       ${kpi('ระดับความเสี่ยง', r == null ? '–' : `<span style="color:${rcol}">${r}</span> <span style="font-size:17px;font-weight:500;color:var(--faint)">จาก 8</span>`, esc(fact(f, 'risk')[0]?.risk_spectrum_desc || ''), `<div class="rbar">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<i style="${r && n <= r ? 'background:' + rcol : ''}"></i>`).join('')}</div>`)}
-      ${kpi(`ผลตอบแทน 1 ปี <span style="font-size:13px;font-weight:400;color:var(--faint)">ตาม Factsheet${pAs || detOf(f)?.perf_date ? ' ณ ' + new Date((pAs || detOf(f).perf_date) + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>`, y == null ? `<span style="font-size:20px">${ny != null ? 'ไม่มีข้อมูล' : 'ยังไม่ครบปี'}</span>` : `<span class="${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`, [bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY), odd && `<span style="color:var(--down);font-weight:600">ต่างจาก NAV ช่วงเดียวกัน (${signed(ny)})</span> อาจเพราะมีปันผลที่ไม่อยู่ในข้อมูล ก.ล.ต. หรือ Factsheet ใช้ตัวเลขงวดอื่น`].filter(Boolean).join(' · '))}
+      ${kpi(`ผลตอบแทน 1 ปี <span style="font-size:13px;font-weight:400;color:var(--faint)">ตาม Factsheet${pAs || detOf(f)?.perf_date ? ' ณ ' + new Date((pAs || detOf(f).perf_date) + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>`, y == null ? `<span style="font-size:20px">${ny != null ? 'ไม่มีข้อมูล' : 'ยังไม่ครบปี'}</span>` : `<span class="${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>`, [bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY), odd && `<span style="color:var(--down);font-weight:600">ต่างจาก NAV ช่วงเดียวกัน (${signed(ny)})</span> อาจเพราะมีปันผลที่ไม่อยู่ในข้อมูล ก.ล.ต. หรือ Factsheet ใช้ตัวเลขงวดอื่น`, os && `<span style="color:var(--down);font-weight:600">ต่างจาก ${esc(os.code)} ในกองเดียวกัน (${signed(os.ret)})</span> ทั้งที่ผลตอบแทนตั้งแต่ต้นปีใกล้กัน อาจเพราะ NAV ช่วงปีก่อนในข้อมูล ก.ล.ต. ผิดปกติ`].filter(Boolean).join(' · '))}
       ${kpi('ค่าใช้จ่ายรวมต่อปี', t == null ? '–' : +t.toFixed(3) + '%', tr && num(tr.rate) != null ? 'เพดานตามโครงการ ' + +num(tr.rate).toFixed(2) + '%' : '')}
       ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur), sub?.period && esc(sub.period), sd && `<span style="color:var(--down);font-weight:600">NAV ลดราว ${sd[2].toFixed(1)}% เมื่อ ${dayStr(sd[1], { day: 'numeric', month: 'short', year: '2-digit' })} ช่วงเดียวกับที่ ${esc(sd[0])} ขึ้น XD</span> อาจมีการจ่ายเงินที่ไม่อยู่ในข้อมูล ก.ล.ต.`].filter(Boolean).join(' · '))}
     </div>
