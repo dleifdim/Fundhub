@@ -1,6 +1,6 @@
 # Log
 
-## 2026-12-28 · แผนกข่าวเขียนข่าวเอง และลิงก์ข่าวใหม่ `/news/`
+## 2026-12-28 · แผนกข่าวเขียนข่าวเอง และลิงก์ข่าวใหม่ `/news/` (`4e4b07a`)
 - เพิ่ม `news/`, `tools/news_build.py`, `tools/news_page.html`, `tools/news_funds.py` และหน้า [news-desk](news-desk.md)
 - `newsJson` อ่านแค่ `site/news/`, ลบ `loadCal`, เพิ่มป้ายสถานะ ที่มา และกล่องแก้ไขข่าวใน `renderNews`, `renderNewsFull`
 - `health_check.py` ดูข่าวของ Fund Hub เอง
