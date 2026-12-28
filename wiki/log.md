@@ -1,5 +1,8 @@
 # Log
 
+## 2026-12-28 · ปิดงาน Morning Brief และให้ลิงก์เดิมพาไปหน้าข่าวใหม่
+- แก้ `index.html` กับ `full/index.html` ใน repo `morning-brief` ไม่มีส่วนไหนของ Fund Hub อ่านข้อมูลจาก repo นั้นแล้ว
+
 ## 2026-12-28 · แผนกข่าวเขียนข่าวเอง และลิงก์ข่าวใหม่ `/news/` (`4e4b07a`)
 - เพิ่ม `news/`, `tools/news_build.py`, `tools/news_page.html`, `tools/news_funds.py` และหน้า [news-desk](news-desk.md)
 - `newsJson` อ่านแค่ `site/news/`, ลบ `loadCal`, เพิ่มป้ายสถานะ ที่มา และกล่องแก้ไขข่าวใน `renderNews`, `renderNewsFull`
