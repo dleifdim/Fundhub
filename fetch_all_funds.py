@@ -39,6 +39,7 @@ from datetime import datetime, timezone
 
 BASE = "https://api.sec.or.th"
 HERE = os.path.dirname(os.path.abspath(__file__))
+NAV_OVERLAP = 30         # ดึง NAV ซ้ำกี่วันก่อนวันล่าสุดที่มี: ก.ล.ต. เปิดข้อมูลไม่ครบทุกวันพร้อมกัน วันที่ข้ามไปจะได้ตามมาเติม
 MIN_GAP = 0.07          # SEC ขอให้เว้นอย่างน้อย 60 ms ต่อครั้ง
 STATUSES = ("Registered", "IPO")
 
@@ -601,6 +602,7 @@ def fetch_nav(api, cache, targets, years):
     for _c, _p, _cl, _v in targets:
         n_cls[_p] += 1
     lock, fails, nfail = threading.Lock(), [], [0]
+    nfill, nnew = [0], [0]
     nav_keys = []
     aum_file = os.path.join(root, "_aum.json")
     try:
@@ -665,12 +667,11 @@ def fetch_nav(api, cache, targets, years):
         if os.path.exists(f):
             with open(f, encoding="utf-8") as fh:
                 old = json.load(fh)
-        since = (date.fromisoformat(old[-1][0]) + timedelta(days=1)).isoformat() if old else start_all
+        # ถอยไปขอซ้ำช่วงสั้นๆ เสมอ: บางครั้ง ก.ล.ต. ส่งวันใหม่กว่ามาก่อนวันที่ยังขาด ถ้าขอเฉพาะหลังวันล่าสุด วันที่ขาดจะหายถาวร
+        since = max(start_all, (date.fromisoformat(old[-1][0]) - timedelta(days=NAV_OVERLAP)).isoformat()) if old else start_all
         # ย้อนหลังเพิ่ม: ไฟล์เดิมเริ่มหลังวันเริ่มที่ต้องการ (เช่นเคยเก็บแค่ 5 ปี) ดึงช่วงที่ขาดก่อนหน้า ทีละส่วนตามเวลาที่กำหนดต่อรอบ
         back = bool(old) and fid not in full_set and old[0][0] > (date.fromisoformat(start_all) + timedelta(days=20)).isoformat() \
             and time.time() - t_start < BACKFILL_SEC
-        if old and since > today.isoformat() and not back:
-            return 0
         rows = {}
         ncode, ncls = norm_cls(code), norm_cls(cls)
 
@@ -730,7 +731,8 @@ def fetch_nav(api, cache, targets, years):
             rows.update(per[pick])
             if pick in aum:
                 with lock:
-                    aums[fid] = [aum[pick][0], aum[pick][1]]
+                    if aum[pick][0] >= (aums.get(fid) or [""])[0]:   # ก.ล.ต. อาจตอบข้อมูลเก่ากว่ารอบก่อน อย่าถอยหลัง
+                        aums[fid] = [aum[pick][0], aum[pick][1]]
             return True
 
         seen_cls = set()
@@ -770,6 +772,10 @@ def fetch_nav(api, cache, targets, years):
                     fails.append(f"{code} | proj {pid} | class '{cls}' | ชนิดหน่วยที่ API มี: {', '.join(sorted(seen_cls)[:6]) or '-'}")
                 nfail[0] += 1
         merged = dict(old)
+        if old:
+            with lock:
+                nfill[0] += sum(1 for d in rows if old[0][0] < d < old[-1][0] and d not in merged)
+                nnew[0] += any(d > old[-1][0] for d in rows)
         merged.update(rows)
         data = sorted(([d, v] for d, v in merged.items() if d >= start_all), key=lambda x: x[0])
         tmp = f + ".tmp"
@@ -793,6 +799,7 @@ def fetch_nav(api, cache, targets, years):
         json.dump(sorted(full_set), fh)
     left = sum(1 for _c, _p, _cl in jobs if (safe(_p) + "__" + safe(_cl or "main") + ".json") not in full_set)
     log(f"  NAV ย้อนหลังเพิ่ม (ก่อนข้อมูลเดิม): รอบนี้ {nback[0]:,} ชนิดหน่วย · ดึงครบแล้ว {len(full_set):,} · ยังเหลือราว {left:,} (ทำต่อรอบหน้า)")
+    log(f"  NAV วันใหม่กว่าเดิม: {nnew[0]:,} ชนิดหน่วย · เติมวันที่เคยขาด: {nfill[0]:,} จุด")
     if nav_keys:
         log("  ช่องข้อมูลใน NAV รายวัน:", ", ".join(nav_keys[0]))
     log(f"  ✓ มูลค่าทรัพย์สินสุทธิ (AUM) {len(aums):,} ชนิดหน่วย")
