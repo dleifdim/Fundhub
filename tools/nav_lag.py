@@ -1,12 +1,29 @@
 """วัดว่า NAV แต่ละวันเข้าระบบ ก.ล.ต. ช้ากี่วัน แยกตาม บลจ. (ดูจากช่อง last_upd_date ที่ ก.ล.ต. ส่งมากับ NAV)
-อ่านอย่างเดียว ไม่เขียนข้อมูลขึ้นเว็บ · ใช้: SEC_API_KEY=... python3 tools/nav_lag.py [กองต่อ บลจ.]"""
-import collections, datetime as dt, json, os, sys, threading, urllib.request
+อ่านอย่างเดียว ไม่เขียนข้อมูลขึ้นเว็บ · ใช้: SEC_API_KEY=... python3 tools/nav_lag.py [กองต่อ บลจ.]
+เฝ้าว่า NAV ของวันหนึ่งเปิดให้ดึงกี่โมง: python3 tools/nav_lag.py --watch 2026-12-28 (เช็กทุก 15 นาที หยุดเมื่อเจอ)"""
+import collections, datetime as dt, json, os, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import fetch_all_funds as F
 
-PER_AMC = int(sys.argv[1]) if len(sys.argv) > 1 else 20
 api = F.Api(os.environ["SEC_API_KEY"].strip())
+# กองในประเทศจากหลาย บลจ. ที่ปกติเข้าระบบ ก.ล.ต. ในคืนถัดจากวัน NAV
+WATCH = ["M0615_2562", "M0259_2560", "M0337_2550", "M0203_2560", "M0227_2562", "M0614_2560", "M0307_2563", "M0401_2550", "M0530_2551", "M0039_2536", "M0015_2536", "M0783_2569", "M0644_2553", "M0085_2566", "M0020_2539"]
+if sys.argv[1:2] == ["--watch"]:
+    day, end = sys.argv[2], time.time() + 5.6 * 3600
+    while True:
+        hit = []
+        for pid in WATCH:
+            for r in api.pages("/v2/fund/daily-info/nav", {"proj_id": pid, "start_nav_date": day, "end_nav_date": day}):
+                if F.num(r.get("last_val")):
+                    hit.append((pid, r.get("last_upd_date")))
+        now = dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).strftime("%Y-%m-%d %H:%M")
+        print("WATCH", day, "เวลาไทย", now, "เจอ", len({p for p, _u in hit}), "จาก", len(WATCH), hit[:2], flush=True)
+        if hit or time.time() > end:
+            sys.exit(0)
+        time.sleep(900)
+
+PER_AMC = int(sys.argv[1]) if len(sys.argv) > 1 else 20
 bkk = dt.datetime.now(dt.timezone(dt.timedelta(hours=7)))
 today = bkk.date()
 since = (today - dt.timedelta(days=24)).isoformat()

@@ -3,12 +3,27 @@ name: ตรวจ NAV จาก ก.ล.ต. (เทียบกับเว็
 on:
   # กดรันเองเมื่อสงสัยว่า NAV ล่าสุดมาช้า · อ่านอย่างเดียว ไม่แตะเว็บ
   workflow_dispatch:
+    inputs:
+      watch: { description: "เฝ้าว่า NAV ของวันนี้เปิดให้ดึงกี่โมง (YYYY-MM-DD) เว้นว่าง = วัดย้อนหลัง", default: "" }
 
 permissions:
   contents: read
 
 jobs:
+  watch:
+    if: ${{ inputs.watch != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: เช็กทุก 15 นาทีจนกว่าจะเจอ
+        env:
+          SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
+          DAY: ${{ inputs.watch }}
+          PYTHONIOENCODING: utf-8
+        run: python3 tools/nav_lag.py --watch "$DAY"
   compare:
+    if: ${{ inputs.watch == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
