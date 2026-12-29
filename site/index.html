@@ -513,7 +513,7 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .sim-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}.sim-hd h2{margin:0}.sim-btns{display:flex;gap:8px;flex-wrap:wrap}
 .sim-say{font-size:18px;line-height:1.7;margin:4px 0;color:var(--ink)}.sim-say b{font-weight:700}
 .tag.dv-full{background:light-dark(#DDF3E4,#17402A);color:light-dark(#14532D,#BBF7D0)}.tag.dv-part,.tag.dv-none{background:light-dark(#FEF0C7,#4A3708);color:light-dark(#7A4B00,#FDE68A)}
-.r1n{display:block;font-size:12.5px;color:var(--faint);white-space:nowrap}.r1n .tag{font-style:normal;margin-left:2px}
+.tag.dv-full,.tag.dv-none{font-style:normal}.r1n{display:block;font-size:12.5px;color:var(--faint);white-space:nowrap}.r1n .tag{font-style:normal;margin-left:2px}
 @media (max-width:600px){.box:has(>.t){overflow:visible}.t{min-width:0;display:block}.t thead{display:none}.t tbody{display:block}
 .t tbody tr{display:grid;grid-template-columns:44px minmax(0,1.45fr) minmax(0,1fr) minmax(0,.9fr);gap:10px 8px;padding:14px;border-bottom:1px solid var(--line)}.t tbody tr:last-child{border-bottom:none}.t tbody tr.picked{background:var(--accSoft)}.t tbody tr.picked>*{background:none!important}
 .t tbody tr>*{display:block;padding:0;border:none;text-align:left!important}.t tbody th.fc{grid-column:2/-1;grid-row:1}.t tbody td:first-child{grid-column:1;grid-row:1}
@@ -916,11 +916,16 @@ function ret1Now(f) {
   if (i < 0 || end - 365 - s.t[i] > 10) return null;
   const adj = divAdj(f, s), d = divState(f, adj, s.t[i], end), pc = (v) => (v[e] / v[i] - 1) * 100;
   const nav = pc(s.v), k = d.k === 'full' && !d.n ? 'zero' : d.k;
-  return { v: k === 'full' ? pc(adj.v) : nav, nav, k, n: d.n, gaps: d.gaps, start: s.t[i], end };
+  return { v: k === 'full' ? pc(adj.v) : nav, nav, k, n: d.n, gaps: d.gaps, start: s.t[i], end, root: adj.root };
 }
 const R1K = ['na', 'full', 'zero', 'part', 'none'];
 /* ตัวเลขชุดเดียวกันที่คำนวณไว้ล่วงหน้าสำหรับหน้าค้นหา (data/ret1.js) · ไม่มีไฟล์นี้จะใช้ค่าจาก Factsheet แทน */
 const y1 = (f) => (window.FUND_RET1 ? f.now?.v ?? null : f.ret);
+const y1Lab = () => 'ผลตอบแทน 1 ปี' + (window.FUND_RET1 ? '' : ' (Factsheet) ');
+const y1Miss = (f) => f.now?.k === 'none' || f.now?.k === 'part';   // รายการปันผลขาด ตัวเลขจึงต่ำกว่าจริง ห้ามใช้ตัดสินว่ากองไหนสูงสุด
+const y1Tag = (f) => (f.now?.k === 'full' ? ' <i class="tag dv-full">รวมปันผล</i>' : y1Miss(f) ? ' <i class="tag dv-none" title="ข้อมูลปันผลไม่ครบ จึงแสดงเฉพาะ NAV">ยังไม่รวมปันผล</i>' : '');
+/* เทียบผลตอบแทน 1 ปีกันตรงๆ ได้ไหม: ปันผลครบทุกกอง และวันล่าสุดห่างกันไม่เกิน 7 วัน */
+const y1Fair = (fs) => { const w = fs.filter((f) => y1(f) != null); if (!window.FUND_RET1) return true; const e = w.map((f) => f.now.end); return !w.some(y1Miss) && Math.max(...e) - Math.min(...e) <= 7; };
 /* หาชนิดหน่วยพี่น้องที่ YTD เท่ากันและตรงกับ NAV แต่ผลตอบแทน 1 ปีต่างกันมาก · เตือนเฉพาะชนิดหน่วยที่ NAV ผิดปกติเอง:
    NAV เมื่อ 1 ปีก่อนถูกตัดจนเทียบไม่ได้ หรือ NAV กระโดดเกิน 5% ในช่วงนั้นโดยที่พี่น้องไม่ขยับตาม */
 function oddSib(f) {
@@ -1082,7 +1087,7 @@ function rowHtml(f) {
   const na = (s = '–') => `<span class="na">${s}</span>`;
   const y = y1(f), t = f.ter;
   const on = CMP.includes(f.code);
-  const w = f.now, wn = !w ? '' : `<small class="r1n">ถึง ${dayStr(w.end)}${w.k === 'full' ? ' <i class="tag dv-full">รวมปันผล</i>' : w.k === 'none' || w.k === 'part' ? ' <i class="tag dv-none" title="ข้อมูลปันผลไม่ครบ จึงแสดงเฉพาะ NAV">ยังไม่รวมปันผล</i>' : ''}</small>`;
+  const w = f.now, wn = !w ? '' : `<small class="r1n">ถึง ${dayStr(w.end)}${y1Tag(f)}</small>`;
   return `<tr class="${on ? 'picked' : ''}"><td><span class="ckwrap"><button type="button" class="ck" data-cmp="${esc(f.code)}" aria-pressed="${on}" aria-label="เลือก ${esc(f.code)} เพื่อเปรียบเทียบ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></span></td>${head}
     <td data-l="ความเสี่ยง">${f.risk == null ? na() : `<span class="risk ${riskCls(f.risk)}">ระดับ ${f.risk}</span>`}</td>
     <td class="r" data-l="ผลตอบแทน 1 ปี">${y == null ? (f.ret != null ? na(signed(f.ret)) + '<small class="r1n">ตาม Factsheet</small>' : na(f.ipo ? 'กองใหม่' : '–')) : `<span class="num ${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>${wn}`}</td>
@@ -1554,7 +1559,7 @@ function tradePanel(f) {
 }
 const SIB = { key: 'ter', dir: 'asc', all: false };
 const SIB_COLS = [['code', 'กองทุน', '', (x) => x.code], ['amc', 'บลจ.', '', (x) => amcShort(x.amc)], ['ter', 'ค่าใช้จ่ายรวม/ปี', 'r', (x) => x.ter],
-  ['ytd', 'YTD (Factsheet)', 'r', (x) => x.ytd], ['ret', '1 ปี (Factsheet)', 'r', (x) => x.ret], ['r3', '3 ปี (Factsheet)', 'r', (x) => x.r3], ['hedge', 'ป้องกันค่าเงิน', '', (x) => HEDGE_LABEL[x.hedge] || null], ['risk', 'ความเสี่ยง', '', (x) => x.risk]];
+  ['ytd', 'YTD (Factsheet)', 'r', (x) => x.ytd], ['ret', 'ผลตอบแทน 1 ปี', 'r', y1], ['r3', '3 ปี (Factsheet)', 'r', (x) => x.r3], ['hedge', 'ป้องกันค่าเงิน', '', (x) => HEDGE_LABEL[x.hedge] || null], ['risk', 'ความเสี่ยง', '', (x) => x.risk]];
 const HEDGE_LABEL = { full: 'ป้องกันทั้งหมด', dyn: 'ตามดุลยพินิจ', none: 'ไม่ป้องกัน', class: 'แยกตามชนิดหน่วย' };
 const SIB_DEF = { code: 'asc', amc: 'asc', ter: 'asc', ytd: 'desc', ret: 'desc', r3: 'desc', hedge: 'asc', risk: 'asc' };
 function hedgeGroup(x) {
@@ -1582,18 +1587,21 @@ function sibSummary(all, f, opt = {}) {
       const gap = m - lo;
       out.push(`<div class="sb-i"><span class="sb-k">ค่าใช้จ่ายต่ำสุด</span><span>${win.slice(0, 3).map(name).join(', ')}${win.length > 3 ? ` และอีก ${win.length - 3} กอง` : ''} <b class="up">${lo.toFixed(2)}%</b>/ปี</span><span class="sb-w">${gap > 0.005 ? `ต่ำกว่าค่ากลางของกลุ่ม ${gap.toFixed(2)}% ต่อปี เท่ากับประหยัด ${Math.round(gap * 1000).toLocaleString('th-TH')} บาทต่อปีต่อเงินลงทุน 100,000 บาท` : 'ใกล้เคียงกองอื่นในกลุ่ม'}</span></div>`);
     }
-    const pick = (key, lab) => { const R = pickable.filter((x) => x[key] != null); return R.length >= 2 ? [R, key, lab] : null; };
-    const rp = pick('ret', 'ผลตอบแทน 1 ปี (Factsheet) ') || pick('ytd', 'ผลตอบแทนตั้งแต่ต้นปี (YTD)');
+    // กองที่รายการปันผลขาด หรือ NAV ล่าสุดเก่ากว่ากองอื่นในกลุ่มเกิน 7 วัน ไม่นำมาตัดสินว่ากองไหนสูงสุด
+    const newest = Math.max(...pickable.map((x) => x.now?.end ?? -Infinity)), noDiv = pickable.filter((x) => y1(x) != null && y1Miss(x));
+    const pick = (get, lab, ok = () => true) => { const R = pickable.filter((x) => get(x) != null && ok(x)); return R.length >= 2 ? [R, get, lab] : null; };
+    const r1 = pick(y1, y1Lab(), (x) => !window.FUND_RET1 || !y1Miss(x) && newest - x.now.end <= 7), rp = r1 || pick((x) => x.ytd, 'ผลตอบแทนตั้งแต่ต้นปี (YTD) ตาม Factsheet ');
     if (rp) {
-      const [R0, key, lab] = rp, m0 = med(R0.map((x) => x[key]));
+      const [R0, get, lab] = rp, m0 = med(R0.map(get));
       // กองหลักเดียวกันและป้องกันค่าเงินแบบเดียวกัน ผลตอบแทนควรใกล้กัน: ตัวเลขที่ห่างค่ากลางเกิน 5% น่าจะเป็นข้อมูลผิดพลาด
-      const odd = oddOn && R0.length >= 3 ? R0.filter((x) => Math.abs(x[key] - m0) > 5) : [];
+      const odd = oddOn && R0.length >= 3 ? R0.filter((x) => Math.abs(get(x) - m0) > 5) : [];
       const R = R0.filter((x) => !odd.includes(x));
-      const hi = Math.max(...R.map((x) => x[key])), m = med(R.map((x) => x[key]));
-      const win = R.filter((x) => x[key] === hi); rBest = win;
-      if (odd.length) out.push(`<div class="sb-w">ไม่นับ ${odd.map((x) => `${esc(x.code)} (${signed(x[key])})`).join(', ')} เพราะต่างจากกองอื่นในกลุ่มมากผิดปกติ ควรตรวจตัวเลขใน Factsheet</div>`);
+      const hi = Math.max(...R.map(get)), m = med(R.map(get));
+      const win = R.filter((x) => get(x) === hi); rBest = win;
+      if (odd.length) out.push(`<div class="sb-w">ไม่นับ ${odd.map((x) => `${esc(x.code)} (${signed(get(x))})`).join(', ')} เพราะต่างจากกองอื่นในกลุ่มมากผิดปกติ ควรตรวจตัวเลขใน Factsheet</div>`);
       out.push(`<div class="sb-i"><span class="sb-k">${lab}สูงสุด</span><span>${win.slice(0, 3).map(name).join(', ')} <b class="${hi >= 0 ? 'up' : 'down'}">${signed(hi)}</b></span><span class="sb-w">${hi - m > 0.005 ? `สูงกว่าค่ากลางของกลุ่ม ${(hi - m).toFixed(2)}%` : 'ใกล้เคียงกองอื่นในกลุ่ม'}${R.length < L.length ? ` จากกองที่มีข้อมูล ${R.length} กอง` : ''}</span></div>`);
     }
+    if (r1 && noDiv.length) out.push(`<div class="sb-w">ผลตอบแทนสูงสุดไม่นับ ${noDiv.slice(0, 4).map((x) => esc(x.code)).join(', ')}${noDiv.length > 4 ? ` และอีก ${noDiv.length - 4}` : ''} เพราะยังไม่รวมปันผล</div>`);
     const both = tBest && rBest ? tBest.filter((x) => rBest.includes(x)) : [];
     if (unsure.length) out.push(`<div class="sb-w">ไม่นับชนิดหน่วยเฉพาะ ${unsure.slice(0, 4).map((x) => esc(x.code)).join(', ')}${unsure.length > 4 ? ` และอีก ${unsure.length - 4}` : ''} เพราะอาจซื้อได้เฉพาะบางช่องทาง</div>`);
     if (!out.length) return '';
@@ -1601,8 +1609,8 @@ function sibSummary(all, f, opt = {}) {
     const lst = [...L].sort((a, b) => (a.ter ?? 99) - (b.ter ?? 99) || a.code.localeCompare(b.code));
     const pop = `<details class="sb-more"><summary>· ${L.length} กอง <span aria-hidden="true">▾</span></summary><div class="sb-pop" role="dialog" aria-label="รายชื่อกองในกลุ่ม${esc(k === '*' ? opt.label : HG_LABEL[k])}">
       <div class="sb-pop-h"><b>${esc(k === '*' ? opt.label : HG_LABEL[k])} · ${L.length} กอง</b><button type="button" class="sb-x" aria-label="ปิด">✕</button></div>
-      <table><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">ค่าใช้จ่าย</th><th scope="col" class="r">1 ปี (Factsheet)</th></tr></thead><tbody>
-      ${lst.map((x) => `<tr${x === f ? ' class="me"' : ''}><th scope="row"><a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${accTag(x)}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}</th><td class="r">${pct(x.ter)}</td><td class="r">${pct(x.ret, 1)}</td></tr>`).join('')}
+      <table><thead><tr><th scope="col">กองทุน</th><th scope="col" class="r">ค่าใช้จ่าย</th><th scope="col" class="r">${y1Lab()}</th></tr></thead><tbody>
+      ${lst.map((x) => `<tr${x === f ? ' class="me"' : ''}><th scope="row"><a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${accTag(x)}${x === f ? ' <span class="na">(กองนี้)</span>' : ''}</th><td class="r">${pct(x.ter)}</td><td class="r">${pct(y1(x), 1)}${y1Tag(x)}</td></tr>`).join('')}
       </tbody></table><p class="note">เรียงตามค่าใช้จ่ายน้อย → มาก</p></div></details>`;
     return `<div class="sb-c"><div class="sb-h">${esc(k === '*' ? opt.label : HG_LABEL[k])} ${pop}</div>${both.length ? `<div class="sb-star">${both.map((x) => esc(x.code)).join(', ')} มีค่าใช้จ่ายต่ำสุดและผลตอบแทนสูงสุดในกลุ่ม</div>` : ''}${out.join('')}</div>`;
   }).filter(Boolean);
@@ -1652,7 +1660,7 @@ function siblingsPanel(f) {
     <div style="overflow-x:auto"><table class="dt" style="min-width:880px"><thead><tr><th scope="col" style="width:52px">เลือก</th>${SIB_COLS.map(th).join('')}</tr></thead><tbody>
     ${shown.map((x) => { const on = CMP.includes(x.code); return `<tr${x === f ? ' style="background:var(--accSoft)"' : ''}><td><button type="button" class="ck" data-sibcmp="${esc(x.code)}" aria-pressed="${on}" aria-label="เลือก ${esc(x.code)} เพื่อเปรียบเทียบ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></td>
       <th scope="row" style="font-weight:600;white-space:nowrap">${x === f ? esc(x.code) + ' <span class="na">(กองนี้)</span>' : `<a href="#f=${encodeURIComponent(x.code)}">${esc(x.code)}</a>`}${x.tax ? `<span class="tag">${esc(x.tax)}</span>` : ''}${accTag(x)}</th><td>${esc(amcShort(x.amc))}</td>
-      <td class="r">${pct(x.ter)}</td><td class="r">${pct(x.ytd, 1)}</td><td class="r">${pct(x.ret, 1)}</td><td class="r">${pct(x.r3, 1)}</td><td style="white-space:nowrap">${HEDGE_LABEL[x.hedge] ? esc(HEDGE_LABEL[x.hedge]) : '<span class="na">–</span>'}</td><td>${x.risk == null ? '<span class="na">–</span>' : `<span class="risk ${riskCls(x.risk)}">ระดับ ${x.risk}</span>`}</td></tr>`; }).join('')}
+      <td class="r">${pct(x.ter)}</td><td class="r">${pct(x.ytd, 1)}</td><td class="r" style="white-space:nowrap">${pct(y1(x), 1)}${y1Tag(x)}</td><td class="r">${pct(x.r3, 1)}</td><td style="white-space:nowrap">${HEDGE_LABEL[x.hedge] ? esc(HEDGE_LABEL[x.hedge]) : '<span class="na">–</span>'}</td><td>${x.risk == null ? '<span class="na">–</span>' : `<span class="risk ${riskCls(x.risk)}">ระดับ ${x.risk}</span>`}</td></tr>`; }).join('')}
     </tbody></table></div>
     ${all.length > 15 ? `<button type="button" class="bar" data-siball>${SIB.all ? 'ย่อกลับ ▲' : `ดูทั้งหมด ${all.length.toLocaleString('th-TH')} กองทุน ▼`}</button>` : ''}
     ${CMP.length >= 2 ? `<a class="btn pri" href="#compare" style="align-self:flex-start">เปรียบเทียบ ${CMP.length} กองทุนที่เลือก ›</a>` : ''}</section>`;
@@ -1875,7 +1883,12 @@ function silentPaid(f) {
 function divState(f, adj, start, end) {
   const pays = !!histOf(f)?.dv?.length, gaps = divGaps(f, adj, start, end), old = start < DIV_FROM - 10 && !amcDiv(f);
   const n = adj.xs.filter((x) => x.d > start && x.d <= end).length, r = adj.root;
-  if (!pays) return f.div === 'จ่าย' || silentDrop(f) || silentPaid(f) ? { k: 'none', gaps, old, n } : { k: r && r.until > start && start < DIV_FROM - 10 && !amcDiv(r.x) ? 'part' : 'na', gaps: [], old, n };
+  if (!pays) {
+    if (f.div === 'จ่าย' || silentDrop(f) || silentPaid(f)) return { k: 'none', gaps, old, n };
+    if (r && r.until > start && start < DIV_FROM - 10 && !amcDiv(r.x)) return { k: 'part', gaps: [], old, n };
+    // กองไม่จ่ายปันผล แต่ NAV ช่วงแรกเป็นชุดเดียวกับชนิดที่จ่าย: ต้องรวมปันผลของช่วงนั้น ไม่อย่างนั้นผลตอบแทนต่ำกว่าจริง
+    return r && n ? { k: gaps.length ? 'part' : 'full', gaps, old, n } : { k: 'na', gaps: [], old, n };
+  }
   return { k: old || gaps.length ? 'part' : 'full', gaps, old, n };
 }
 const amcDiv = (f) => window.FUND_DIV?.d?.[f.code];
@@ -2577,7 +2590,7 @@ function ret1Kpi(f, { y, ny, odd, os, bmY, peerY, pAs }) {
   const bench = [y != null && w && 'กองนี้ ' + signed(y), bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY)].filter(Boolean).join(' · ');
   if (!w) return `<div class="card kpi"><span>ผลตอบแทน 1 ปี${y == null ? '' : ` <span class="k-s">ตาม Factsheet${fsD}</span>`}</span><b>${wait ? '<i class="sk" style="display:block;height:34px;width:120px"></i>' : y == null ? `<span style="font-size:20px">${ny != null ? 'ไม่มีข้อมูล' : 'ยังไม่ครบปี'}</span>` : c(y)}</b>${bench ? `<small>${bench}</small>` : ''}${warn}</div>`;
   const tag = w.k === 'full' ? '<i class="tag dv-full">รวมปันผลแล้ว</i>' : w.k === 'none' || w.k === 'part' ? '<i class="tag dv-none">ยังไม่รวมปันผล</i>' : '';
-  const dv = w.k === 'full' ? `<div class="k-nav">เฉพาะ NAV ${c(w.nav)}</div><small>รวมปันผล ${w.n} ครั้ง โดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</small>`
+  const dv = w.k === 'full' ? `<div class="k-nav">เฉพาะ NAV ${c(w.nav)}</div><small>รวมปันผล ${w.n} ครั้ง โดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</small>${w.root && w.root.until > w.start && !histOf(f)?.dv?.length ? `<small>กองนี้ไม่จ่ายปันผล แต่ NAV ในข้อมูล ก.ล.ต. ถึง ${th(w.root.until)} เป็นชุดเดียวกับ ${esc(w.root.x.code)} จึงรวมปันผลของชนิดนั้น</small>` : ''}`
     : w.k === 'part' ? `<small>ข้อมูลปันผลอาจขาดช่วง ${[...new Set(w.gaps.map(thM))].join(', ')} จึงแสดงเฉพาะ NAV ผลจริงน่าจะสูงกว่านี้</small>`
     : w.k === 'none' ? '<small>แสดงเฉพาะ NAV เพราะ ก.ล.ต. ไม่มีรายการปันผลของกองนี้ ถ้ากองเคยจ่าย ผลจริงจะสูงกว่านี้</small>' : '';
   return `<div class="card kpi"><span>ผลตอบแทน 1 ปี${tag}</span><b>${c(w.v)}</b><small>${th(w.start)} – ${th(w.end)}</small>${dv}${bench ? `<div class="k-fs"><small><b>เทียบในงวดเดียวกัน</b> ตาม Factsheet${fsD}</small><small>${bench}</small></div>` : ''}${warn}</div>`;
@@ -2669,7 +2682,8 @@ function exportBlocks(f) {
   const ctr = mo?.ctry?.length ? mo.ctry : ctryRows(d);
   const ctS = [...ctr].sort((a, b) => b[1] - a[1]);
   const ct = ctS.length ? (ctS.length > 12 ? [...ctS.slice(0, 11), ['อื่นๆ', ctS.slice(11).reduce((t, x) => t + x[1], 0)]] : ctS) : null;
-  const perf = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].map(([k, l]) => [l, perfVal(f, 'fund', k)]).filter(([, v]) => v != null);
+  const n1 = ret1Now(f);
+  const perf = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].map(([k, l]) => [l, k === '1Y' && n1 ? n1.v : perfVal(f, 'fund', k)]).filter(([, v]) => v != null);
   const stat = fact(f, 'statistics')[0] || {};
   const pv = (v, u = '%') => { const n = num(v); return n == null ? null : (n < 0 ? '−' : '') + Math.abs(n).toFixed(2) + u; };
   const vol = perfVal(f, 'vol', '1Y');
@@ -2684,7 +2698,7 @@ function exportBlocks(f) {
   ].filter(([, v]) => v);
   const H = (t) => `<div class="xs-h">${t}</div>`;
   return {
-    perf: perf.length ? `<div class="xs-pl">ผลตอบแทนย้อนหลัง</div><div class="xs-perf">${perf.map(([l, v]) => `<div><span>${l}</span><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}</div>` : '',
+    perf: perf.length ? `<div class="xs-pl">ผลตอบแทนย้อนหลัง${n1 ? ` · 1 ปีถึง ${dayStr(n1.end)}${n1.k === 'full' ? ' รวมปันผล' : n1.k === 'none' || n1.k === 'part' ? ' ยังไม่รวมปันผล' : ''}${perf.length > 1 ? ' · อื่นๆ ตาม Factsheet' : ''}` : ' ตาม Factsheet'}</div><div class="xs-perf">${perf.map(([l, v]) => `<div><span>${l}</span><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}</div>` : '',
     facts: facts.length ? `${H('รายละเอียดกองทุน')}<div class="xs-facts">${facts.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '',
     alloc: rows.length ? `<div class="xs-m"><div class="xs-ch">สัดส่วนประเภททรัพย์สิน</div>
         <div class="xs-dw">${segs ? `<svg viewBox="0 0 42 42" class="xs-dn"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="#EEF2EF" stroke-width="6"/>${segs}</svg>` : ''}
@@ -2705,14 +2719,14 @@ function exportExtra(f, d, H, th) {
     const end = s.t[s.t.length - 1], first = s.t[0];
     [['nav', 365, '1 ปี'], ['nav3', 365 * 3, '3 ปี'], ['nav5', 365 * 5, '5 ปี'], ['navall', 0, 'ตั้งแต่จัดตั้ง']].forEach(([key, days, lab]) => {
       if (days && end - first < days * 0.92) return; // ข้อมูลไม่ถึงช่วงนี้ ไม่แสดงกล่อง
-      const i0 = days ? Math.max(0, s.t.findIndex((t) => t >= end - days)) : 0;
+      let i0 = 0; if (days) while (i0 + 1 < s.t.length && s.t[i0 + 1] <= end - days) i0++;   // เริ่มที่ NAV ล่าสุดก่อนช่วง เหมือนกราฟในหน้ากอง
       const t = s.t.slice(i0), v = s.v.slice(i0);
       if (v.length <= 5) return;
       const W = 360, Hh = 120, lo = Math.min(...v), hi = Math.max(...v), rg = hi - lo || 1;
       const pts = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(Hh - (y - lo) / rg * Hh).toFixed(1)}`).join(' ');
       const r = (v[v.length - 1] / v[0] - 1) * 100, c = r >= 0 ? '#1B7A3E' : '#C62828';
-      const yrs = (t[t.length - 1] - t[0]) / 365, ann = yrs > 1.2 ? (Math.pow(v[v.length - 1] / v[0], 1 / yrs) - 1) * 100 : null;
-      out[key] = `${H(key === 'navall' ? 'กราฟ NAV ตั้งแต่จัดตั้ง' : 'กราฟ NAV ย้อนหลัง ' + lab)}<div class="xs-nav"><div class="xs-navr"><b style="color:${c}">${signed(r)}</b><span>${ann != null ? `เฉลี่ย ${signed(ann)} ต่อปี · ` : ''}NAV ล่าสุด ${v[v.length - 1].toFixed(4)} บาท</span></div>
+      const w = key === 'nav' ? ret1Now(f) : null, yrs = (t[t.length - 1] - t[0]) / 365, ann = yrs > 1.2 ? (Math.pow(v[v.length - 1] / v[0], 1 / yrs) - 1) * 100 : null;
+      out[key] = `${H(key === 'navall' ? 'กราฟ NAV ตั้งแต่จัดตั้ง' : 'กราฟ NAV ย้อนหลัง ' + lab)}<div class="xs-nav"><div class="xs-navr"><b style="color:${c}">${signed(r)}</b><span>${w?.k === 'full' ? `เฉพาะ NAV · รวมปันผล ${signed(w.v)} · ` : ''}${ann != null ? `เฉลี่ย ${signed(ann)} ต่อปี · ` : ''}NAV ล่าสุด ${v[v.length - 1].toFixed(4)} บาท</span></div>
         <svg viewBox="0 0 ${W} ${Hh + 4}" preserveAspectRatio="none" class="xs-navs"><polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
         <div class="xs-navd"><span>${dayStr(t[0])}</span><span>${dayStr(t[t.length - 1])}</span></div></div>`;
     });
@@ -2720,7 +2734,7 @@ function exportExtra(f, d, H, th) {
   const ps = [['YTD', 'YTD'], ['1Y', '1 ปี'], ['3Y', '3 ปี'], ['5Y', '5 ปี']].filter(([k]) => perfVal(f, 'fund', k) != null);
   const fm = (x) => x == null ? '–' : (x <= -0.005 ? '−' : '') + Math.abs(x).toFixed(2);
   if (ps.length && ps.some(([k]) => perfVal(f, 'bench', k) != null || perfVal(f, 'peer', k) != null))
-    out.bench = `${H('ผลตอบแทนเทียบตัวชี้วัด (%)')}<div class="xs-tb"><div class="xs-tbh"><span></span><span>กองทุน</span><span>ตัวชี้วัด</span><span>ค่าเฉลี่ยกลุ่ม</span></div>${ps.map(([k, l]) => `<div><span>${l}</span><b>${fm(perfVal(f, 'fund', k))}</b><span>${fm(perfVal(f, 'bench', k))}</span><span>${fm(perfVal(f, 'peer', k))}</span></div>`).join('')}</div>`;
+    out.bench = `${H('ผลตอบแทนเทียบตัวชี้วัด (%) ตาม Factsheet')}<div class="xs-tb"><div class="xs-tbh"><span></span><span>กองทุน</span><span>ตัวชี้วัด</span><span>ค่าเฉลี่ยกลุ่ม</span></div>${ps.map(([k, l]) => `<div><span>${l}</span><b>${fm(perfVal(f, 'fund', k))}</b><span>${fm(perfVal(f, 'bench', k))}</span><span>${fm(perfVal(f, 'peer', k))}</span></div>`).join('')}</div>`;
   const ys = [...new Set(fact(f, 'performance').map((p) => periodKey(p.reference_period)).filter((p) => /^\d{4}$/.test(p)))].sort().slice(-5).map((y) => [y, perfVal(f, 'fund', y)]).filter(([, v]) => v != null);
   if (ys.length) { const mx = Math.max(...ys.map(([, v]) => Math.abs(v)), 1);
     out.years = `${H('ผลตอบแทนรายปี')}<div class="xs-yr">${ys.map(([y, v]) => `<div><span>${y}</span><i><em style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(v) / mx * 50}%;background:${v >= 0 ? '#1F4A2D' : '#C62828'}"></em></i><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}</div>`; }
@@ -3023,11 +3037,13 @@ function cmpRows(fs) {
   const minSub = (f) => { const m = fact(f, 'minimums')[0]; return m ? minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur) : null; };
   const top = (f) => { const t = topOf(f); return t ? `${t.asset_name} (${(num(t.asset_ratio) ?? 0).toFixed(2)}%)` : null; };
   const P = (k, lab) => [lab, (f) => perfVal(f, 'fund', k), 'max', fmtP, true];
+  const now = window.FUND_RET1 && fs.some((f) => f.now), all = now && fs.every((f) => f.now);
   return [
     ['ภาพรวม', '', [
       ['ประเภทกองทุน', (f) => TYPE_LABEL[f.type]], ['บลจ.', (f) => amcShort(f.amc)], ['ลดหย่อนภาษี', (f) => f.tax || null],
       ['ระดับความเสี่ยง', (f) => (f.risk == null ? null : 'ระดับ ' + f.risk)], ['นโยบายปันผล', (f) => f.div || null]]],
-    ['ผลตอบแทนย้อนหลัง', '%', [P('YTD', 'ตั้งแต่ต้นปี (YTD)'), P('3M', '3 เดือน'), P('6M', '6 เดือน'), P('1Y', '1 ปี'), P('3Y', '3 ปี (ต่อปี)'), P('5Y', '5 ปี (ต่อปี)'), P('10Y', '10 ปี (ต่อปี)'), P('SI', 'ตั้งแต่จัดตั้ง (ต่อปี)')]],
+    ...(now ? [['ผลตอบแทน 1 ปีล่าสุด', '% จาก NAV ล่าสุด รวมปันผลเมื่อมีข้อมูลครบ', [['1 ปี', y1, y1Fair(fs) ? 'max' : null, fmtP, true, (f) => (f.now ? `<small class="r1n">ถึง ${dayStr(f.now.end)}${y1Tag(f)}</small>` : '')]]]] : []),
+    ['ผลตอบแทนย้อนหลัง', '% ตาม Factsheet', [P('YTD', 'ตั้งแต่ต้นปี (YTD)'), P('3M', '3 เดือน'), P('6M', '6 เดือน'), ...(all ? [] : [P('1Y', '1 ปี')]), P('3Y', '3 ปี (ต่อปี)'), P('5Y', '5 ปี (ต่อปี)'), P('10Y', '10 ปี (ต่อปี)'), P('SI', 'ตั้งแต่จัดตั้ง (ต่อปี)')]],
     ['ความเสี่ยงในอดีต', '', [
       ['ความผันผวน 1 ปี (ต่ำดีกว่า)', (f) => perfVal(f, 'vol', '1Y'), 'min', (v) => v.toFixed(2) + '%'],
       ['ขาดทุนสูงสุด (Max Drawdown)', (f) => num(stt(f).maximum_drawdown), 'max', (v) => fmtP(v) + '%', true],
@@ -3094,7 +3110,7 @@ function renderCompare() {
   const sections = cmpRows(fs);
   const tbl = sections.map(([title, sub, rows]) => `<section style="display:flex;flex-direction:column;gap:10px">
       <h2 style="margin:0;font-size:20px">${title}${sub ? ` <span style="font-weight:400;font-size:15px;color:var(--faint)">· ${sub}</span>` : ''}</h2>
-      <div class="card" style="overflow-x:auto"><table class="cmp" style="--n:${fs.length}"><tbody>${rows.map(([lab, get, dir, fmt, signColor]) => {
+      <div class="card" style="overflow-x:auto"><table class="cmp" style="--n:${fs.length}"><tbody>${rows.map(([lab, get, dir, fmt, signColor, sub]) => {
         const vals = fs.map(get);
         const nums = vals.filter((v) => typeof v === 'number');
         let best = null;   // เสมอกันได้ดาวทุกกอง
@@ -3103,13 +3119,13 @@ function renderCompare() {
           if (v == null) return `<td style="width:${w}%"><span class="na">–</span></td>`;
           const txt = typeof v === 'number' && fmt ? fmt(v) : String(v);
           const col = signColor && typeof v === 'number' && v < 0 ? 'color:var(--down);' : '';
-          return v === best ? `<td class="best" style="width:${w}%"><span style="display:inline-flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><b style="${col}">${esc(txt)}</b><span class="star">★<span class="bt"> ดีสุด</span></span></span></td>` : `<td style="width:${w}%"><span style="${col}">${esc(txt)}</span></td>`;
+          return v === best ? `<td class="best" style="width:${w}%"><span style="display:inline-flex;flex-wrap:wrap;gap:6px 8px;align-items:center"><b style="${col}">${esc(txt)}</b><span class="star">★<span class="bt"> ดีสุด</span></span></span>${sub ? sub(fs[i]) : ''}</td>` : `<td style="width:${w}%"><span style="${col}">${esc(txt)}</span>${sub ? sub(fs[i]) : ''}</td>`;
         }).join('')}</tr>`;
       }).join('')}</tbody></table></div></section>`).join('');
   const pick = (get, dir) => { const v = fs.map(get); const ok = v.filter((x) => x != null); if (ok.length < 2 || new Set(ok).size < 2) return null; const b = dir === 'max' ? Math.max(...ok) : Math.min(...ok); return fs.filter((_, i) => v[i] === b); };
-  const bR = pick((f) => f.ret, 'max'), bT = pick((f) => f.ter, 'min'), bD = pick((f) => num(fact(f, 'statistics')[0]?.maximum_drawdown), 'max');
+  const fair = y1Fair(fs), bR = fair && pick(y1, 'max'), noDiv = fs.filter((f) => y1(f) != null && y1Miss(f)), bT = pick((f) => f.ter, 'min'), bD = pick((f) => num(fact(f, 'statistics')[0]?.maximum_drawdown), 'max');
   const nameC = (l) => l.map((f) => `<b style="color:${COLORS[fs.indexOf(f)]}">${esc(f.code)}</b>`).join(', ');
-  const summary = [bR && `ผลตอบแทน 1 ปีสูงสุด: ${nameC(bR)}`, bT && `ค่าใช้จ่ายต่ำสุด: ${nameC(bT)}`, bD && `ขาดทุนสูงสุดน้อยที่สุด: ${nameC(bD)}`].filter(Boolean);
+  const summary = [bR && `${y1Lab()}สูงสุด: ${nameC(bR)}`, !fair && `ผลตอบแทน 1 ปียังเทียบตรงๆ ไม่ได้ ${noDiv.length ? `เพราะ ${nameC(noDiv)} ยังไม่รวมปันผล` : 'เพราะ NAV ล่าสุดของแต่ละกองคนละช่วงวัน'}`, bT && `ค่าใช้จ่ายต่ำสุด: ${nameC(bT)}`, bD && `ขาดทุนสูงสุดน้อยที่สุด: ${nameC(bD)}`].filter(Boolean);
   const groupsM = {}; fs.forEach((f) => { const k = f.mkey || masterKey(f); if (k) (groupsM[k] = groupsM[k] || []).push(f); });
   const calls = Object.values(groupsM).filter((g) => g.length > 1).map((g) => {
     const nm = g[0].master || [...new Set(g.map((f) => String(topOf(f)?.asset_name || '').replace(/^[^:]*:\s*/, '').replace(/^[^A-Za-z0-9]+/, '').trim()))].join(' / ');
@@ -3601,9 +3617,9 @@ function cmpNavSection(fs) {
   if (wait) return `<section class="card panel" role="status" aria-label="กำลังโหลดกราฟ"><h2>ผลตอบแทนช่วงเวลาเดียวกัน</h2><i class="sk" style="height:300px"></i></section>`;
   if (ss.length < 2) return '';
   const miss = fs.filter((f) => !navSeries(f)).map((f) => esc(f.code));
-  return `<section class="card panel"><h2>ผลตอบแทนช่วงเวลาเดียวกัน <span style="font-weight:400;font-size:15px;color:var(--faint)">· ทุกกองเริ่มที่ 0% วันเดียวกัน แกนเดียวกันเป็น %</span></h2>
+  return `<section class="card panel"><h2>ผลตอบแทนช่วงเวลาเดียวกัน <span style="font-weight:400;font-size:15px;color:var(--faint)">· ทุกกองเริ่มที่ 0% วันเดียวกัน แกนเดียวกันเป็น %</span></h2>${ss.some(({ f }) => f.div === 'จ่าย' || histOf(f)?.dv?.length) ? '<div><i class="tag dv-none" style="margin-left:0">NAV อย่างเดียว ไม่รวมปันผล</i></div>' : ''}
     ${chartBlock('cmp', ss.map(({ f, s, color }) => ({ name: f.code, color, ...s, dv: histOf(f)?.dv || [] })), 'rebase')}
-    <p class="note">NAV ล่าสุดของแต่ละกอง: ${ss.map(({ f, s }) => `${esc(f.code)} ${dayStr(s.t[s.t.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`).join(' · ')} · กราฟตัดที่วันล่าสุดที่ทุกกองมีข้อมูล<br>คำนวณจาก NAV จึงไม่รวมปันผลที่จ่ายออกไป กองที่จ่ายปันผลจะดูต่ำกว่าผลตอบแทนจริง ลูกศร XD บนกราฟคือวันที่ NAV ลดลงเพราะจ่ายปันผล${miss.length ? ` · ไม่มีข้อมูล NAV: ${miss.join(', ')}` : ''}</p></section>`;
+    <p class="note">NAV ล่าสุดของแต่ละกอง: ${ss.map(({ f, s }) => `${esc(f.code)} ${dayStr(s.t[s.t.length - 1], { day: 'numeric', month: 'short', year: 'numeric' })}`).join(' · ')} · กราฟตัดที่วันล่าสุดที่ทุกกองมีข้อมูล<br>คำนวณจาก NAV จึงไม่รวมปันผลที่จ่ายออกไป กองที่จ่ายปันผลจะดูต่ำกว่าผลตอบแทนจริง ลูกศร XD บนกราฟคือวันที่ NAV ลดลงเพราะจ่ายปันผล${fs.some((f) => f.now?.k === 'full') ? ' ผลตอบแทน 1 ปีแบบรวมปันผลอยู่ในตารางด้านล่าง' : ''}${miss.length ? ` · ไม่มีข้อมูล NAV: ${miss.join(', ')}` : ''}</p></section>`;
 }
 
 /* ---------- tax planner (ละเอียดแบบเครื่องคำนวณของธนาคาร) ---------- */
@@ -3713,7 +3729,7 @@ function bracketRows(net) { const out = []; let prev = 0;
 
 const TXS = { esg: { type: '', risk: '', key: 'ter', dir: 'asc', all: false }, rmf: { type: '', risk: '', key: 'ter', dir: 'asc', all: false } };
 const TX_COLS = [['code', 'กองทุน', '', (f) => f.code], ['amc', 'บลจ.', '', (f) => amcShort(f.amc)], ['type', 'ประเภท', '', (f) => TYPE_LABEL[f.type]],
-  ['ter', 'ค่าใช้จ่ายรวม/ปี', 'r', (f) => f.ter], ['ytd', 'ผลตอบแทน YTD', 'r', (f) => f.ytd], ['ret', 'ผลตอบแทน 1 ปี', 'r', (f) => f.ret], ['risk', 'ความเสี่ยง', '', (f) => f.risk]];
+  ['ter', 'ค่าใช้จ่ายรวม/ปี', 'r', (f) => f.ter], ['ytd', 'YTD (Factsheet)', 'r', (f) => f.ytd], ['ret', 'ผลตอบแทน 1 ปี', 'r', y1], ['risk', 'ความเสี่ยง', '', (f) => f.risk]];
 const TXS_DEF = { code: 'asc', amc: 'asc', type: 'asc', ter: 'asc', ytd: 'desc', ret: 'desc', risk: 'asc' };
 function taxFundList(tags, id) {
   const o = TXS[id];
@@ -3735,10 +3751,10 @@ function taxFundList(tags, id) {
   return `<div style="display:flex;flex-wrap:wrap;gap:12px">${sel('type', 'ประเภทกองทุน', [['', 'ทุกประเภท'], ...types.map((t) => [t, TYPE_LABEL[t]])], o.type)}${sel('risk', 'ความเสี่ยง', [['', 'ทุกระดับ'], ...risks.map((r) => [r, 'ระดับ ' + r])], o.risk)}</div>
     <div class="txw"><table class="dt txt"><thead><tr>${TX_COLS.map(th).join('')}</tr></thead><tbody>
     ${list.map((f) => `<tr><th scope="row" style="font-weight:600;white-space:nowrap">${starBtn(f.code)} <a href="#f=${encodeURIComponent(f.code)}">${esc(f.code)}</a>${f.tax !== tags[0] ? `<span class="tag">${esc(f.tax)}</span>` : ''}</th><td class="tx-a">${esc(amcShort(f.amc))}</td><td class="tx-t">${esc(TYPE_LABEL[f.type])}</td>
-      <td class="r tx-m" data-l="ค่าใช้จ่าย/ปี">${pct(f.ter)}</td><td class="r tx-m" data-l="YTD">${pct(f.ytd, 1)}</td><td class="r tx-m" data-l="1 ปี">${pct(f.ret, 1)}</td><td class="tx-r">${f.risk == null ? '<span class="na">–</span>' : `<span class="risk ${riskCls(f.risk)}">ระดับ ${f.risk}</span>`}</td></tr>`).join('') || '<tr><td colspan="7" class="na">ไม่มีกองที่ตรงเงื่อนไข</td></tr>'}
+      <td class="r tx-m" data-l="ค่าใช้จ่าย/ปี">${pct(f.ter)}</td><td class="r tx-m" data-l="YTD (Factsheet)">${pct(f.ytd, 1)}</td><td class="r tx-m" data-l="1 ปี">${pct(y1(f), 1)}${y1Tag(f)}</td><td class="tx-r">${f.risk == null ? '<span class="na">–</span>' : `<span class="risk ${riskCls(f.risk)}">ระดับ ${f.risk}</span>`}</td></tr>`).join('') || '<tr><td colspan="7" class="na">ไม่มีกองที่ตรงเงื่อนไข</td></tr>'}
     </tbody></table></div>
     ${all.length > 10 ? `<button type="button" class="bar" data-txall="${id}">${o.all ? 'ย่อกลับ ▲' : `ดูทั้งหมด ${all.length.toLocaleString('th-TH')} กองทุน ▼`}</button>` : ''}
-    <p class="note">${o.all ? `ทั้งหมด ${all.length.toLocaleString('th-TH')} กอง` : `${Math.min(10, all.length)} จาก ${all.length.toLocaleString('th-TH')} กอง`} ไม่รวมกองที่มีกำหนดอายุ กดหัวตารางเพื่อเรียงลำดับ ควรพิจารณานโยบายและความเสี่ยงประกอบ ไม่ใช่แค่ค่าใช้จ่ายหรือผลตอบแทนในอดีต</p>`;
+    <p class="note">${o.all ? `ทั้งหมด ${all.length.toLocaleString('th-TH')} กอง` : `${Math.min(10, all.length)} จาก ${all.length.toLocaleString('th-TH')} กอง`} ไม่รวมกองที่มีกำหนดอายุ ${window.FUND_RET1 ? 'ผลตอบแทน 1 ปีคำนวณจาก NAV ล่าสุด รวมปันผลเมื่อมีข้อมูลครบ' : 'ผลตอบแทน 1 ปีเป็นค่าตาม Factsheet'} กดหัวตารางเพื่อเรียงลำดับ ควรพิจารณานโยบายและความเสี่ยงประกอบ ไม่ใช่แค่ค่าใช้จ่ายหรือผลตอบแทนในอดีต</p>`;
 }
 const txSections = () => [
   ['1. รายได้ทั้งปี', [['sal', 'เงินเดือน (ต่อเดือน)'], ['bonus', 'โบนัสทั้งปี'], ['inc2', 'ค่าจ้างฟรีแลนซ์ / ค่านายหน้า 40(2)', 'รวมกับเงินเดือน หักค่าใช้จ่าย 50% ไม่เกิน 100,000'],
