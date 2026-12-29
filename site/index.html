@@ -585,13 +585,29 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
 @media (max-width:900px){.wk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.wk{gap:8px}.wk>*{padding:11px 12px}.wk b{font-size:17px}.wt,.wt tbody{display:block}.wt thead{display:none}.wt tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;padding:14px 16px;border-top:1px solid var(--line)}.wt tbody tr:first-child{border-top:0}
 .wt th,.wt td{display:block;padding:0;border:0}.wt tbody th{grid-column:1/-1}.wt tbody th small{max-width:none}.wt td::before{content:attr(data-l);display:block;font-size:13px;color:var(--faint)}.wd li{grid-template-columns:minmax(0,1fr)}.wt-h label{width:100%}.wt-h select{flex:1}.wt-n{min-height:36px}}
+/* หน้าตรวจพอร์ตลูกค้า (#port) */
+#portView{--c-eqf:light-dark(#257DE0,#338CED);--c-eqt:light-dark(#F47230,#E76624);--c-bond:light-dark(#00B894,#00A888);--c-cmd:light-dark(#F2A600,#D28E05);--c-prop:light-dark(#EE7FAC,#E24D8B);--c-mm:light-dark(#008A17,#0AAC23);--c-mix:light-dark(#6A4CE2,#9887EF);--c-oth:light-dark(#8A938D,#7F8A83)}
+.pf-l{list-style:none;margin:0;padding:0}.pf-l li{display:grid;grid-template-columns:minmax(0,1fr) 190px 72px 44px;gap:4px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.pf-l li:first-child{border-top:0}
+.pf-l small{display:block;font-size:13.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-l label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.pf-l input{width:100%;min-height:44px;padding:0 12px;font-size:16px;text-align:right;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-variant-numeric:tabular-nums}.pf-l input:focus{border-color:var(--acc);outline:2px solid var(--acc)}
+.pf-w{text-align:right;font-weight:600}.pf-l .x{width:44px;height:44px}
+.pf-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pf-k>*{padding:16px 18px;display:flex;flex-direction:column;gap:2px}.pf-k span{font-size:14.5px;color:var(--mute)}.pf-k b{font-size:27px;line-height:1.3}.pf-k small{font-size:14px;color:var(--ink2);overflow-wrap:anywhere}
+.pf-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.pf-bar{display:flex;gap:2px;height:26px}.pf-bar i{display:block;min-width:3px}.pf-bar i:first-child{border-radius:5px 0 0 5px}.pf-bar i:last-child{border-radius:0 5px 5px 0}.pf-bar i:only-child{border-radius:5px}
+.pf-r{display:grid;grid-template-columns:12px minmax(0,1fr) 62px 104px;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--soft);font-size:15.5px}.pf-r:first-child{border-top:0}.pf-r i{width:12px;height:12px;border-radius:3px;align-self:center}.pf-r b,.pf-r em{text-align:right;font-style:normal;white-space:nowrap}.pf-r em{color:var(--mute);font-size:14.5px}
+.pf-c{padding:9px 0;border-top:1px solid var(--soft)}.pf-c:first-child{border-top:0}.pf-c>div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:15.5px}.pf-c>div:first-child b{white-space:nowrap}.pf-c small{font-size:14px;color:var(--mute);font-weight:400}
+.pf-m{height:10px;margin-top:5px;background:var(--soft);border-radius:4px;overflow:hidden}.pf-m i{display:block;height:100%;min-width:2px;background:var(--acc);border-radius:0 4px 4px 0}
+.pf-o{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr) 150px;gap:4px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.pf-o:first-child{border-top:0}.pf-o .pf-m{margin:0}.pf-o p{grid-column:1/-1;margin:0;font-size:14.5px;color:var(--ink2)}.pf-o p span{display:inline-block;margin-right:14px}.pf-o>span{text-align:right}.pf-o>span b{font-size:18px}.pf-o>span small{display:block;font-size:14px;color:var(--mute)}
+@media (max-width:860px){.pf-2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.pf-l li{grid-template-columns:minmax(0,1fr) 56px 44px}.pf-l li>div{grid-column:1/3}.pf-l .x{grid-column:3;grid-row:1}.pf-l label{grid-column:1/2;grid-row:2}.pf-w{grid-column:2/4;grid-row:2}
+.pf-k{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.pf-k>*{padding:12px 14px}.pf-k>*:last-child{grid-column:1/-1}.pf-k b{font-size:19px}.pf-r{grid-template-columns:12px minmax(0,1fr) 56px 92px;gap:8px}.pf-o{grid-template-columns:minmax(0,1fr) auto}.pf-o .pf-m{grid-column:1/-1;grid-row:2}}
 </style>
 <script src="lib/lwc.js"></script>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="#news"><img class="logo-i" src="icons/logo-128.png" width="40" height="40" alt=""><span><b>Fund Hub</b><small>กองทุนรวมทุกกองในไทย</small></span></a>
-  <nav class="nav" aria-label="เมนู"><a href="#news" id="navNews">ข่าววันนี้</a><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca">จำลองลงทุน</a><a href="#watch" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
+  <nav class="nav" aria-label="เมนู"><a href="#news" id="navNews">ข่าววันนี้</a><a href="#" id="navList">ค้นหากองทุน</a><a href="#tax" id="navTax"><span class="nl">วางแผน</span>ลดหย่อนภาษี</a><a href="#dca" id="navDca">จำลองลงทุน</a><a href="#port" id="navPort">ตรวจพอร์ต</a><a href="#watch" id="navStar">★ ติดดาว <span id="starN">0</span></a></nav>
   <div id="jump" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input type="search" id="jumpQ" placeholder="ค้นหากองอื่น: รหัส ชื่อ หรือ ISIN" aria-label="ค้นหากองทุนอื่นเพื่อดูสรุป" role="combobox" aria-expanded="false" aria-controls="jumpList" aria-autocomplete="list" autocomplete="off">
     <ul id="jumpList" role="listbox" hidden></ul></div>
@@ -680,6 +696,7 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
 <main class="wrap" id="holdView" hidden></main>
 <main class="wrap" id="newsView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="watchView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
+<main class="wrap" id="portView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="aboutView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="taxView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
 <main class="wrap" id="dcaView" hidden style="padding-block:26px 48px;display:flex;flex-direction:column;gap:20px"></main>
@@ -2446,6 +2463,117 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'wSort') { watchSort = e.target.value; renderWatch(); $('wSort').focus(); } });
 
+/* ---------- ตรวจพอร์ตลูกค้า (#port): สัดส่วนสินทรัพย์ ค่าใช้จ่ายเป็นบาท และหลักทรัพย์ที่ถือซ้ำข้ามกอง ----------
+   กองและจำนวนเงินอยู่ในเบราว์เซอร์นี้เท่านั้น ห้ามใส่ใน URL หรือส่งออกไปไหน */
+let PORT = [], portDemo = false, portOld = null, portHits = [], portSel = -1;
+try { PORT = JSON.parse(localStorage.getItem('fundhub-port') || '[]').filter((x) => Array.isArray(x) && typeof x[0] === 'string').map(([c, a]) => [c, +a || 0]); } catch {}
+const savePort = () => { try { PORT.length ? localStorage.setItem('fundhub-port', JSON.stringify(PORT)) : localStorage.removeItem('fundhub-port'); } catch {} };
+const PORT_DEMO = [['K-USA-A(A)', 300000], ['K-USXNDQ-A(A)', 250000], ['SCBSEMI(A)', 100000], ['SCBSET50', 150000], ['K-STAR-A(A)', 100000], ['K-FIXED-A', 200000], ['K-CASH-A', 50000], ['K-GOLD-A(A)', 50000]];
+const PORT_CLS = [['หุ้นต่างประเทศ', 'eqf', ['eq_fif']], ['หุ้นไทย', 'eqt', ['eq_th']], ['ตราสารหนี้', 'bond', ['bond_th', 'bond_fif']], ['ทองคำและสินค้าโภคภัณฑ์', 'cmd', ['cmdty']], ['อสังหาฯ และโครงสร้างพื้นฐาน', 'prop', ['prop']], ['ตลาดเงิน', 'mm', ['mm']], ['กองผสม', 'mix', ['mixed']], ['ทางเลือกและอื่นๆ', 'oth', []]];
+/* ชื่อหุ้นไทยใน Factsheet เขียนหลายแบบ (บมจ.ปตท. / บริษัท ปตท. จำกัด (มหาชน) / PTT PCL) รวมเป็นชื่อเดียวก่อนนับว่าซ้ำ
+   ตรวจ PTTEP ก่อน PTT และ DELTA ของไทยแยกจาก Delta Electronics ของไต้หวัน */
+const PORT_TH = [['PTTEP', /ปตทสำรวจ|^PTTEP/], ['OR', /ปตทน้ำมัน/], ['PTT', /^ปตท$|^PTT(PCL|PUBLIC|$)/], ['DELTA', /เดลต้าอีเล|^DELTA(ELECTRONICSTHAI|$)/], ['KBANK', /ธนาคารกสิกรไทย|^ธกสิกรไทย|^KASIKORNBANK|^KBANK/], ['GULF', /^กัลฟ์|^GULF(DEV|ENERGY|$)/], ['ADVANC', /แอดวานซ์อินโฟร์|^ADVANCEDINFO|^ADVANC$/], ['KTB', /ธนาคารกรุงไทย|^KRUNGTHAIBANK|^KTB$/], ['AOT', /ท่าอากาศยานไทย|^AIRPORTSOFTHAI|^AOT$/], ['SCB', /เอสซีบีเอกซ์|^SCBX|^SCB$/], ['CPALL', /ซีพีออลล์|^CPALL/], ['BBL', /ธนาคารกรุงเทพ|^BANGKOKBANK|^BBL$/], ['BDMS', /กรุงเทพดุสิต|^BANGKOKDUSIT|^BDMS$/]];
+function portKey(name) {
+  const s = String(name || '');
+  if (/หุ้นกู้|เงินฝาก|พันธบัตร|ตั๋ว|ตราสารหนี้|เงินสด|ครั้งที่|ไถ่ถอน|S\/A|SAVING|DEPOSIT|CURRENT ACC/i.test(s)) return null;
+  const w = s.replace(/\((?!Thai)[^()]*\)|:\s*[A-Z0-9&-]+\s*$/gi, '').replace(/หน่วยลงทุน(ของ)?|หุ้นสามัญ(ของ)?|หุ้น|บริษัท|บมจ\.?|จำกัด.*$/g, '').replace(/[\s:.()_-]/g, '').toUpperCase();
+  const th = PORT_TH.find(([, re]) => re.test(w)); if (th) return [th[0], th[0]];
+  if (/[ก-๙]{3}/.test(w)) return [w, s.replace(/^หุ้น(สามัญ)?\s*:?\s*/, '').trim()];
+  const k = hkey(s); return k ? [k, s.replace(/^(หุ้น(สามัญ)?|หน่วยลงทุน)\s*:?\s*/, '').trim()] : null;
+}
+/* หลักทรัพย์อันดับต้นของกอง: กอง feeder ใช้พอร์ตของกองทุนหลัก ไม่มีจึงใช้รายการใน Factsheet ถ้าไม่ใช่ตัวกองทุนหลักเอง */
+function portHold(f) {
+  const m = masterOf(f), own = m?.top?.length ? [] : fact(f, 'top5').map((r) => [r.asset_name, num(r.asset_ratio)]);
+  if (f.master && own.some(([, v]) => v >= 30)) return { rows: new Map() };
+  const rows = new Map();
+  (m?.top?.length ? m.top : own).forEach(([n, v]) => { const k = portKey(n); if (!k || !(+v > 0)) return; const e = rows.get(k[0]); if (e) e.pct += +v; else rows.set(k[0], { name: k[1], pct: +v }); });
+  return { rows, asof: (m?.top?.length && m.topSrc?.asof) || fact(f, 'urls')[0]?.as_of_date };
+}
+function portCalc() {
+  const L = PORT.map(([c, a]) => ({ f: byCode.get(c), a })).filter((x) => x.f && x.a > 0), sum = L.reduce((t, x) => t + x.a, 0);
+  const cls = PORT_CLS.map(([n, k, ty], i) => { const xs = L.filter((x) => (i === PORT_CLS.length - 1 ? !PORT_CLS.some((c) => c[2].includes(x.f.type)) : ty.includes(x.f.type))); return { n, k, xs, a: xs.reduce((t, x) => t + x.a, 0) }; }).filter((x) => x.a);
+  const fee = L.filter((x) => x.f.ter != null).map((x) => ({ ...x, c: x.a * x.f.ter / 100 })).sort((a, b) => b.c - a.c), noFee = L.filter((x) => x.f.ter == null);
+  const map = new Map(), none = [], dates = [];
+  L.forEach((x) => { const h = portHold(x.f); if (!h.rows.size) { none.push(x); return; } if (h.asof) dates.push(h.asof);
+    h.rows.forEach((r, k) => { const e = map.get(k) || { name: r.name, a: 0, by: [] }; e.a += x.a * r.pct / 100; e.by.push({ f: x.f, pct: r.pct }); map.set(k, e); }); });
+  const dup = [...map.values()].filter((e) => new Set(e.by.map((b) => b.f.proj)).size > 1).sort((a, b) => b.a - a.a);
+  const mk = new Map(); L.filter((x) => x.f.mkey).forEach((x) => mk.set(x.f.mkey, [...(mk.get(x.f.mkey) || []), x]));
+  return { L, sum, cls, fee, noFee, cost: fee.reduce((t, x) => t + x.c, 0), feeBase: fee.reduce((t, x) => t + x.a, 0), dup, none, dates: dates.sort(), same: [...mk.values()].filter((g) => new Set(g.map((x) => x.f.proj)).size > 1) };
+}
+const bht = (v) => Math.round(v).toLocaleString('en-US'), pc1 = (v, s) => (s ? (v / s * 100).toFixed(1) : '0.0') + '%';
+function portOut() {
+  const o = $('portOut'); if (!o) return;
+  const D = portCalc(), S = D.sum, codes = (xs) => xs.map((x) => watchCode(x.f)).join(', ');
+  document.querySelectorAll('[data-pw]').forEach((el) => { const r = PORT.find((x) => x[0] === el.dataset.pw); el.textContent = r && byCode.has(r[0]) ? pc1(r[1], S) : '–'; });
+  if (!D.L.length) { o.innerHTML = ''; return; }
+  const top = D.dup[0], mon = (d) => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { month: 'short', year: 'numeric' }), d0 = D.dates[0] && mon(D.dates[0]), d1 = D.dates.length && mon(D.dates[D.dates.length - 1]);
+  const mx = Math.max(...D.fee.map((x) => x.c), 1), dm = top?.a || 1;
+  const row = (e) => `<div class="pf-o"><b>${esc(e.name)}</b><div class="pf-m"><i style="width:${(e.a / dm * 100).toFixed(1)}%"></i></div><span><b>${pc1(e.a, S)}</b><small>${bht(e.a)} บาท</small></span><p>${e.by.sort((a, b) => b.pct - a.pct).map((b) => `<span>${watchCode(b.f)} ถือ ${b.pct.toFixed(2)}%</span>`).join('')}</p></div>`;
+  o.innerHTML = `<div class="pf-k"><div class="card"><span>มูลค่าพอร์ต</span><b>${bht(S)} บาท</b><small>${D.L.length} กอง</small></div>
+    <div class="card"><span>ค่าใช้จ่ายต่อปี</span><b>${D.fee.length ? `${bht(D.cost)} บาท` : 'ไม่มีข้อมูล'}</b><small>${D.fee.length ? `เฉลี่ย ${(D.cost / D.feeBase * 100).toFixed(2)}% ต่อปี${D.noFee.length ? ` ไม่รวม ${D.noFee.length} กองที่ไม่มีข้อมูล` : ''}` : ''}</small></div>
+    <div class="card"><span>หลักทรัพย์ที่ถือซ้ำมากสุด</span><b>${top ? esc(top.name) : 'ไม่พบ'}</b><small>${top ? `ราว ${pc1(top.a, S)} ของพอร์ต ผ่าน ${top.by.length} กอง` : 'ในรายการอันดับต้นที่กองเปิดเผย'}</small></div></div>
+  <div class="pf-2"><section class="card panel"><h2>สัดส่วนสินทรัพย์</h2>
+    <div class="pf-bar" role="img" aria-label="${D.cls.map((c) => `${c.n} ${pc1(c.a, S)}`).join(', ')}">${D.cls.map((c) => `<i style="flex:${c.a} 1 0;background:var(--c-${c.k})" title="${c.n} ${pc1(c.a, S)} · ${bht(c.a)} บาท"></i>`).join('')}</div>
+    <div>${D.cls.map((c) => `<div class="pf-r"><i style="background:var(--c-${c.k})"></i><span>${c.n}</span><b>${pc1(c.a, S)}</b><em>${bht(c.a)} บาท</em></div>`).join('')}</div>
+    <p class="note">แบ่งตามประเภทของกอง โดยนับเงินทั้งกองเป็นประเภทนั้น${D.cls.some((c) => c.k === 'mix') ? ' กองผสมยังไม่ได้แยกว่าข้างในเป็นหุ้นหรือตราสารหนี้เท่าไร' : ''}</p></section>
+  <section class="card panel"><h2>ค่าใช้จ่ายต่อปีของแต่ละกอง</h2>
+    <div>${D.fee.map((x) => `<div class="pf-c"><div><span>${watchCode(x.f)} <small>${x.f.ter.toFixed(2)}% ต่อปี</small></span><b>${bht(x.c)} บาท</b></div><div class="pf-m"><i style="width:${(x.c / mx * 100).toFixed(1)}%"></i></div></div>`).join('')}</div>
+    ${D.noFee.length ? `<p class="note"><b>ไม่มีข้อมูลค่าใช้จ่าย:</b> ${codes(D.noFee)}</p>` : ''}
+    <p class="note">ประมาณจากค่าใช้จ่ายรวมใน Factsheet คูณจำนวนเงินวันนี้ เงินส่วนนี้หักอยู่ใน NAV แล้ว ไม่ได้เรียกเก็บเพิ่ม ยังไม่รวมค่าธรรมเนียมซื้อขาย และอาจยังไม่รวมค่าใช้จ่ายของกองทุนหลัก</p></section></div>
+  <section class="card panel"><h2>หลักทรัพย์ที่ถือซ้ำกันหลายกอง</h2>
+    ${D.dup.length ? `<p style="margin:0">พบ ${D.dup.length} รายการ ตัวเลขคือเงินที่อยู่ในหลักทรัพย์นั้นเมื่อรวมทุกกอง คิดเป็น % ของพอร์ต</p><div>${D.dup.slice(0, 6).map(row).join('')}</div>${D.dup.length > 6 ? `<details class="mp-more"><summary>ดูอีก ${D.dup.length - 6} รายการ</summary><div>${D.dup.slice(6).map(row).join('')}</div></details>` : ''}` : '<p style="margin:0">ไม่พบรายการที่ซ้ำกันในหลักทรัพย์อันดับต้นที่กองเปิดเผย</p>'}
+    ${D.same.map((g) => `<p style="margin:0"><b>ลงทุนในกองทุนหลักเดียวกัน:</b> ${codes(g)}</p>`).join('')}
+    <p class="note"><b>ของจริงอาจซ้ำมากกว่านี้</b> เพราะกองเปิดเผยเฉพาะหลักทรัพย์อันดับต้น ส่วนใหญ่ 5–10 ตัว${d0 ? ` ข้อมูล ณ ${d0 === d1 ? d0 : `${d0} ถึง ${d1}`}` : ''}${D.none.length ? `<br>ไม่มีรายการให้เทียบ: ${codes(D.none)}` : ''}</p></section>`;
+}
+function renderPort() {
+  const li = ([c, a]) => { const f = byCode.get(c); return `<li><div>${f ? `<b>${watchCode(f)}</b><small>${esc(f.name || f.en)}</small>` : `<b>${esc(c)}</b><small>ไม่พบในข้อมูลล่าสุด จึงไม่นับรวม</small>`}</div><label><input type="text" inputmode="numeric" data-pa="${esc(c)}" value="${a ? bht(a) : ''}" placeholder="0" aria-label="จำนวนเงินใน ${esc(c)} เป็นบาท"> บาท</label><span class="pf-w" data-pw="${esc(c)}"></span><button type="button" class="x" data-prm="${esc(c)}" aria-label="เอา ${esc(c)} ออก">×</button></li>`; };
+  $('portView').innerHTML = `<div><h1>ตรวจพอร์ตลูกค้า</h1><p class="lead">ใส่กองกับจำนวนเงิน แล้วดูสัดส่วนสินทรัพย์ ค่าใช้จ่ายเป็นบาท และหลักทรัพย์ที่ถือซ้ำกัน</p></div>
+    <section class="card panel"><div class="wt-h"><h2>กองในพอร์ต${portDemo ? ' <span class="tag th">ตัวอย่าง ยอดเงินสมมติ</span>' : ''}</h2>${PORT.length ? '<button type="button" class="link" data-pclear>ล้างทั้งหมด</button>' : ''}</div>
+      ${PORT.length ? `<ul class="pf-l">${PORT.map(li).join('')}</ul>` : `<p style="margin:0">ยังไม่มีกองในพอร์ต ค้นหาแล้วเพิ่มด้านล่าง หรือ <button type="button" class="link" data-psample style="padding:0">ลองพอร์ตตัวอย่าง</button>${portOld ? ' · <button type="button" class="link" data-pundo style="padding:0">นำพอร์ตที่ล้างกลับมา</button>' : ''}</p>`}
+      <div style="position:relative"><label class="search" style="min-height:52px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="color:var(--acc);flex:none"><path d="M12 5v14M5 12h14"/></svg><input type="search" id="portQ" placeholder="เพิ่มกอง: พิมพ์รหัสหรือชื่อ" aria-label="ค้นหากองเพื่อเพิ่มในพอร์ต" autocomplete="off" role="combobox" aria-controls="portList" aria-expanded="false" style="min-height:48px"></label><ul id="portList" class="pickl" role="listbox" hidden></ul></div>
+      <p class="note">รายการนี้เก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น ไม่ได้ส่งไปที่ไหน ไม่ต้องใส่ชื่อลูกค้า ถ้าใช้เครื่องร่วมกับคนอื่นให้กดล้างทั้งหมดเมื่อใช้เสร็จ</p></section>
+    <div id="portOut" style="display:flex;flex-direction:column;gap:20px"></div>
+    <p class="note">ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน</p>`;
+  portOut();
+}
+async function openPort(seq, focus) {
+  const bs = [...new Set(PORT.map((x) => byCode.get(x[0])).filter(Boolean).map(bucketOf))];
+  if (bs.some((b) => !window.__DETAIL[b]) || !MPORT) { renderPort(); if ($('portOut')) $('portOut').innerHTML = PORT.length ? `<div class="skw" role="status" aria-label="กำลังโหลดข้อมูลกอง">${SKC(4)}</div>` : ''; }
+  await Promise.all([loadMaster(), ...bs.map(loadAmc)]);
+  if (seq !== routeSeq) return;
+  renderPort(); if (focus) document.querySelector(`[data-pa="${CSS.escape(focus)}"]`)?.focus();
+}
+function portAdd(code) { portDemo = false; if (!PORT.some((x) => x[0] === code)) PORT.push([code, 0]); savePort(); openPort(routeSeq, code); }
+function portFind() {
+  const q = $('portQ'), ul = $('portList'); portSel = -1; portHits = searchFunds(q.value).filter((f) => !PORT.some((x) => x[0] === f.code)).slice(0, 8);
+  ul.hidden = !q.value.trim(); q.setAttribute('aria-expanded', !ul.hidden);
+  ul.innerHTML = portHits.map((f, i) => `<li role="option" id="po${i}" data-padd="${esc(f.code)}" aria-selected="false"><span style="min-width:0"><b>${esc(f.code)}</b><small>${esc(f.name || f.en)} · ${esc(amcShort(f.amc))}</small></span></li>`).join('') || '<li style="cursor:default">ไม่พบกองทุน หรืออยู่ในพอร์ตแล้ว</li>';
+}
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'portQ') { portFind(); return; }
+  const c = e.target.dataset?.pa, r = c && PORT.find((x) => x[0] === c); if (!r) return;
+  r[1] = Math.min(1e11, parseFloat(e.target.value.replace(/[^\d.]/g, '')) || 0); savePort(); portOut();
+});
+document.addEventListener('change', (e) => { const r = e.target.dataset?.pa && PORT.find((x) => x[0] === e.target.dataset.pa); if (r) e.target.value = r[1] ? bht(r[1]) : ''; });
+document.addEventListener('keydown', (e) => {
+  if (e.target.dataset?.pa && e.key === 'Enter') { e.target.blur(); return; }
+  if (e.target.id !== 'portQ') return;
+  if (e.key === 'Escape') { $('portList').hidden = true; return; }
+  if (!portHits.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); portSel = (portSel + (e.key === 'ArrowDown' ? 1 : portHits.length - (portSel < 0 ? 0 : 1))) % portHits.length; document.querySelectorAll('#portList li').forEach((li, i) => { li.setAttribute('aria-selected', i === portSel); li.style.background = i === portSel ? 'var(--accSoft)' : ''; }); e.target.setAttribute('aria-activedescendant', 'po' + portSel); }
+  if (e.key === 'Enter') { e.preventDefault(); portAdd(portHits[Math.max(0, portSel)].code); }
+});
+document.addEventListener('focusout', (e) => { if (e.target.id === 'portQ') setTimeout(() => { const ul = $('portList'); if (ul && document.activeElement?.id !== 'portQ') ul.hidden = true; }, 150); });
+document.addEventListener('mousedown', (e) => { const li = e.target.closest('[data-padd]'); if (li) { e.preventDefault(); portAdd(li.dataset.padd); } });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-prm],[data-pclear],[data-psample],[data-pundo]'); if (!b) return;
+  if (b.dataset.prm) { PORT = PORT.filter((x) => x[0] !== b.dataset.prm); if (!PORT.length) portDemo = false; }
+  else if ('pclear' in b.dataset) { portOld = PORT; PORT = []; portDemo = false; }
+  else if ('pundo' in b.dataset) { PORT = portOld; portOld = null; }
+  else { PORT = PORT_DEMO.filter(([c]) => byCode.has(c)).map((x) => [...x]); portDemo = true; }
+  savePort(); openPort(routeSeq);
+});
+
 /* ---------- TradingView (เฉพาะเว็บจริงบน GitHub Pages; artifact บล็อกสคริปต์ภายนอก) ---------- */
 const TV_ON = /github\.io$/.test(location.hostname);
 const TV_SYM = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['OANDA:JP225USD', 'Nikkei 225'], ['OANDA:HK33HKD', 'Hang Seng'], ['OANDA:DE30EUR', 'DAX เยอรมนี'], ['TVC:UKOIL', 'น้ำมันเบรนท์'], ['OANDA:XAUUSD', 'ทองคำ'], ['FX_IDC:USDTHB', 'ดอลลาร์/บาท'], ['CAPITALCOM:DXY', 'ดัชนีดอลลาร์'], ['BITSTAMP:BTCUSD', 'Bitcoin']];
@@ -4051,8 +4179,8 @@ async function route() {
   $('holdView').hidden = !(hm && META);
   if (hm && META) {   // กองที่ถือหลักทรัพย์ตัวนี้
     if (!$('listView').hidden) lastScroll = scrollY;
-    ['listView', 'detailView', 'compareView', 'taxView', 'dcaView', 'aboutView', 'newsView', 'watchView'].forEach((id) => { if ($(id)) $(id).hidden = true; });
-    ['navNews', 'navList', 'navTax', 'navDca', 'navStar'].forEach((id) => $(id)?.removeAttribute('aria-current'));
+    ['listView', 'detailView', 'compareView', 'taxView', 'dcaView', 'aboutView', 'newsView', 'watchView', 'portView'].forEach((id) => { if ($(id)) $(id).hidden = true; });
+    ['navNews', 'navList', 'navTax', 'navDca', 'navStar', 'navPort'].forEach((id) => $(id)?.removeAttribute('aria-current'));
     LISTV = false; $('jump').hidden = true; closeJump(); renderTray();
     scrollTo(0, 0); loading($('holdView')); await loadMaster();
     if (seq === routeSeq) { let k = ''; try { k = decodeURIComponent(hm[1]); } catch {} renderHold(k); }
@@ -4074,21 +4202,23 @@ async function route() {
   const f = META && code ? byCode.get(code) : null, cmp = /^#compare(=|$)/.test(location.hash) && !!META, rk = (location.hash.split('=')[0] || '#') + (f ? f.code : '');
   const rkChanged = rk !== PREV_RK;
   if (META) { if (!cmp && PREV_RK !== null && rk !== PREV_RK && CMP.length) { CMP = []; saveCmp(); } PREV_RK = rk; }
-  const tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news', newsF = location.hash === '#news-full', watch = location.hash === '#watch' && !!META;
-  if ((f || miss || cmp || tax || about || news || newsF || watch) && !$('listView').hidden) lastScroll = scrollY;
+  const tax = (location.hash === '#tax' || dca) && !!META, about = location.hash === '#about', news = location.hash === '#news', newsF = location.hash === '#news-full', watch = location.hash === '#watch' && !!META, port = location.hash === '#port' && !!META;
+  if ((f || miss || cmp || tax || about || news || newsF || watch || port) && !$('listView').hidden) lastScroll = scrollY;
   $('aboutView').hidden = !about; $('newsView').hidden = !(news || newsF);
-  $('watchView').hidden = !watch; $('listView').hidden = !!(f || miss || cmp || tax || about || news || newsF || watch); $('detailView').hidden = !(f || miss); $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
+  $('watchView').hidden = !watch; $('portView').hidden = !port; $('listView').hidden = !!(f || miss || cmp || tax || about || news || newsF || watch || port); $('detailView').hidden = !(f || miss); $('compareView').hidden = !cmp; $('taxView').hidden = !tax || dca; $('dcaView').hidden = !dca;
   (news || newsF) ? $('navNews').setAttribute('aria-current', 'page') : $('navNews').removeAttribute('aria-current');
-  !(f || miss || cmp || tax || about || news || newsF || watch) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
+  !(f || miss || cmp || tax || about || news || newsF || watch || port) ? $('navList').setAttribute('aria-current', 'page') : $('navList').removeAttribute('aria-current');
   tax && !dca ? $('navTax').setAttribute('aria-current', 'page') : $('navTax').removeAttribute('aria-current');
   dca ? $('navDca').setAttribute('aria-current', 'page') : $('navDca').removeAttribute('aria-current');
+  port ? $('navPort').setAttribute('aria-current', 'page') : $('navPort').removeAttribute('aria-current');
   watch ? $('navStar').setAttribute('aria-current', 'page') : $('navStar').removeAttribute('aria-current');
   renderTray();
-  LISTV = !(f || miss || cmp || tax || about || news || newsF || watch);
-  setTitle(f ? `${f.code} · ${f.name || f.en || ''}` : miss ? `ไม่พบกองทุน ${code}` : cmp ? `เปรียบเทียบ ${CMP.join(', ')}` : dca ? 'จำลองการลงทุนย้อนหลัง' : tax ? 'วางแผนลดหย่อนภาษี' : about ? 'เกี่ยวกับข้อมูล' : watch ? 'กองที่ติดดาว' : newsF ? 'ข่าววันนี้ ฉบับเต็ม' : news ? 'ข่าววันนี้' : 'ค้นหากองทุน'); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
+  LISTV = !(f || miss || cmp || tax || about || news || newsF || watch || port);
+  setTitle(f ? `${f.code} · ${f.name || f.en || ''}` : miss ? `ไม่พบกองทุน ${code}` : cmp ? `เปรียบเทียบ ${CMP.join(', ')}` : dca ? 'จำลองการลงทุนย้อนหลัง' : tax ? 'วางแผนลดหย่อนภาษี' : about ? 'เกี่ยวกับข้อมูล' : port ? 'ตรวจพอร์ตลูกค้า' : watch ? 'กองที่ติดดาว' : newsF ? 'ข่าววันนี้ ฉบับเต็ม' : news ? 'ข่าววันนี้' : 'ค้นหากองทุน'); $('jump').hidden = !META || (LISTV && qInView); closeJump(); if (LISTV) requestAnimationFrame(syncJump); else syncJump();
   if (miss) { scrollTo(0, 0); renderMissing(code); return; }
   if (about) { scrollTo(0, 0); renderAbout(); return; }
   if (watch) { scrollTo(0, 0); await openWatch(seq); return; }
+  if (port) { scrollTo(0, 0); await openPort(seq); return; }
   if (news) { scrollTo(0, 0); renderNews(); return; }
   if (newsF) { scrollTo(0, 0); renderNewsFull().then(() => { const i = window.__goStory; window.__goStory = null; const el = i != null && document.getElementById('nf-story-' + i); if (el) { requestAnimationFrame(() => { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('nf-hit'); setTimeout(() => el.classList.remove('nf-hit'), 2600); }); } }); return; }
   if (dca) { if (rkChanged) { SIM = { ...SIM0, w: {} }; if (!/^#dca=/.test(location.hash)) DCAF = []; } scrollTo(0, 0); renderDcaView(); const bs = [...new Set(DCAF.map((c) => byCode.get(c)).filter(Boolean).map(bucketOf))]; await Promise.all(bs.map(loadHist)); if (seq === routeSeq) renderDcaView(); return; }
