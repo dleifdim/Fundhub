@@ -1449,6 +1449,13 @@ function hkey(name) {
   let w = s.split(' ');
   while (w.length > 1 && HSUF.has(w[w.length - 1])) w.pop();
   while (w.length > 1 && w[0] === 'THE') w.shift();
+  /* ชื่อกองทุนและ ETF ต้องเทียบเต็มชื่อ ถ้าตัดเหลือ 3 คำ คนละกองของค่ายเดียวกันจะกลายเป็นตัวเดียวกัน (BlackRock Global Funds - China / - FinTech)
+     ตัดเฉพาะส่วนหลังคำว่า FUND/ETF ตัวสุดท้าย และชนิดหน่วยหรือสกุลเงินท้ายชื่อ กองเดียวกันที่เขียนต่างกันจึงยังตรงกัน */
+  if (/\b(FUNDS?|ETFS?|UCITS|I?SICAV|ICAV|INDEX|UNIT TRUST|ISHARES|SPDR|INVESCO|VANGUARD|GLOBAL X|PIMCO|ISF)\b/.test(s)) {
+    const z = Math.max(w.lastIndexOf('FUND'), w.lastIndexOf('ETF')); if (z > 1) w = w.slice(0, z);
+    while (w.length > 2 && /^(FUND|ETF|UCITS|INDEX|TRUST|SHARES|CLASS|USD|EUR|ACC|AC|INC|INS|INST|INSTITUTIONAL|DIST|[A-Z]\d?)$/.test(w[w.length - 1])) w.pop();
+    return w.join(' ');
+  }
   s = w.slice(0, 3).join(' ');
   for (const [k, v] of Object.entries(HALIAS)) if (s === k || s.startsWith(k + ' ')) return v;
   return s.length >= 3 ? s : '';
@@ -3091,7 +3098,7 @@ async function cmpRefresh(focus) {
   const seq = routeSeq, fs = CMP.map((c) => byCode.get(c)).filter(Boolean), need = [...new Set(fs.map(bucketOf))];
   renderCompare(); mountCharts(); if (focus) setTimeout(() => $('cmpQ')?.focus(), 30);
   await Promise.all(need.map(loadAmc)); await Promise.all(fs.filter((x) => !detOf(x)).map((x) => loadAmc(x.amc)));
-  await Promise.all(need.map(loadHist));
+  await Promise.all([loadMaster(), ...need.map(loadHist)]);
   if (seq === routeSeq && /^#compare/.test(location.hash)) { const y = scrollY, foc = document.activeElement?.id; renderCompare(); mountCharts(); scrollTo(0, y); if (foc === 'cmpQ') $('cmpQ')?.focus(); }
 }
 function cmpAdd(code) { if (toggleCmp(code)) { cmpPickOpen = CMP.length < 2; cmpRefresh(true); } }
@@ -4100,7 +4107,7 @@ async function route() {
     await Promise.all(need.map(loadAmc));
     await Promise.all(CMP.map((c) => byCode.get(c)).filter((x) => x && !detOf(x)).map((x) => loadAmc(x.amc)));
     if (seq === routeSeq) renderCompare();
-    await Promise.all(need.map(loadHist)); if (seq === routeSeq) { renderCompare(); mountCharts(); }
+    await Promise.all([loadMaster(), ...need.map(loadHist)]); if (seq === routeSeq) { renderCompare(); mountCharts(); }
   } else { renderList(); scrollTo(0, lastScroll); }
 }
 
