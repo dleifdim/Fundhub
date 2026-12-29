@@ -14,7 +14,7 @@
 | `#tax` | วางแผนลดหย่อนภาษี | `renderTax`, `taxCalc` |
 | `#h=ชื่อหุ้น` | กองที่ถือหุ้นตัวนี้ | `renderHold` |
 | `#watch` | ติดตามกองที่ติดดาว | `openWatch`, `renderWatch`, `watchData` |
-| `#port` | จัดพอร์ต 1–3 พอร์ต (ตัวอย่าง ยังไม่ขึ้นเว็บ) | `openPort`, `renderPort`, `portGrid`, `portOut`, `portCalc` |
+| `#port` | จัดพอร์ต 1–3 พอร์ต | `openPort`, `renderPort`, `portGrid`, `portOut`, `portCalc` |
 | `#about` | เกี่ยวกับข้อมูล | `renderAbout` |
 
 ## ควรรู้
