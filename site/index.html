@@ -598,6 +598,8 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
 .pf-foot{border-top:2px solid var(--line)}.pf-foot .pf-cell b{font-size:18px}.pf-foot .link{min-height:36px;padding:0;font-size:14px;text-align:right}.pf-pct .pf-cell label{justify-content:flex-end}#portView .pf-pct .pf-cell label .pf-in{width:72px}.pf-bad{color:var(--down);font-weight:600}
 @container (max-width:680px){.pf-row{grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px 8px}.pf-row>.pf-f{grid-column:1/-1;padding-right:52px}.pf-row{position:relative}.pf-row>.x{position:absolute;right:0;top:8px}.pf-row>.pf-e{display:none}.pf-cell>em{display:block}.pf-x:not(.pf-pct) .pf-cell label span{display:none}.pf-cls{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.pf-cls>:first-child{grid-column:1/-1}.pf-acts{flex-direction:column}}
 .pf-one .pf-cell>em{display:none}.pf-one .pf-cell label span{display:inline}
+.pf-cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px;align-items:start}.pf-col{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}.pf-it{position:relative;border-top:1px solid var(--soft);padding:10px 0 0}.pf-it .pf-f{padding-right:50px;overflow-wrap:anywhere}.pf-it .x{position:absolute;right:0;top:8px;width:44px;height:44px}.pf-ln{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px;font-size:14px;color:var(--mute)}#portView .pf-ln .pf-in{width:72px}#portView .pf-ln .pf-in.w{width:124px}.pf-ln small{font-size:14px;margin-left:auto;text-align:right}.pf-sum{display:flex;justify-content:space-between;gap:12px;border-top:2px solid var(--line);padding-top:10px}.pf-sum .pf-cell b{font-size:18px}.pf-sum .link{min-height:36px;padding:0;font-size:14px;text-align:right}.pf-li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--soft);padding-top:10px}.pf-li>:first-child{min-width:0;overflow-wrap:anywhere}.pf-li>:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.pf-li small{display:block;font-size:13.5px;color:var(--mute);line-height:1.5}
+@container (max-width:680px){.pf-cols{grid-template-columns:minmax(0,1fr)}.pf-col .pf-acts{flex-direction:row}}
 .pf-b{display:grid;grid-template-columns:minmax(90px,190px) minmax(0,1fr);gap:8px 16px;align-items:center;font-weight:600}.pf-b>span{overflow-wrap:anywhere}.pf-bar{display:flex;gap:2px;height:28px}.pf-bar i{display:block;min-width:3px}.pf-bar i:first-child{border-radius:5px 0 0 5px}.pf-bar i:last-child{border-radius:0 5px 5px 0}.pf-bar i:only-child{border-radius:5px}
 .pf-t{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums;table-layout:fixed}.pf-t th,.pf-t td{padding:10px 8px;text-align:right;border-top:1px solid var(--soft);vertical-align:top;overflow-wrap:anywhere}.pf-t thead th{border-top:0;font-size:15px;font-weight:700;vertical-align:bottom}.pf-t th:first-child{text-align:left;font-weight:400;padding-left:0;width:34%}.pf-t td{font-weight:600}.pf-t td:last-child,.pf-t thead th:last-child{padding-right:0}.pf-t small{display:block;font-size:13.5px;font-weight:400;color:var(--mute);line-height:1.5}.pf-t .pf-dot{margin-right:8px}
 .pf-m{display:block;height:8px;margin-top:5px;background:var(--soft);border-radius:4px;overflow:hidden}.pf-m i{display:block;height:100%;min-width:2px;background:var(--acc);border-radius:0 4px 4px 0}
@@ -2467,16 +2469,19 @@ document.addEventListener('change', (e) => { if (e.target.id === 'wSort') { watc
 
 /* ---------- จัดพอร์ต (#port): จัดสัดส่วนกองได้ 1–3 พอร์ต ตั้งชื่อเอง แล้วเทียบสินทรัพย์ ค่าใช้จ่าย และหลักทรัพย์ที่ถือซ้ำ ----------
    ทุกอย่างที่กรอกอยู่ในเบราว์เซอร์นี้เท่านั้น ห้ามใส่ใน URL หรือส่งออกไปไหน
-   PF.t เงินลงทุนรวม ใช้ร่วมกันทุกพอร์ต · PF.n ชื่อพอร์ต · PF.f [[รหัส, [% ของแต่ละพอร์ต]]] เก็บเป็น % ไม่ปัด · PF.u หน่วยที่กรอก · PF.show มุมมองเสนอลูกค้า */
-const PORT_MAX = 3, portBlank = () => ({ v: 3, t: 1000000, u: 'pct', show: false, demo: false, n: ['พอร์ต A'], f: [] });
+   PF.t เงินลงทุนรวม ใช้ร่วมกันทุกพอร์ต · PF.n ชื่อพอร์ต · PF.f [[รหัส, [% ของแต่ละพอร์ต]]] เก็บเป็น % ไม่ปัด · PF.u หน่วยที่กรอก · PF.sep แต่ละพอร์ตมีรายการกองของตัวเอง โดย % เป็น null แปลว่ากองนั้นไม่อยู่ในพอร์ต · PF.show มุมมองเสนอลูกค้า */
+const PORT_MAX = 3, portBlank = () => ({ v: 3, t: 1000000, u: 'pct', sep: false, show: false, demo: false, n: ['พอร์ต A'], f: [] });
 let PF = portBlank(), portOld = null, portHits = [], portSel = -1;
 try {
   const s = JSON.parse(localStorage.getItem('fundhub-port') || 'null');
-  if (s?.v === 3 && Array.isArray(s.n) && Array.isArray(s.f)) { const n = s.n.slice(0, PORT_MAX).map(String); if (n.length) PF = { ...portBlank(), t: +s.t || 0, u: s.u === 'amt' ? 'amt' : 'pct', show: !!s.show, demo: !!s.demo, n, f: s.f.filter((x) => Array.isArray(x) && typeof x[0] === 'string').map(([c, w]) => [c, n.map((_, i) => +w?.[i] || 0)]) }; }
+  if (s?.v === 3 && Array.isArray(s.n) && Array.isArray(s.f)) { const n = s.n.slice(0, PORT_MAX).map(String); if (n.length) PF = { ...portBlank(), t: +s.t || 0, u: s.u === 'amt' ? 'amt' : 'pct', sep: !!s.sep, show: !!s.show, demo: !!s.demo, n, f: s.f.filter((x) => Array.isArray(x) && typeof x[0] === 'string').map(([c, w]) => [c, n.map((_, i) => (w?.[i] === null ? null : +w?.[i] || 0))]) }; }
 } catch {}
 const savePort = () => { try { localStorage.setItem('fundhub-port', JSON.stringify(PF)); } catch {} };
 const PORT_DEMO = { t: 1000000, n: ['เน้นหุ้น', 'สมดุล', 'เน้นตราสารหนี้'], f: [['K-USA-A(A)', [25, 15, 5]], ['K-USXNDQ-A(A)', [20, 10, 5]], ['SCBSEMI(A)', [10, 0, 0]], ['SCBSET50', [25, 20, 10]], ['K-FIXED-A', [10, 40, 60]], ['K-CASH-A', [5, 5, 15]], ['K-GOLD-A(A)', [5, 10, 5]]] };
 const portPct = (i) => PF.f.reduce((t, x) => t + x[1][i], 0), portFull = (i) => Math.abs(portPct(i) - 100) < .005;
+const portSep = () => PF.sep && PF.n.length > 1;   // พอร์ตเดียวไม่มีอะไรให้แยก จึงใช้หน้าตาเดิม
+/* เข้าโหมดแยกกอง: กองที่เป็น 0 ในพอร์ตไหนให้ถือว่าไม่อยู่ในพอร์ตนั้น ยกเว้นกองที่ยังไม่ได้ใส่ % เลย */
+const portSplit = () => PF.f.forEach((x) => { x[1] = x[1].some((v) => v) ? x[1].map((v) => v || null) : x[1].map(() => 0); });
 const PORT_CLS = [['หุ้นต่างประเทศ', 'eqf', ['eq_fif']], ['หุ้นไทย', 'eqt', ['eq_th']], ['ตราสารหนี้', 'bond', ['bond_th', 'bond_fif']], ['ทองคำและสินค้าโภคภัณฑ์', 'cmd', ['cmdty']], ['อสังหาฯ และโครงสร้างพื้นฐาน', 'prop', ['prop']], ['ตลาดเงิน', 'mm', ['mm']], ['กองผสม', 'mix', ['mixed']], ['ทางเลือกและอื่นๆ', 'oth', []]];
 /* ชื่อหุ้นไทยใน Factsheet เขียนหลายแบบ (บมจ.ปตท. / บริษัท ปตท. จำกัด (มหาชน) / PTT PCL) รวมเป็นชื่อเดียวก่อนนับว่าซ้ำ
    ตรวจ PTTEP ก่อน PTT และ DELTA ของไทยแยกจาก Delta Electronics ของไต้หวัน */
@@ -2539,7 +2544,7 @@ function portOut() {
     <div class="pf-b">${Ds.map((D) => `<span>${esc(D.name)}</span><div class="pf-bar" role="img" aria-label="${esc(D.name)}: ${use.filter(([, k]) => D.cls[k]).map(([c, k]) => `${c[0]} ${p1(D.cls[k])}`).join(', ')}">${use.filter(([, k]) => D.cls[k]).map(([c, k]) => `<i style="flex:${D.cls[k]} 1 0;background:var(--c-${c[1]})" title="${c[0]} ${p1(D.cls[k])}"></i>`).join('')}</div>`).join('')}</div>
     ${portTable(Ds, use.map(([c, k]) => [dot(c[1]) + c[0], ...Ds.map((D) => (D.cls[k] ? p1(D.cls[k]) : dash))]))}
     <p class="note">แบ่งตามประเภทของกอง โดยนับเงินทั้งกองเป็นประเภทนั้น${Ds.some((D) => D.L.some((x) => x.f.type === 'mixed')) ? ' กองผสมยังไม่ได้แยกว่าข้างในเป็นหุ้นหรือตราสารหนี้เท่าไร' : ''}</p></section>
-  ${PF.show ? `<section class="card panel"><h2>กองในแต่ละพอร์ต</h2>${portTable(Ds, fs.map((f) => [`${watchCode(f)}<small>${esc(f.name || f.en)}</small>`, ...Ds.map((D) => { const x = at(D, f); return x ? `${p2(x.p)}${PF.t ? `<small>${bht(x.a)} บาท</small>` : ''}` : dash; })]))}</section>` : ''}
+  ${PF.show ? `<section class="card panel"><h2>กองในแต่ละพอร์ต</h2>${portSep() ? `<div class="pf-x"><div class="pf-cols" style="--n:${Ds.length}">${Ds.map((D) => `<div class="pf-col"><b>${esc(D.name)}</b>${[...D.L].sort((a, b) => portCls(a.f) - portCls(b.f)).map((x) => `<div class="pf-li"><div>${dot(PORT_CLS[portCls(x.f)][1])} ${watchCode(x.f)}<small>${esc(x.f.name || x.f.en)}</small></div><div><b>${p2(x.p)}</b>${PF.t ? `<small>${bht(x.a)} บาท</small>` : ''}</div></div>`).join('')}</div>`).join('')}</div></div>` : portTable(Ds, fs.map((f) => [`${watchCode(f)}<small>${esc(f.name || f.en)}</small>`, ...Ds.map((D) => { const x = at(D, f); return x ? `${p2(x.p)}${PF.t ? `<small>${bht(x.a)} บาท</small>` : ''}` : dash; })]))}</section>` : ''}
   <section class="card panel"><h2>ค่าใช้จ่ายและความเสี่ยง</h2>
     ${portTable(Ds, [...(PF.t && bad.length ? [['เงินที่ใส่แล้ว (บาท)', ...Ds.map((D) => bht(D.amt))]] : []), ['จำนวนกอง', ...Ds.map((D) => D.L.length)],
       ['ค่าใช้จ่ายเฉลี่ยต่อปี', ...Ds.map((D) => (D.ter == null ? dash : D.ter.toFixed(2) + '%'))], ...(PF.t ? [['ค่าใช้จ่ายต่อปี (บาท)', ...Ds.map((D) => (D.ter == null ? dash : bht(D.cost)))]] : []),
@@ -2555,20 +2560,32 @@ function portOut() {
   o.querySelectorAll('details').forEach((d, i) => { d.open = !!open[i]; });
 }
 const seg = (at, on, opts) => `<div class="seg pf-seg">${opts.map(([v, t]) => `<button type="button" ${at}="${v}" aria-pressed="${on === v}">${t}</button>`).join('')}</div>`;
+const portIn = (c, i) => `<input class="pf-in${PF.u === 'pct' ? '' : ' w'}" type="text" inputmode="decimal" data-pa="${esc(c)}" data-i="${i}" value="${portVal(PF.f.find((x) => x[0] === c)[1][i])}" placeholder="0" aria-label="${esc(c)} ใน ${esc(PF.n[i])} เป็น${PF.u === 'pct' ? 'เปอร์เซ็นต์' : 'บาท'}">`;
+const portInfo = (c, d = '') => { const f = byCode.get(c); return `<div class="pf-f">${d}${f ? `<b>${watchCode(f)}</b>${accTag(f)}<small>${esc(f.name || f.en)}</small><small>ค่าใช้จ่าย ${f.ter == null ? 'ไม่มีข้อมูล' : f.ter.toFixed(2) + '% ต่อปี'}${f.risk == null ? '' : ` · เสี่ยงระดับ ${f.risk}`}</small>` : `<b>${esc(c)}</b><small>ไม่พบในข้อมูลล่าสุด จึงไม่นับในผลเทียบ</small>`}</div>`; };
+const portHead = (nm, i) => `<input class="pf-in pf-name" type="text" maxlength="24" id="portN${i}" data-pnm="${i}" value="${esc(nm)}" aria-label="ชื่อพอร์ตที่ ${i + 1}" autocomplete="off"><div class="pf-acts">${PF.n.length < PORT_MAX ? `<button type="button" class="link" data-pdup="${i}">ทำสำเนา</button>` : ''}${PF.n.length > 1 ? `<button type="button" class="link" data-pdel="${i}" aria-label="ลบ ${esc(nm)}">ลบพอร์ต</button>` : ''}</div>`;
+/* ช่องค้นหากอง · i = '' เพิ่มให้ทุกพอร์ต หรือเลขพอร์ตเมื่อแยกกอง */
+const portSearch = (i) => `<div style="position:relative"><label class="search" style="min-height:52px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="color:var(--acc);flex:none"><path d="M12 5v14M5 12h14"/></svg><input type="search" id="portQ${i}" data-pq="${i}" placeholder="${i === '' ? 'เพิ่มกอง: พิมพ์รหัสหรือชื่อ' : 'เพิ่มกองในพอร์ตนี้'}" aria-label="ค้นหากองเพื่อเพิ่ม${i === '' ? '' : `ใน ${esc(PF.n[i])}`}" autocomplete="off" role="combobox" aria-controls="portList${i}" aria-expanded="false" style="min-height:48px;min-width:0"></label><ul id="portList${i}" class="pickl" role="listbox" hidden></ul></div>`;
+/* แยกกองแต่ละพอร์ต: พอร์ตละหนึ่งคอลัมน์ บนมือถือเรียงลงมา */
+function portCols() {
+  const ord = (c) => (byCode.has(c) ? portCls(byCode.get(c)) : 99);
+  return `<div class="pf-x" id="portGrid"><div class="pf-cols" style="--n:${PF.n.length}">${PF.n.map((nm, i) => { const rs = PF.f.filter((x) => x[1][i] != null).sort((a, b) => ord(a[0]) - ord(b[0]));
+    return `<div class="pf-col">${portHead(nm, i)}${rs.map(([c]) => `<div class="pf-it">${portInfo(c, byCode.has(c) ? `<i class="pf-dot" style="background:var(--c-${PORT_CLS[ord(c)][1]});margin-right:7px" title="${PORT_CLS[ord(c)][0]}"></i>` : '')}<div class="pf-ln">${portIn(c, i)}<span>${PF.u === 'pct' ? '%' : 'บาท'}</span><small data-pn="${esc(c)}" data-i="${i}"></small></div><button type="button" class="x" data-prm="${esc(c)}" data-i="${i}" aria-label="เอา ${esc(c)} ออกจาก ${esc(nm)}">×</button></div>`).join('') || '<p class="note" style="margin:0">ยังไม่มีกองในพอร์ตนี้</p>'}
+      ${rs.length ? `<div class="pf-sum"><b>รวม</b><div class="pf-cell" data-ps="${i}" role="status"></div></div>` : ''}${portSearch(i)}</div>`; }).join('')}</div></div>`;
+}
 function portGrid() {
-  const n = PF.n.length, u = PF.u === 'pct' ? '%' : 'บาท', cells = (h) => PF.n.map((nm, i) => h(nm, i)).join('');
-  const frow = ([c]) => { const f = byCode.get(c); return `<div class="pf-row"><div class="pf-f">${f ? `<b>${watchCode(f)}</b>${accTag(f)}<small>${esc(f.name || f.en)}</small><small>ค่าใช้จ่าย ${f.ter == null ? 'ไม่มีข้อมูล' : f.ter.toFixed(2) + '% ต่อปี'}${f.risk == null ? '' : ` · เสี่ยงระดับ ${f.risk}`}</small>` : `<b>${esc(c)}</b><small>ไม่พบในข้อมูลล่าสุด จึงไม่นับในผลเทียบ</small>`}</div>
-      ${cells((nm, i) => `<div class="pf-cell"><em data-pl="${i}">${esc(nm)}</em><label><input class="pf-in" type="text" inputmode="decimal" data-pa="${esc(c)}" data-i="${i}" value="${portVal(PF.f.find((x) => x[0] === c)[1][i])}" placeholder="0" aria-label="${esc(c)} ใน ${esc(nm)} เป็น${PF.u === 'pct' ? 'เปอร์เซ็นต์' : 'บาท'}"><span>${u}</span></label><small data-pn="${esc(c)}" data-i="${i}"></small></div>`)}
+  const n = PF.n.length, sep = portSep(), u = PF.u === 'pct' ? '%' : 'บาท', cells = (h) => PF.n.map((nm, i) => h(nm, i)).join('');
+  const frow = ([c]) => { return `<div class="pf-row">${portInfo(c)}
+      ${cells((nm, i) => `<div class="pf-cell"><em data-pl="${i}">${esc(nm)}</em><label>${portIn(c, i)}<span>${u}</span></label><small data-pn="${esc(c)}" data-i="${i}"></small></div>`)}
       <button type="button" class="x" data-prm="${esc(c)}" aria-label="เอา ${esc(c)} ออกจากทุกพอร์ต">×</button></div>`; };
   const body = PORT_CLS.map(([nm, k], ci) => { const rs = PF.f.filter(([c]) => byCode.has(c) && portCls(byCode.get(c)) === ci); return rs.length ? `<div class="pf-row pf-cls"><div><i class="pf-dot" style="background:var(--c-${k})"></i>${nm}</div>${cells((_, i) => `<span data-pc="${ci}" data-i="${i}"></span>`)}</div>${rs.map(frow).join('')}` : ''; }).join('') + PF.f.filter(([c]) => !byCode.has(c)).map(frow).join('');
-  return `<section class="card panel"><div class="pf-top"><div class="pf-set"><label>เงินลงทุนรวม <input class="pf-in" type="text" inputmode="numeric" id="portT" value="${PF.t ? bht(PF.t) : ''}" placeholder="0"> บาท</label>${seg('data-pu', PF.u, [['pct', 'กรอกเป็น %'], ['amt', 'กรอกเป็นบาท']])}</div>
+  return `<section class="card panel"><div class="pf-top"><div class="pf-set"><label>เงินลงทุนรวม <input class="pf-in" type="text" inputmode="numeric" id="portT" value="${PF.t ? bht(PF.t) : ''}" placeholder="0"> บาท</label>${seg('data-pu', PF.u, [['pct', 'กรอกเป็น %'], ['amt', 'กรอกเป็นบาท']])}${n > 1 ? seg('data-psep', sep ? '1' : '0', [['0', 'กองชุดเดียวกัน'], ['1', 'แยกกองแต่ละพอร์ต']]) : ''}</div>
       <div class="pf-set">${PF.demo ? '<span class="tag th">ตัวอย่าง สัดส่วนสมมติ</span>' : ''}${n < PORT_MAX ? '<button type="button" class="btn" data-padp>+ เพิ่มพอร์ต</button>' : ''}</div></div>
-    <div class="pf-x${n === 1 ? ' pf-one' : ''}${PF.u === 'pct' ? ' pf-pct' : ''}" id="portGrid" style="--n:${n}">
-      <div class="pf-row pf-head"><div class="pf-f"><small>ตั้งชื่อพอร์ตได้เอง เทียบกันได้สูงสุด ${PORT_MAX} พอร์ต</small></div>${cells((nm, i) => `<div class="pf-cell"><input class="pf-in pf-name" type="text" maxlength="24" id="portN${i}" data-pnm="${i}" value="${esc(nm)}" aria-label="ชื่อพอร์ตที่ ${i + 1}" autocomplete="off"><div class="pf-acts">${n < PORT_MAX ? `<button type="button" class="link" data-pdup="${i}">ทำสำเนา</button>` : ''}${n > 1 ? `<button type="button" class="link" data-pdel="${i}" aria-label="ลบ ${esc(nm)}">ลบพอร์ต</button>` : ''}</div></div>`)}<span class="pf-e"></span></div>
+    ${sep ? portCols() : `<div class="pf-x${n === 1 ? ' pf-one' : ''}${PF.u === 'pct' ? ' pf-pct' : ''}" id="portGrid" style="--n:${n}">
+      <div class="pf-row pf-head"><div class="pf-f"><small>ตั้งชื่อพอร์ตได้เอง เทียบกันได้สูงสุด ${PORT_MAX} พอร์ต</small></div>${cells((nm, i) => `<div class="pf-cell">${portHead(nm, i)}</div>`)}<span class="pf-e"></span></div>
       ${body || `<p style="margin:0;padding:14px 0">ยังไม่มีกอง ค้นหาแล้วเพิ่มด้านล่าง หรือ <button type="button" class="link" data-psample style="padding:0">ลองพอร์ตตัวอย่าง</button></p>`}
-      ${PF.f.length ? `<div class="pf-row pf-foot"><div class="pf-f"><b>รวม</b></div>${cells((nm, i) => `<div class="pf-cell"><em data-pl="${i}">${esc(nm)}</em><div class="pf-cell" data-ps="${i}" role="status"></div></div>`)}<span class="pf-e"></span></div>` : ''}</div>
-    <div style="position:relative"><label class="search" style="min-height:52px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="color:var(--acc);flex:none"><path d="M12 5v14M5 12h14"/></svg><input type="search" id="portQ" placeholder="เพิ่มกอง: พิมพ์รหัสหรือชื่อ" aria-label="ค้นหากองเพื่อเพิ่ม" autocomplete="off" role="combobox" aria-controls="portList" aria-expanded="false" style="min-height:48px"></label><ul id="portList" class="pickl" role="listbox" hidden></ul></div>
-    <div class="pf-top"><p class="note" style="flex:1 1 320px">เก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น ไม่ได้ส่งไปที่ไหน ไม่ควรใส่ชื่อจริงของลูกค้า</p><div class="pf-set">${portOld ? '<button type="button" class="link" data-pundo>เลิกทำ</button>' : ''}${PF.f.length ? '<button type="button" class="link" data-pclear>ล้างทั้งหมด</button>' : ''}</div></div></section>`;
+      ${PF.f.length ? `<div class="pf-row pf-foot"><div class="pf-f"><b>รวม</b></div>${cells((nm, i) => `<div class="pf-cell"><em data-pl="${i}">${esc(nm)}</em><div class="pf-cell" data-ps="${i}" role="status"></div></div>`)}<span class="pf-e"></span></div>` : ''}</div>`}
+    ${sep ? '' : portSearch('')}
+    <div class="pf-top"><p class="note" style="flex:1 1 320px">เก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น ไม่ได้ส่งไปที่ไหน ไม่ควรใส่ชื่อจริงของลูกค้า</p><div class="pf-set">${portOld ? '<button type="button" class="link" data-pundo>เลิกทำ</button>' : ''}${PF.f.length ? '<button type="button" class="link" data-pclear>ล้างทั้งหมด</button>' : sep ? '<button type="button" class="link" data-psample>ลองพอร์ตตัวอย่าง</button>' : ''}</div></div></section>`;
 }
 function renderPort() {
   const show = PF.show && PF.f.length, today = new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }), n = PF.n.length;
@@ -2586,18 +2603,19 @@ async function openPort(seq, focus) {
   await Promise.all([loadMaster(), ...bs.map(loadAmc)]); if (seq === routeSeq) portOut();
 }
 const portGo = (focus) => { savePort(); openPort(routeSeq, focus); }, portKeep = () => { portOld = JSON.stringify(PF); };
-function portAdd(code) { PF.demo = false; if (!PF.f.some((x) => x[0] === code)) PF.f.push([code, PF.n.map(() => 0)]); portGo(`[data-pa="${CSS.escape(code)}"]`); }
+function portAdd(code, i) { PF.demo = false; let x = PF.f.find((y) => y[0] === code); if (!x) PF.f.push(x = [code, PF.n.map(() => (i === '' ? 0 : null))]); if (i !== '') x[1][i] = x[1][i] || 0; portGo(`[data-pa="${CSS.escape(code)}"]${i === '' ? '' : `[data-i="${i}"]`}`); }
+const portTidy = () => { PF.f = PF.f.filter((x) => x[1].some((v) => v != null)); };
 /* ชื่อใหม่ที่ยังไม่ซ้ำกับพอร์ตอื่น */
 const portName = (b) => { const c = b ? [`${b.slice(0, 20)} 2`, `${b.slice(0, 20)} 3`] : ['A', 'B', 'C'].map((x) => 'พอร์ต ' + x); return c.find((x) => !PF.n.includes(x)) || c[0]; };
 function portFind(q) {
-  const ul = $('portList'); portSel = -1; portHits = searchFunds(q.value).filter((f) => !PF.f.some((x) => x[0] === f.code)).slice(0, 8);
+  const i = q.dataset.pq, ul = $('portList' + i); portSel = -1; portHits = searchFunds(q.value).filter((f) => !PF.f.some((x) => x[0] === f.code && (i === '' || x[1][i] != null))).slice(0, 8);
   ul.hidden = !q.value.trim(); q.setAttribute('aria-expanded', !ul.hidden);
-  ul.innerHTML = portHits.map((f, k) => `<li role="option" id="po${k}" data-padd="${esc(f.code)}" aria-selected="false"><span style="min-width:0"><b>${esc(f.code)}</b>${accTag(f)}<small>${esc(f.name || f.en)} · ${esc(amcShort(f.amc))}</small></span><span class="rt">${f.ter == null ? '' : f.ter.toFixed(2) + '%/ปี'}</span></li>`).join('') || '<li style="cursor:default">ไม่พบกองทุน หรือเพิ่มไว้แล้ว</li>';
+  ul.innerHTML = portHits.map((f, k) => `<li role="option" id="po${k}" data-padd="${esc(f.code)}" data-i="${i}" aria-selected="false"><span style="min-width:0"><b>${esc(f.code)}</b>${accTag(f)}<small>${esc(f.name || f.en)} · ${esc(amcShort(f.amc))}</small></span><span class="rt">${f.ter == null ? '' : f.ter.toFixed(2) + '%/ปี'}</span></li>`).join('') || '<li style="cursor:default">ไม่พบกองทุน หรือเพิ่มไว้แล้ว</li>';
 }
 const portNum = (s, mx) => Math.min(mx, parseFloat(s.replace(/[^\d.]/g, '')) || 0);
 document.addEventListener('input', (e) => {
   const t = e.target, d = t.dataset || {};
-  if (t.id === 'portQ') { portFind(t); return; }
+  if (d.pq != null) { portFind(t); return; }
   if (t.id === 'portT') PF.t = portNum(t.value, 1e11);
   else if (d.pnm) { PF.n[+d.pnm] = t.value; document.querySelectorAll(`[data-pl="${d.pnm}"]`).forEach((el) => { el.textContent = t.value; }); }
   else if (d.pa) { const r = PF.f.find((x) => x[0] === d.pa); if (!r) return; const v = portNum(t.value, PF.u === 'pct' ? 1000 : 1e11); r[1][+d.i] = PF.u === 'pct' ? v : PF.t ? v / PF.t * 100 : 0; PF.demo = false; } else return;
@@ -2613,25 +2631,26 @@ document.addEventListener('keydown', (e) => {
   const t = e.target, d = t.dataset || {};
   if (d.pa && e.key === 'Enter') { const a = [...document.querySelectorAll(`#portGrid [data-pa][data-i="${d.i}"]`)], n = a[a.indexOf(t) + 1]; if (n) { n.focus(); n.select(); } else t.blur(); return; }
   if ((t.id === 'portT' || d.pnm) && e.key === 'Enter') { t.blur(); return; }
-  if (t.id !== 'portQ') return; const ul = $('portList');
+  if (d.pq == null) return; const ul = $('portList' + d.pq);
   if (e.key === 'Escape') { ul.hidden = true; return; }
   if (!portHits.length || ul.hidden) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); portSel = (portSel + (e.key === 'ArrowDown' ? 1 : portHits.length - (portSel < 0 ? 0 : 1))) % portHits.length; ul.querySelectorAll('li').forEach((li, k) => { li.setAttribute('aria-selected', k === portSel); li.style.background = k === portSel ? 'var(--accSoft)' : ''; }); t.setAttribute('aria-activedescendant', 'po' + portSel); }
-  if (e.key === 'Enter') { e.preventDefault(); portAdd(portHits[Math.max(0, portSel)].code); }
+  if (e.key === 'Enter') { e.preventDefault(); portAdd(portHits[Math.max(0, portSel)].code, d.pq); }
 });
-document.addEventListener('focusout', (e) => { if (e.target.id === 'portQ') setTimeout(() => { const ul = $('portList'); if (ul && document.activeElement?.id !== 'portQ') ul.hidden = true; }, 150); });
-document.addEventListener('mousedown', (e) => { const li = e.target.closest('[data-padd]'); if (li) { e.preventDefault(); portAdd(li.dataset.padd); } });
+document.addEventListener('focusout', (e) => { const q = e.target.dataset?.pq; if (q != null) setTimeout(() => { const ul = $('portList' + q); if (ul && document.activeElement?.dataset.pq !== q) ul.hidden = true; }, 150); });
+document.addEventListener('mousedown', (e) => { const li = e.target.closest('[data-padd]'); if (li) { e.preventDefault(); portAdd(li.dataset.padd, li.dataset.i); } });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('#portView button'); if (!b) return; const d = b.dataset, has = (k) => k in d;
   if (has('pundo')) { PF = JSON.parse(portOld); portOld = null; portGo(); return; }
   if (has('pview')) { PF.show = d.pview === '1'; portGo(`[data-pview="${d.pview}"]`); scrollTo(0, 0); return; }
   if (has('pu')) { PF.u = d.pu; portGo(`[data-pu="${d.pu}"]`); return; }
-  if (has('pfix')) { const i = +d.pfix, t = portPct(i); PF.f.forEach((x) => { x[1][i] = x[1][i] / t * 100; }); portGo(); return; }
-  if (has('padp') || has('pdup')) { const i = has('pdup') ? +d.pdup : -1; PF.n.push(portName(i < 0 ? '' : PF.n[i])); PF.f.forEach((x) => x[1].push(i < 0 ? 0 : x[1][i])); portGo(`#portN${PF.n.length - 1}`); document.activeElement?.select?.(); return; }
-  if (has('prm')) { portKeep(); PF.f = PF.f.filter((x) => x[0] !== d.prm); }
-  else if (has('pdel')) { portKeep(); const i = +d.pdel; PF.n.splice(i, 1); PF.f.forEach((x) => x[1].splice(i, 1)); }
-  else if (has('pclear')) { portKeep(); PF = { ...portBlank(), t: PF.t, u: PF.u }; }
-  else if (has('psample')) { portKeep(); PF = { ...portBlank(), ...JSON.parse(JSON.stringify(PORT_DEMO)), demo: true }; PF.f = PF.f.filter(([c]) => byCode.has(c)); }
+  if (has('psep')) { const on = d.psep === '1'; if (on !== PF.sep) { PF.sep = on; if (on) portSplit(); } portGo(`[data-psep="${d.psep}"]`); return; }
+  if (has('pfix')) { const i = +d.pfix, t = portPct(i); PF.f.forEach((x) => { if (x[1][i]) x[1][i] = x[1][i] / t * 100; }); portGo(); return; }
+  if (has('padp') || has('pdup')) { const i = has('pdup') ? +d.pdup : -1; PF.n.push(portName(i < 0 ? '' : PF.n[i])); PF.f.forEach((x) => x[1].push(i < 0 ? (PF.sep ? null : 0) : x[1][i])); portGo(`#portN${PF.n.length - 1}`); document.activeElement?.select?.(); return; }
+  if (has('prm')) { portKeep(); if (has('i')) { PF.f.find((x) => x[0] === d.prm)[1][+d.i] = null; portTidy(); } else PF.f = PF.f.filter((x) => x[0] !== d.prm); }
+  else if (has('pdel')) { portKeep(); const i = +d.pdel; PF.n.splice(i, 1); PF.f.forEach((x) => x[1].splice(i, 1)); if (PF.sep) portTidy(); }
+  else if (has('pclear')) { portKeep(); PF = { ...portBlank(), t: PF.t, u: PF.u, sep: PF.sep }; }
+  else if (has('psample')) { portKeep(); PF = { ...portBlank(), ...JSON.parse(JSON.stringify(PORT_DEMO)), sep: PF.sep, demo: true }; PF.f = PF.f.filter(([c]) => byCode.has(c)); if (PF.sep) portSplit(); }
   else return;
   portGo();
 });
