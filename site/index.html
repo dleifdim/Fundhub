@@ -900,7 +900,7 @@ function ret1Now(f) {
   if (i < 0 || end - 365 - s.t[i] > 10) return null;
   const adj = divAdj(f, s), d = divState(f, adj, s.t[i], end), pc = (v) => (v[e] / v[i] - 1) * 100;
   const nav = pc(s.v), k = d.k === 'full' && !d.n ? 'zero' : d.k;
-  return { v: k === 'full' ? pc(adj.v) : nav, nav, k, n: d.n, gaps: d.gaps, start: s.t[i], end };
+  return { v: k === 'full' ? pc(adj.v) : nav, nav, k, n: d.n, gaps: d.gaps, start: s.t[i], end, root: adj.root };
 }
 const R1K = ['na', 'full', 'zero', 'part', 'none'];
 /* ตัวเลขชุดเดียวกันที่คำนวณไว้ล่วงหน้าสำหรับหน้าค้นหา (data/ret1.js) · ไม่มีไฟล์นี้จะใช้ค่าจาก Factsheet แทน */
@@ -1863,7 +1863,12 @@ function silentPaid(f) {
 function divState(f, adj, start, end) {
   const pays = !!histOf(f)?.dv?.length, gaps = divGaps(f, adj, start, end), old = start < DIV_FROM - 10 && !amcDiv(f);
   const n = adj.xs.filter((x) => x.d > start && x.d <= end).length, r = adj.root;
-  if (!pays) return f.div === 'จ่าย' || silentDrop(f) || silentPaid(f) ? { k: 'none', gaps, old, n } : { k: r && r.until > start && start < DIV_FROM - 10 && !amcDiv(r.x) ? 'part' : 'na', gaps: [], old, n };
+  if (!pays) {
+    if (f.div === 'จ่าย' || silentDrop(f) || silentPaid(f)) return { k: 'none', gaps, old, n };
+    if (r && r.until > start && start < DIV_FROM - 10 && !amcDiv(r.x)) return { k: 'part', gaps: [], old, n };
+    // กองไม่จ่ายปันผล แต่ NAV ช่วงแรกเป็นชุดเดียวกับชนิดที่จ่าย: ต้องรวมปันผลของช่วงนั้น ไม่อย่างนั้นผลตอบแทนต่ำกว่าจริง
+    return r && n ? { k: gaps.length ? 'part' : 'full', gaps, old, n } : { k: 'na', gaps: [], old, n };
+  }
   return { k: old || gaps.length ? 'part' : 'full', gaps, old, n };
 }
 const amcDiv = (f) => window.FUND_DIV?.d?.[f.code];
@@ -2471,7 +2476,7 @@ function ret1Kpi(f, { y, ny, odd, os, bmY, peerY, pAs }) {
   const bench = [y != null && w && 'กองนี้ ' + signed(y), bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY)].filter(Boolean).join(' · ');
   if (!w) return `<div class="card kpi"><span>ผลตอบแทน 1 ปี${y == null ? '' : ` <span class="k-s">ตาม Factsheet${fsD}</span>`}</span><b>${wait ? '<i class="sk" style="display:block;height:34px;width:120px"></i>' : y == null ? `<span style="font-size:20px">${ny != null ? 'ไม่มีข้อมูล' : 'ยังไม่ครบปี'}</span>` : c(y)}</b>${bench ? `<small>${bench}</small>` : ''}${warn}</div>`;
   const tag = w.k === 'full' ? '<i class="tag dv-full">รวมปันผลแล้ว</i>' : w.k === 'none' || w.k === 'part' ? '<i class="tag dv-none">ยังไม่รวมปันผล</i>' : '';
-  const dv = w.k === 'full' ? `<div class="k-nav">เฉพาะ NAV ${c(w.nav)}</div><small>รวมปันผล ${w.n} ครั้ง โดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</small>`
+  const dv = w.k === 'full' ? `<div class="k-nav">เฉพาะ NAV ${c(w.nav)}</div><small>รวมปันผล ${w.n} ครั้ง โดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</small>${w.root && w.root.until > w.start && !histOf(f)?.dv?.length ? `<small>กองนี้ไม่จ่ายปันผล แต่ NAV ในข้อมูล ก.ล.ต. ถึง ${th(w.root.until)} เป็นชุดเดียวกับ ${esc(w.root.x.code)} จึงรวมปันผลของชนิดนั้น</small>` : ''}`
     : w.k === 'part' ? `<small>ข้อมูลปันผลอาจขาดช่วง ${[...new Set(w.gaps.map(thM))].join(', ')} จึงแสดงเฉพาะ NAV ผลจริงน่าจะสูงกว่านี้</small>`
     : w.k === 'none' ? '<small>แสดงเฉพาะ NAV เพราะ ก.ล.ต. ไม่มีรายการปันผลของกองนี้ ถ้ากองเคยจ่าย ผลจริงจะสูงกว่านี้</small>' : '';
   return `<div class="card kpi"><span>ผลตอบแทน 1 ปี${tag}</span><b>${c(w.v)}</b><small>${th(w.start)} – ${th(w.end)}</small>${dv}${bench ? `<div class="k-fs"><small><b>เทียบในงวดเดียวกัน</b> ตาม Factsheet${fsD}</small><small>${bench}</small></div>` : ''}${warn}</div>`;
