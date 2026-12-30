@@ -27,7 +27,7 @@
 <meta name="twitter:description" content="ค้นหาและเปรียบเทียบกองทุนรวมทุกกองในไทย ดูพอร์ตกองทุนหลัก จำลองการลงทุนย้อนหลัง วางแผนลดหย่อนภาษี และข่าวที่กระทบกองทุนวันนี้ จากข้อมูล ก.ล.ต.">
 <meta name="twitter:image" content="https://dleifdim.github.io/Fundhub/icons/og.png">
 <meta name="apple-mobile-web-app-title" content="Fund Hub">
-<meta name="claude:search" content="Web app for searching every open mutual fund in Thailand using SEC Open API v2 data. Group funds by fund type or by asset management company, filter by AMC, type, tax-saving scheme (SSF, RMF, ThaiESG) and risk, sort by return and fees, open a plain-language summary or the official factsheet PDF, and compare up to 4 funds. Data is built by the fetch_all_funds.py script. Thai fund screener.">
+<meta name="claude:search" content="Web app for searching every open mutual fund in Thailand using SEC Open API v2 data. Browse funds by fund type across all asset management companies, filter by AMC, type, tax-saving scheme (SSF, RMF, ThaiESG) and risk, sort by return and fees, open a plain-language summary or the official factsheet PDF, and compare up to 4 funds. Data is built by the fetch_all_funds.py script. Thai fund screener.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
 <style>
@@ -1113,7 +1113,7 @@ function filtered() {
 }
 function rowHtml(f) {
   const tags = (f.tax ? `<span class="tag">${esc(f.tax)}</span>` : '') + accTag(f) + f.themes.filter((k) => k !== st.theme).slice(0, 2).map((k) => `<span class="tag th">${esc(THEME_LABEL[k])}</span>`).join('') + (f.ipo ? '<span class="tag ipo">IPO</span>' : '') + (f.term ? '<span class="tag ipo">มีกำหนดอายุ</span>' : '');
-  const sub = st.type ? '' : st.by === 'amc' ? TYPE_LABEL[f.type] : st.by === 'type' ? amcShort(f.amc) + (f.region && f.region !== 'th' ? ' · ' + REGION_LABEL[f.region] : '') : amcShort(f.amc) + ' · ' + TYPE_LABEL[f.type];
+  const sub = st.by !== 'region' ? amcShort(f.amc) + (f.region && f.region !== 'th' ? ' · ' + REGION_LABEL[f.region] : '') : amcShort(f.amc) + ' · ' + TYPE_LABEL[f.type];
   const head = `<th scope="row" class="fc"><b>${starBtn(f.code)} <a class="fl" href="#f=${encodeURIComponent(f.code)}">${esc(f.code)}</a>${tags}</b>${f.name ? `<span>${esc(f.name)}</span>` : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</th>`;
   const na = (s = '–') => `<span class="na">${s}</span>`;
   const y = y1(f), t = f.ter;
@@ -1134,27 +1134,27 @@ function sh(key, label, w, right) {
   return `<th scope="col" class="${right ? 'r' : ''}" style="width:${w}%" aria-sort="${on ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sorth${on ? ' on' : ''}" data-sort="${key}" title="${tip}">${label}<span aria-hidden="true">${arrow}</span></button></th>`;
 }
 function setSort(key, dir) { st.sort = key; st.dir = dir; const o = $('sort').querySelector(`option[value="${key}:${dir}"]`); $('sort').value = o ? o.value : ''; renderList(); }
-const PREVIEW = 8;
+const PREVIEW = 8, LIST_STEP = 50;   // รายการรวม (เลือกประเภทแล้ว) แสดงทีละ LIST_STEP กอง
+let listN = LIST_STEP, listKey = '';
 function groupsOf(list) {
-  if (st.by === 'none') return [['all', 'กองทุนทั้งหมด', '', list]];
+  if (st.by === 'none') return [['all', TYPE_LABEL[st.type] || 'กองทุนทั้งหมด', list]];
   if (st.by === 'region') { const g = new Map(); list.forEach((f) => { const k = f.region || '-'; if (!g.has(k)) g.set(k, []); g.get(k).push(f); });
-    return [['th'], ...REGIONS, ['-']].map(([k]) => k).filter((k) => g.has(k)).map((k) => [k, k === '-' ? 'ไม่ระบุภูมิภาค' : k === 'global' ? 'ลงทุนทั่วโลก' : 'ลงทุนใน' + REGION_LABEL[k], '', g.get(k)]); }
+    return [['th'], ...REGIONS, ['-']].map(([k]) => k).filter((k) => g.has(k)).map((k) => [k, k === '-' ? 'ไม่ระบุภูมิภาค' : k === 'global' ? 'ลงทุนทั่วโลก' : 'ลงทุนใน' + REGION_LABEL[k], g.get(k)]); }
   const m = new Map();
-  list.forEach((f) => { const k = st.by === 'type' ? f.type : f.amc; if (!m.has(k)) m.set(k, []); m.get(k).push(f); });
-  if (st.by === 'type') return TYPE_ORDER.filter((k) => m.has(k)).map((k) => [k, TYPE_LABEL[k], '', m.get(k)]);
-  return [...m.entries()].sort((a, b) => b[1].length - a[1].length || amcShort(a[0]).localeCompare(amcShort(b[0])))
-    .map(([k, v]) => [k, amcShort(k), amcFull(k), v]);
+  list.forEach((f) => { if (!m.has(f.type)) m.set(f.type, []); m.get(f.type).push(f); });
+  return TYPE_ORDER.filter((k) => m.has(k)).map((k) => [k, TYPE_LABEL[k], m.get(k)]);
 }
 function breakdown(rows) {
   const c = {};
-  rows.forEach((f) => { const k = st.by === 'type' || st.by === 'region' ? amcShort(f.amc) : TYPE_LABEL[f.type]; c[k] = (c[k] || 0) + 1; });
+  rows.forEach((f) => { const k = amcShort(f.amc); c[k] = (c[k] || 0) + 1; });
   const e = Object.entries(c).sort((a, b) => b[1] - a[1]);
   const top = e.slice(0, 5).map(([a, k]) => esc(a) + ' ' + k).join(' · ');
-  return e.length > 5 ? top + ` · อีก ${e.length - 5} ${st.by === 'type' ? 'บลจ.' : 'ประเภท'}` : top;
+  return e.length > 5 ? top + ` · อีก ${e.length - 5} บลจ.` : top;
 }
 function renderList() {
   if (!META) return;
-  st.by = st.type ? 'amc' : st.theme && !st.region ? 'region' : 'type';   // เลือกประเภทแล้ว → แบ่งตาม บลจ. นอกนั้นแบ่งตามประเภท
+  st.by = st.type ? 'none' : st.theme && !st.region ? 'region' : 'type';   // เลือกประเภทแล้ว → รวมทุก บลจ. เป็นรายการเดียวเพื่อให้เรียงข้าม บลจ. ได้ นอกนั้นแบ่งตามประเภท
+  { const k = JSON.stringify([st.q, st.amc, st.type, st.theme, st.region, st.tax, st.risk, st.terMax, st.style, st.hedge, st.starOnly, st.inst, st.nofs]); if (k !== listKey) { listKey = k; listN = LIST_STEP; } }
   const all = filtered();
   const groups = groupsOf(all);
   { const nAct = ['amc', 'type', 'theme', 'region', 'tax', 'risk', 'terMax', 'style', 'hedge'].filter((k) => st[k]).length + (st.starOnly ? 1 : 0) + (st.inst ? 0 : 1) + (st.nofs ? 0 : 1);
@@ -1163,18 +1163,19 @@ function renderList() {
     const idle = !st.q && !['amc', 'type', 'theme', 'region', 'tax', 'risk', 'terMax', 'style', 'hedge'].some((k) => st[k]) && !st.starOnly;
     $('idleHint').hidden = !idle; $('countRow').hidden = idle; document.querySelector('#listView .fsort').hidden = idle;
     if (idle) { $('sections').innerHTML = holdBanner(); return; } }
-  $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : st.by === 'region' ? 'ภูมิภาค' : 'บลจ.'}` : ''}`;
+  $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : 'ภูมิภาค'}` : ''}`;
   if (!all.length) { $('sections').innerHTML = holdBanner() + '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
   const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 28)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 16, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:21%">Factsheet</th></tr></thead>`;
-  $('sections').innerHTML = holdBanner() + (window.FUND_RET1 ? '<p class="note" style="margin:0">ผลตอบแทน 1 ปีคำนวณจาก NAV ล่าสุดของแต่ละกอง ถ้ามีรายการปันผลครบจะรวมปันผลโดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</p>' : '<p class="note" style="margin:0">ผลตอบแทน 1 ปีในตารางเป็นค่าตาม Factsheet ซึ่งอาจเป็นของสิ้นเดือนก่อนๆ</p>') + groups.map(([key, title, full, rows]) => {
-    const gk = st.by + ':' + key, open = !!st.open[gk] || st.by === 'none' && rows.length <= 60, n = rows.length;
-    const show = open ? rows : rows.slice(0, PREVIEW);
-    const sub = st.by === 'none' || st.type ? '' : breakdown(rows);
-    const more = n > PREVIEW;
+  $('sections').innerHTML = holdBanner() + (window.FUND_RET1 ? '<p class="note" style="margin:0">ผลตอบแทน 1 ปีคำนวณจาก NAV ล่าสุดของแต่ละกอง ถ้ามีรายการปันผลครบจะรวมปันผลโดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</p>' : '<p class="note" style="margin:0">ผลตอบแทน 1 ปีในตารางเป็นค่าตาม Factsheet ซึ่งอาจเป็นของสิ้นเดือนก่อนๆ</p>') + groups.map(([key, title, rows]) => {
+    const gk = st.by + ':' + key, one = st.by === 'none', open = !one && !!st.open[gk], n = rows.length;
+    const show = open ? rows : rows.slice(0, one ? listN : PREVIEW);
+    const sub = st.amc ? '' : breakdown(rows);
+    const more = !one && n > PREVIEW, left = one ? n - show.length : 0;
     return `<section class="sec">
-      <div class="sec-h"><div><h2>${esc(title)} <span>· ${n.toLocaleString('th-TH')} กองทุน</span></h2>${full && full !== title ? `<p>${esc(full)}</p>` : ''}${sub ? `<p>${sub}</p>` : ''}</div>${more ? `<button type="button" class="tog" data-tog="${esc(gk)}" aria-expanded="${open}">${open ? 'ย่อกลับ' : `ดูทั้งหมด ${n.toLocaleString('th-TH')} กองทุน`}</button>` : ''}</div>
+      <div class="sec-h"><div><h2>${esc(title)} <span>· ${n.toLocaleString('th-TH')} กองทุน</span></h2>${sub ? `<p>${sub}</p>` : ''}</div>${more ? `<button type="button" class="tog" data-tog="${esc(gk)}" aria-expanded="${open}">${open ? 'ย่อกลับ' : `ดูทั้งหมด ${n.toLocaleString('th-TH')} กองทุน`}</button>` : ''}</div>
       <div class="box"><table class="t">${head}<tbody>${show.map(rowHtml).join('')}</tbody></table></div>
       ${more ? `<button type="button" class="bar" data-tog="${esc(gk)}" aria-expanded="${open}">${open ? 'ย่อกลับ ▲' : `ดูอีก ${(n - PREVIEW).toLocaleString('th-TH')} กองทุนในกลุ่มนี้ ▼`}</button>` : ''}
+      ${left ? `<button type="button" class="bar" data-lmore>แสดงเพิ่มอีก ${Math.min(LIST_STEP, left)} กองทุน (แสดงแล้ว ${show.length.toLocaleString('th-TH')} จาก ${n.toLocaleString('th-TH')}) ▼</button>` : ''}
     </section>`;
   }).join('');
 }
@@ -4637,6 +4638,7 @@ $('sections').addEventListener('click', (e) => {
   if (ck) { const c = ck.dataset.cmp; toggleCmp(c); const on = CMP.includes(c); ck.setAttribute('aria-pressed', on); ck.closest('tr').classList.toggle('picked', on); return; }
   const so = e.target.closest('[data-sort]');
   if (so) { const k = so.dataset.sort; setSort(k, st.sort === k ? (st.dir === 'asc' ? 'desc' : 'asc') : DEF_DIR[k]); document.querySelector(`[data-sort="${k}"]`)?.focus({ preventScroll: true }); return; }
+  if (e.target.closest('[data-lmore]')) { const n0 = listN; listN += LIST_STEP; renderList(); $('sections').querySelectorAll('tbody tr')[n0]?.querySelector('.fl')?.focus({ preventScroll: true }); return; }
   const b = e.target.closest('[data-tog]'); if (!b) return;
   const g = b.dataset.tog; st.open[g] = !st.open[g]; const sec = b.closest('.sec'); const idx = [...$('sections').children].indexOf(sec);
   renderList();
