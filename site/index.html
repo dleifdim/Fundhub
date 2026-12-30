@@ -3079,7 +3079,7 @@ function renderDetail(f) {
       ${kpi('ระดับความเสี่ยง', r == null ? '–' : `<span style="color:${rcol}">${r}</span> <span style="font-size:17px;font-weight:500;color:var(--faint)">จาก 8</span>`, esc(fact(f, 'risk')[0]?.risk_spectrum_desc || ''), `<div class="rbar">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<i style="${r && n <= r ? 'background:' + rcol : ''}"></i>`).join('')}</div>`)}
       ${ret1Kpi(f, { y, ny, odd, os, bmY, peerY, pAs })}
       ${kpi('ค่าใช้จ่ายรวมต่อปี', t == null ? '–' : +t.toFixed(3) + '%', tr && num(tr.rate) != null ? 'เพดานตามโครงการ ' + +num(tr.rate).toFixed(2) + '%' : '')}
-      ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur), sub?.period && (sub.period.length > 60 ? 'วันที่ซื้อได้มีเงื่อนไข ดูหัวข้อซื้อขาย' : esc(sub.period)), sd && `<span style="color:var(--down);font-weight:600">NAV ลดราว ${sd[2].toFixed(1)}% เมื่อ ${dayStr(sd[1], { day: 'numeric', month: 'short', year: '2-digit' })} ช่วงเดียวกับที่ ${esc(sd[0])} ขึ้น XD</span> อาจมีการจ่ายเงินที่ไม่อยู่ในข้อมูล ก.ล.ต.`].filter(Boolean).join(' · '))}
+      ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [divPast(f) && `เคยจ่ายล่าสุด ${divDay(divPast(f))}`, m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur), sub?.period && (sub.period.length > 60 ? 'วันที่ซื้อได้มีเงื่อนไข ดูหัวข้อซื้อขาย' : esc(sub.period)), sd && `<span style="color:var(--down);font-weight:600">NAV ลดราว ${sd[2].toFixed(1)}% เมื่อ ${dayStr(sd[1], { day: 'numeric', month: 'short', year: '2-digit' })} ช่วงเดียวกับที่ ${esc(sd[0])} ขึ้น XD</span> อาจมีการจ่ายเงินที่ไม่อยู่ในข้อมูล ก.ล.ต.`].filter(Boolean).join(' · '))}
     </div>
     ${divStrip(f)}
     <section class="card fnb" id="fundNews" aria-live="polite"><i class="sk" style="width:40%;height:20px"></i><i class="sk" style="margin-top:10px"></i></section>
@@ -4034,6 +4034,13 @@ function divStats(f) {
   return { dv, day: d0, amt: r4(dv.filter(([d]) => d === d0).reduce((a, [, v]) => a + v, 0)), n12: new Set(d12.map(([d]) => d)).size, y12, nav, navDay: s ? s.t[s.t.length - 1] : null, pct: nav && y12 ? y12 / nav * 100 : null, years, gaps, gap12: gaps.filter((t) => t >= last) };
 }
 const divDay = (d) => dayStr(Date.parse(d + 'T00:00:00Z') / 864e5, { day: 'numeric', month: 'short', year: 'numeric' });
+/* นโยบาย "ไม่จ่าย" แต่มีรายการจ่าย: บอกให้ชัดว่าเป็นของที่จ่ายไปแล้ว · DIV_CHG = กองที่ตรวจวันเปลี่ยนนโยบายจากประกาศของ บลจ. แล้ว */
+const DIV_CHG = { 'K-SFIXED': { from: '2026-08-18', old: 'K-SD', url: 'https://www.kasikornasset.com/th/announcement/Pages/Amend-K-SD.aspx' } };
+const divPast = (f) => (f.div === 'ไม่จ่าย' && histOf(f)?.dv?.[0]?.[0]) || '';
+function divPastNote(f) {
+  const d = divPast(f), c = DIV_CHG[f.code]; if (!d) return '';
+  return `<p class="note">${c && d < c.from ? `กองนี้เปลี่ยนนโยบายเป็นไม่จ่ายปันผลตั้งแต่ ${divDay(c.from)} (เดิมชื่อ ${esc(c.old)} และมีนโยบายจ่าย) รายการด้านล่างจ่ายก่อนเปลี่ยน <a href="${c.url}" target="_blank" rel="noopener">ดูประกาศของ บลจ.</a>` : 'Factsheet ล่าสุดระบุว่ากองนี้ไม่จ่ายปันผล แต่ ก.ล.ต. มีรายการจ่ายในอดีตตามด้านล่าง'}</p>`;
+}
 /* สรุปปันผลใต้ตัวเลขหลักของหน้ากอง รายละเอียดอยู่ใน divPanel */
 function divStrip(f) {
   if (!window.__HIST[bucketOf(f)]) return f.div === 'จ่าย' ? '<section class="card dvs" role="status" aria-label="กำลังโหลดปันผล"><i class="sk" style="height:64px"></i></section>' : '';
@@ -4058,7 +4065,7 @@ function divPanel(f) {
   if (!dv.length) return f.div === 'จ่าย' && window.__HIST[bucketOf(f)] ? `<section class="card panel"><h2>ประวัติการจ่ายปันผล</h2><p class="note">ก.ล.ต. ไม่มีรายการจ่ายปันผลของกองนี้ในข้อมูล กองอาจเคยจ่ายโดยไม่มีรายการ ตรวจสอบได้ที่ บลจ.</p></section>` : '';
   const x = divStats(f);
   const row = ([d, v]) => `<div class="kv"><span>${new Date(d + 'T00:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span><span>${v.toFixed(4)} ${curU(f)}</span></div>`;
-  return `<section class="card panel" id="divPanel" style="scroll-margin-top:160px"><h2>ประวัติการจ่ายปันผล</h2>
+  return `<section class="card panel" id="divPanel" style="scroll-margin-top:160px"><h2>ประวัติการจ่ายปันผล</h2>${divPastNote(f)}
     <div class="kv"><span>รวม 12 เดือนล่าสุด (ต่อหน่วย)</span><span>${x.y12 ? x.y12.toFixed(4) + ' ' + curU(f) : '–'}</span></div>
     <div class="kv"><span>จ่ายทั้งหมดในข้อมูล</span><span>${x.years.reduce((a, o) => a + o.n, 0)} ครั้ง</span></div>
     <div class="kv"><span>ที่มา</span><span>${amcDiv(f) ? 'SCBAM' : 'ก.ล.ต. (มีตั้งแต่ ม.ค. 2567)'}</span></div>
