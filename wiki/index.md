@@ -2,7 +2,7 @@
 
 เว็บค้นหาและเปรียบเทียบกองทุนรวมไทย ใช้ข้อมูลจาก SEC Open API
 
-**ตรงกับโค้ดถึง commit:** `ab7a00d` (30 ธ.ค. 2569)
+**ตรงกับโค้ดถึง commit:** `d991528` (30 ธ.ค. 2569)
 
 ## อยากทำอะไร เปิดหน้าไหน
 
@@ -14,7 +14,7 @@
 | แก้หน้าเว็บ | [website](website.md) |
 | แก้สูตร DCA, ภาษี, AUM, การจัดประเภท | [calculations](calculations.md) |
 | ปุ่ม Factsheet เปิดไม่ได้ | [factsheet-links](factsheet-links.md) |
-| วันหยุดกองทุน, พอร์ตกองทุนหลัก, ข่าว | [other-data](other-data.md) |
+| วันหยุดกองทุน, พอร์ตกองทุนหลัก, YTM, ข่าว | [other-data](other-data.md) |
 | เขียนหรือแก้ข่าวรายวัน | [news-desk](news-desk.md) |
 | แก้แล้วไม่ขึ้นเว็บ | [deploy](deploy.md) |
 | สิ่งที่พังง่าย **(อ่านก่อนแก้โค้ด)** | [pitfalls](pitfalls.md) |

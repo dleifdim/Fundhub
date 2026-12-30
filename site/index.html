@@ -520,7 +520,8 @@ main>div>h1::after,#listView h1::after,#aboutView h1::after,#taxView h1::after{c
 .t tbody tr>*{display:block;padding:0;border:none;text-align:left!important}.t tbody th.fc{grid-column:2/-1;grid-row:1}.t tbody td:first-child{grid-column:1;grid-row:1}
 .t td[data-l]{grid-row:2;font-size:15px}.t td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--faint);margin-bottom:2px}
 .t td[data-l^="ผลตอบแทน"]{grid-column:1/3}.t td[data-l^="ค่าใช้จ่าย"]{grid-column:3}.t td[data-l="ความเสี่ยง"]{grid-column:4}.t td[data-l^="ผลตอบแทน"] .num{font-size:20px;font-weight:700}.r1n{white-space:normal}
-.t td[data-l="ปันผล"]{grid-column:1/3;grid-row:3}.t td[data-l="ปันผล"]::before{display:inline;margin-right:6px}.t .t-fs{grid-column:3/-1;grid-row:3}.t .t-fs .acts{justify-content:flex-end}}
+.t td[data-l="ปันผล"]{grid-column:1/3;grid-row:3}.t td[data-l="ปันผล"]::before{display:inline;margin-right:6px}.t .t-fs{grid-column:3/-1;grid-row:3}.t .t-fs .acts{justify-content:flex-end}
+.t-bd td[data-l="YTM"]{grid-column:1/3;grid-row:3}.t-bd td[data-l="ปันผล"]{grid-column:3/-1;grid-row:3}.t-bd td[data-l="ปันผล"]::before{display:block;margin:0 0 2px}.t-bd .t-fs{grid-column:1/-1;grid-row:4}}
 .dv-tags{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;font-weight:600}.dv-tags .tag:first-child{margin-left:0}.dv-sub{display:block;font-size:12.5px;color:var(--mute);font-weight:400}
 .dv-ln{display:block;margin-left:18px}.dv-ln:empty{display:none}.dv-ln .tag{margin-left:0}
 .dvs{padding:16px 20px;display:flex;flex-direction:column;gap:10px;border-left:4px solid var(--gold2)}.dvs-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}.dvs-g>div{display:flex;flex-direction:column;gap:2px;min-width:0}.dvs-g span{font-size:15px;color:var(--mute)}.dvs-g b{font-size:22px;line-height:1.35}.dvs-g small{font-size:14px;color:var(--ink2)}
@@ -665,6 +666,8 @@ main.wrap{width:100%;box-sizing:border-box}#newsView>*{min-width:0;max-width:100
       <option value="r3:desc">ผลตอบแทน 3 ปี มาก → น้อย</option>
       <option value="ter:asc">ค่าใช้จ่าย น้อย → มาก</option>
       <option value="ter:desc">ค่าใช้จ่าย มาก → น้อย</option>
+      <option value="ytm:desc">YTM (ตราสารหนี้) มาก → น้อย</option>
+      <option value="ytm:asc">YTM (ตราสารหนี้) น้อย → มาก</option>
       <option value="risk:asc">ความเสี่ยง น้อย → มาก</option>
       <option value="risk:desc">ความเสี่ยง มาก → น้อย</option>
       <option value="code:asc">รหัสกองทุน A → Z</option>
@@ -808,10 +811,11 @@ const ICON_SHARE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" 
 const ICON_DOC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
 
 /* ---------- detail data (lazy, per AMC) ---------- */
-/* ก.ล.ต. ส่งรหัสแทน "ไม่มีข้อมูล" มาเป็นตัวเลข: 999.99 ในค่าความเสี่ยง, 999999 ในเพดานค่าธรรมเนียม, YTM เป็น 0 และอายุเฉลี่ยตราสารหนี้ 1000 ปี
+/* ก.ล.ต. ส่งรหัสแทน "ไม่มีข้อมูล" มาเป็นตัวเลข: 999.99 ในค่าความเสี่ยง, 999999 ในเพดานค่าธรรมเนียม และอายุเฉลี่ยตราสารหนี้ 1000 ปี
+   YTM จาก ก.ล.ต. ไม่ใช้เลย เพราะบาง บลจ. ส่งค่าผิด (KTAM ผิดทุกกอง) ใช้ f.ytm ที่อ่านจาก PDF แทน
    ตัดออกที่นี่ที่เดียว ทุกหน้า ตารางเปรียบเทียบ และไฟล์ Export จึงไม่เห็นค่าเหล่านี้ */
 const dropKeys = (r, bad) => Object.fromEntries(Object.entries(r).filter(([k, v]) => !bad(k, num(v))));
-const cleanStat = (r) => dropKeys(r, (k, n) => (n != null && Math.abs(n) === 999.99) || (k === 'yield_to_maturity' && n === 0) || (k === 'portfolio_duration_period' && /^\s*\d{3,}\s*ปี/.test(r[k])));
+const cleanStat = (r) => dropKeys(r, (k, n) => (n != null && Math.abs(n) === 999.99) || k === 'yield_to_maturity' || (k === 'portfolio_duration_period' && /^\s*\d{3,}\s*ปี/.test(r[k])));
 const cleanFee = (r) => dropKeys(r, (k, n) => (k === 'rate' || k === 'actual_value') && n === 999999);
 /* ข้อความจาก ก.ล.ต. บางช่องมีโค้ด HTML ปนมา เช่น <b>, <br/>, &amp; ถอดออกให้เหลือข้อความธรรมดา (ยังต้องผ่าน esc ก่อนแสดง)
    เครื่องหมาย < ที่แปลว่า "น้อยกว่า" ต้องอยู่ครบ จึงตัดเฉพาะแท็กที่รู้จัก และแปลง &lt; หลังตัดแท็กแล้ว */
@@ -1102,7 +1106,7 @@ function base() {
 }
 function filtered() {
   const out = base();
-  const val = { ret: y1, ytd: (f) => f.ytd, r3: (f) => f.r3, ter: (f) => f.ter, risk: (f) => f.risk, div: (f) => f.div || null, code: (f) => f.code }[st.sort];
+  const val = { ret: y1, ytd: (f) => f.ytd, r3: (f) => f.r3, ter: (f) => f.ter, ytm: (f) => f.ytm, risk: (f) => f.risk, div: (f) => f.div || null, code: (f) => f.code }[st.sort];
   const k = st.dir === 'desc' ? -1 : 1;
   return out.sort((a, b) => {
     const x = val(a), y = val(b);
@@ -1123,10 +1127,11 @@ function rowHtml(f) {
     <td data-l="ความเสี่ยง">${f.risk == null ? na() : `<span class="risk ${riskCls(f.risk)}">ระดับ ${f.risk}</span>`}</td>
     <td class="r" data-l="ผลตอบแทน 1 ปี">${y == null ? (f.ret != null ? na(signed(f.ret)) + '<small class="r1n">ตาม Factsheet</small>' : na(f.ipo ? 'กองใหม่' : '–')) : `<span class="num ${y >= 0 ? 'up' : 'down'}">${signed(y)}</span>${wn}`}</td>
     <td class="r" data-l="ค่าใช้จ่ายรวม/ปี">${t == null ? na() : `<span class="num">${t.toFixed(2)}%</span>`}</td>
+    ${BONDS.has(f.type) && st.by !== 'region' ? `<td class="r" data-l="YTM">${f.ytm == null ? na() : `<span class="num">${f.ytm.toFixed(2)}%</span><small class="r1n">ณ ${ytmDay(f)}</small>`}</td>` : ''}
     <td data-l="ปันผล">${f.div ? esc(f.div) : na()}</td>
     <td class="t-fs"><div class="acts">${fsHref(f) ? `<a class="btn pri" href="${esc(fsHref(f))}" target="_blank" rel="noopener" title="เปิดดู Factsheet">${ICON_DOC}Factsheet</a>` : `<span class="btn" aria-disabled="true">${ICON_DOC}Factsheet</span>`}</div></td></tr>`;
 }
-const DEF_DIR = { ret: 'desc', ytd: 'desc', r3: 'desc', ter: 'asc', risk: 'asc', code: 'asc', div: 'asc' };
+const DEF_DIR = { ret: 'desc', ytd: 'desc', r3: 'desc', ter: 'asc', ytm: 'desc', risk: 'asc', code: 'asc', div: 'asc' };
 function sh(key, label, w, right) {
   const on = st.sort === key, dir = on ? st.dir : null;
   const arrow = on ? (dir === 'asc' ? '▲' : '▼') : '↕';
@@ -1155,6 +1160,7 @@ function renderList() {
   if (!META) return;
   st.by = st.type ? 'none' : st.theme && !st.region ? 'region' : 'type';   // เลือกประเภทแล้ว → รวมทุก บลจ. เป็นรายการเดียวเพื่อให้เรียงข้าม บลจ. ได้ นอกนั้นแบ่งตามประเภท
   { const k = JSON.stringify([st.q, st.amc, st.type, st.theme, st.region, st.tax, st.risk, st.terMax, st.style, st.hedge, st.starOnly, st.inst, st.nofs]); if (k !== listKey) { listKey = k; listN = LIST_STEP; } }
+  if (st.sort === 'ytm' && st.type && !BONDS.has(st.type)) { st.sort = 'ret'; st.dir = 'desc'; $('sort').value = 'ret:desc'; }   // ประเภทนี้ไม่มี YTM
   const all = filtered();
   const groups = groupsOf(all);
   { const nAct = ['amc', 'type', 'theme', 'region', 'tax', 'risk', 'terMax', 'style', 'hedge'].filter((k) => st[k]).length + (st.starOnly ? 1 : 0) + (st.inst ? 0 : 1) + (st.nofs ? 0 : 1);
@@ -1165,15 +1171,17 @@ function renderList() {
     if (idle) { $('sections').innerHTML = holdBanner(); return; } }
   $('count').innerHTML = `พบ <b style="color:var(--ink)">${all.length.toLocaleString('th-TH')}</b> กองทุน${groups.length > 1 ? ` ใน ${groups.length} ${st.by === 'type' ? 'ประเภท' : 'ภูมิภาค'}` : ''}`;
   if (!all.length) { $('sections').innerHTML = holdBanner() + '<p class="card" style="margin:0;padding:20px;color:var(--mute)">ไม่มีกองทุนที่ตรงเงื่อนไข ลองล้างตัวกรอง</p>'; return; }
-  const head = `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', 28)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 16, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:21%">Factsheet</th></tr></thead>`;
+  const head = (bd) => `<thead><tr><th scope="col" style="width:6%">เลือก</th>${sh('code', 'กองทุน', bd ? 25 : 28)}${sh('risk', 'ความเสี่ยง', 10)}${sh('ret', 'ผลตอบแทน 1 ปี', 16, 1)}${sh('ter', 'ค่าใช้จ่ายรวม/ปี', 11, 1)}${bd ? sh('ytm', 'YTM', 10, 1) : ''}${sh('div', 'ปันผล', 8)}<th scope="col" class="r" style="width:${bd ? 14 : 21}%">Factsheet</th></tr></thead>`;
   $('sections').innerHTML = holdBanner() + (window.FUND_RET1 ? '<p class="note" style="margin:0">ผลตอบแทน 1 ปีคำนวณจาก NAV ล่าสุดของแต่ละกอง ถ้ามีรายการปันผลครบจะรวมปันผลโดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</p>' : '<p class="note" style="margin:0">ผลตอบแทน 1 ปีในตารางเป็นค่าตาม Factsheet ซึ่งอาจเป็นของสิ้นเดือนก่อนๆ</p>') + groups.map(([key, title, rows]) => {
     const gk = st.by + ':' + key, one = st.by === 'none', open = !one && !!st.open[gk], n = rows.length;
     const show = open ? rows : rows.slice(0, one ? listN : PREVIEW);
     const sub = st.amc ? '' : breakdown(rows);
     const more = !one && n > PREVIEW, left = one ? n - show.length : 0;
+    const bd = st.by !== 'region' && rows.length > 0 && BONDS.has(rows[0].type) && (!one || !!st.type);
     return `<section class="sec">
       <div class="sec-h"><div><h2>${esc(title)} <span>· ${n.toLocaleString('th-TH')} กองทุน</span></h2>${sub ? `<p>${sub}</p>` : ''}</div>${more ? `<button type="button" class="tog" data-tog="${esc(gk)}" aria-expanded="${open}">${open ? 'ย่อกลับ' : `ดูทั้งหมด ${n.toLocaleString('th-TH')} กองทุน`}</button>` : ''}</div>
-      <div class="box"><table class="t">${head}<tbody>${show.map(rowHtml).join('')}</tbody></table></div>
+      ${bd ? `<p class="note" style="margin:0">${YTM_NOTE} กองที่ลงทุนผ่านกองทุนหลักและกองที่มีกำหนดอายุส่วนใหญ่ไม่เปิดเผยค่านี้</p>` : ''}
+      <div class="box"><table class="t${bd ? ' t-bd' : ''}">${head(bd)}<tbody>${show.map(rowHtml).join('')}</tbody></table></div>
       ${more ? `<button type="button" class="bar" data-tog="${esc(gk)}" aria-expanded="${open}">${open ? 'ย่อกลับ ▲' : `ดูอีก ${(n - PREVIEW).toLocaleString('th-TH')} กองทุนในกลุ่มนี้ ▼`}</button>` : ''}
       ${left ? `<button type="button" class="bar" data-lmore>แสดงเพิ่มอีก ${Math.min(LIST_STEP, left)} กองทุน (แสดงแล้ว ${show.length.toLocaleString('th-TH')} จาก ${n.toLocaleString('th-TH')}) ▼</button>` : ''}
     </section>`;
@@ -1207,6 +1215,12 @@ function yearBars(f) {
 /* ค่าธรรมเนียมโอนและสับเปลี่ยน: ก.ล.ต. ส่งมาแต่ตัวเลข ไม่มีหน่วย หลายกองเป็นบาทต่อรายการหรือต่อ 1,000 หน่วย
    คืน 'baht' เมื่อหมายเหตุของกองนั้นระบุตัวเลขเดียวกันเป็นบาท, 'note' เมื่อหมายเหตุระบุค่าที่ไม่ตรงกับตาราง,
    [ตัวเลข, หน่วยต่อ] หรือ 'reg' เมื่ออ่านหน่วยจาก PDF factsheet ได้, 'none' เมื่อตัวเลขสูงเกินกว่าจะเป็น % แต่ไม่มีหลักฐานเรื่องหน่วย (ห้ามเดาว่าเป็นบาท), '' คือ % ตามปกติ */
+/* YTM ของกองตราสารหนี้ อ่านจาก PDF factsheet (tools/build_ytm.py) เป็นของทั้งโครงการ ทุกชนิดหน่วยใช้ค่าเดียวกัน */
+let YTMS = null;
+const BONDS = new Set(['mm', 'bond_th', 'bond_fif']);
+const setYtm = () => { if (YTMS) funds.forEach((f) => { const y = YTMS[f.proj]; if (y) { f.ytm = y[0]; f.ytmD = y[1]; } }); };
+const ytmDay = (f, y = '2-digit') => new Date(f.ytmD + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: y });
+const YTM_NOTE = 'YTM (Yield to Maturity) คืออัตราผลตอบแทนเฉลี่ยต่อปีของตราสารหนี้ที่กองถืออยู่ ถ้าถือจนครบกำหนดและไม่ผิดนัดชำระ ยังไม่หักค่าใช้จ่ายของกอง จึงไม่ใช่ผลตอบแทนที่กองจะได้';
 let FEEU = null;   // หน่วยที่อ่านจาก PDF factsheet (tools/build_feeunits.py)
 function feeUnit(r, notes, proj) {
   const tr = /การโอน/.test(r.fee_type_desc || ''), sw = /สับเปลี่ยน/.test(r.fee_type_desc || '');
@@ -1288,6 +1302,12 @@ const fsBtnFix = () => {
   b.href = a.u; b.lastChild.textContent = 'เปิดดู Factsheet'; b.hidden = false;
   b.title = a.sib ? `Factsheet ของ ${a.sib} (กองเดียวกัน)` : 'Factsheet ของ ก.ล.ต. (สำเนาที่เปิดดูได้)';
 };
+fetch('ytm.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j) => {
+  if (!j?.ytm) return; YTMS = j.ytm; setYtm(); if (!META) return;
+  if (LISTV) renderList();
+  const k = document.getElementById('ytmKpi'), f = k && byCode.get(k.dataset.code); if (f) { k.outerHTML = ytmKpi(f); const b = document.getElementById('riskBox'); if (b) b.innerHTML = riskPanel(f); }
+  if (/^#compare/.test(location.hash) && CMP.length > 1) cmpRefresh();
+}).catch(() => {});
 fetch('feeunits.json?v=__BUILD__').then((r) => (r.ok ? r.json() : null)).then((j) => {
   if (!j?.units) return; FEEU = j.units;
   const b = document.getElementById('feeBox'), f = b && byCode.get(b.dataset.code); if (f) b.innerHTML = feesTable(f);
@@ -1577,7 +1597,7 @@ function riskPanel(f) {
   const pctv = (v) => { const n = num(v); return n == null ? null : (n < 0 ? '−' : '') + Math.abs(n).toFixed(2) + '%'; };
   const items = [['ขาดทุนสูงสุด (Max Drawdown)', pctv(s.maximum_drawdown)], ['ใช้เวลาฟื้นตัว', s.recovering_period], ['ความผันผวน 1 ปี', vol == null ? null : vol.toFixed(2) + '%'],
     ['Sharpe Ratio', s.sharpe_ratio], ['Beta', s.beta], ['Alpha', s.alpha], ['Tracking Error', pctv(s.tracking_error)], ['ป้องกันความเสี่ยงค่าเงิน', pctv(s.fx_hedging)],
-    ['Yield to Maturity', pctv(s.yield_to_maturity)], ['อายุเฉลี่ยตราสารหนี้', s.portfolio_duration_period], ['อัตราหมุนเวียนพอร์ต', s.portfolio_turnover_ratio]]
+    ['Yield to Maturity', f.ytm == null ? null : `${pctv(f.ytm)} (ณ ${ytmDay(f)})`], ['อายุเฉลี่ยตราสารหนี้', s.portfolio_duration_period], ['อัตราหมุนเวียนพอร์ต', s.portfolio_turnover_ratio]]
     .filter(([, v]) => v != null && String(v).trim() !== '');
   if (!items.length) return '';
   return `<section class="card panel"><h2>ความเสี่ยงในอดีต</h2><div>${items.map(([k, v]) => `<div class="kv"><span>${k}</span><span>${esc(v)}</span></div>`).join('')}</div></section>`;
@@ -2935,6 +2955,7 @@ function renderAbout() {
       ['สำนักงาน ก.ล.ต.', 'ข้อมูลกองทุนไทยดึงจากระบบ SEC Open API ของสำนักงานคณะกรรมการกำกับหลักทรัพย์และตลาดหลักทรัพย์ (ก.ล.ต.) ซึ่งรวบรวมจากรายงานที่บริษัทหลักทรัพย์จัดการกองทุน (บลจ.) ส่งให้ ก.ล.ต.'],
       ['ข้อมูลที่ใช้', 'ข้อมูลทั่วไปของกองทุน ข้อมูลใน Factsheet (ผลตอบแทน ค่าธรรมเนียม สัดส่วนการลงทุน ค่าสถิติ) มูลค่าหน่วยลงทุน (NAV) และมูลค่าทรัพย์สินสุทธิรายวัน ประวัติการจ่ายปันผล และรายละเอียดพอร์ตการลงทุนรายเดือน'],
       ['ข้อมูลจากแหล่งอื่น', 'ประวัติปันผลของกอง SCBAM และวันหยุดซื้อขายมาจาก บลจ. หลักทรัพย์ของกองทุนหลักมาจาก Factsheet ของกองไทยและผู้ออก ETF ตัวเลขตลาดล่าสุดในหน้าข่าวมาจาก TradingView ส่วนข่าวสรุปโดย AI จากสำนักข่าวที่ระบุท้ายข่าว'],
+      ['YTM ของกองตราสารหนี้', 'อ่านจากไฟล์ Factsheet ที่ บลจ. ส่ง ก.ล.ต. ตรวจไฟล์ใหม่ทุกสัปดาห์ ' + YTM_NOTE + ' กองที่ลงทุนผ่านกองทุนหลัก บาง บลจ. ใช้ค่าของกองทุนหลัก บาง บลจ. ไม่เปิดเผย จึงควรดู Factsheet ก่อนเทียบกัน'],
       ['สำเนา Factsheet', 'บางกองเปิด Factsheet จากสำเนาไฟล์ของ ก.ล.ต. ที่ Fund Hub เก็บไว้บน Cloudflare R2 เพื่อให้เปิดดูในเบราว์เซอร์ได้'],
     ])}
     ${sec('รอบการอัปเดต', [
@@ -3047,6 +3068,9 @@ function ret1Kpi(f, { y, ny, odd, os, bmY, peerY, pAs }) {
     : w.k === 'none' ? '<small>แสดงเฉพาะ NAV เพราะ ก.ล.ต. ไม่มีรายการปันผลของกองนี้ ถ้ากองเคยจ่าย ผลจริงจะสูงกว่านี้</small>' : '';
   return `<div class="card kpi"><span>ผลตอบแทน 1 ปี${tag}</span><b>${c(w.v)}</b><small>${th(w.start)} – ${th(w.end)}</small>${dv}${bench ? `<div class="k-fs"><small><b>เทียบในงวดเดียวกัน</b> ตาม Factsheet${fsD}</small><small>${bench}</small></div>` : ''}${warn}</div>`;
 }
+/* กล่อง YTM ในหน้ากองตราสารหนี้ แสดงเฉพาะเมื่อมีค่า (ไฟล์ ytm.json อาจมาหลังวาดหน้า จึงวางที่ว่างไว้ก่อน) */
+const ytmKpi = (f) => (!BONDS.has(f.type) || f.ytm == null ? `<i id="ytmKpi" data-code="${esc(f.code)}" hidden></i>`
+  : `<div class="card kpi" id="ytmKpi" data-code="${esc(f.code)}"><span>Yield to Maturity (YTM)</span><b>${f.ytm.toFixed(2)}%</b><small>ต่อปี ณ ${ytmDay(f, 'numeric')} ตาม Factsheet</small><small>ผลตอบแทนเฉลี่ยของตราสารหนี้ที่กองถืออยู่ถ้าถือจนครบกำหนด ยังไม่หักค่าใช้จ่ายของกอง ไม่ใช่ผลตอบแทนที่กองจะได้</small></div>`);
 function renderDetail(f) {
   const d = detOf(f), r = f.risk, y = f.ret, t = f.ter, dv = f.div, pdf = f.pdf, au = amcUrlOf(f), afs = fsFix(f, amcFs(f, au), pdf), fsWeb = afs && !afs.pdf ? afs.u : '', fsMir = afs?.pdf ? '' : fsMirror(pdf), fsU = afs?.pdf ? afs.u : (fsMir || fsWeb || safeUrl(pdf)), webU = fsWeb && fsU !== fsWeb ? fsWeb : (au && au !== fsU && !(fsWeb && !/\.pdf(\?|$)/i.test(au)) ? au : '');
   const stale = navStale(f), ny = navRet1y(f), odd = y != null && ny != null && Math.abs(y - ny) > 15, pAs = perfAsOf(f), sd = silentDrop(f), os = oddSib(f);
@@ -3081,6 +3105,7 @@ function renderDetail(f) {
       ${kpi('ระดับความเสี่ยง', r == null ? '–' : `<span style="color:${rcol}">${r}</span> <span style="font-size:17px;font-weight:500;color:var(--faint)">จาก 8</span>`, esc(fact(f, 'risk')[0]?.risk_spectrum_desc || ''), `<div class="rbar">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<i style="${r && n <= r ? 'background:' + rcol : ''}"></i>`).join('')}</div>`)}
       ${ret1Kpi(f, { y, ny, odd, os, bmY, peerY, pAs })}
       ${kpi('ค่าใช้จ่ายรวมต่อปี', t == null ? '–' : +t.toFixed(3) + '%', tr && num(tr.rate) != null ? 'เพดานตามโครงการ ' + +num(tr.rate).toFixed(2) + '%' : '')}
+      ${ytmKpi(f)}
       ${kpi('นโยบายปันผล', dv ? esc(dv) : '–', [divPast(f) && `เคยจ่ายล่าสุด ${divDay(divPast(f))}`, m && num(m.minimum_sub_ipo) != null && 'ซื้อขั้นต่ำ ' + minAmt(f, m.minimum_sub_ipo, m.minimum_sub_ipo_cur), sub?.period && (sub.period.length > 60 ? 'วันที่ซื้อได้มีเงื่อนไข ดูหัวข้อซื้อขาย' : esc(sub.period)), sd && `<span style="color:var(--down);font-weight:600">NAV ลดราว ${sd[2].toFixed(1)}% เมื่อ ${dayStr(sd[1], { day: 'numeric', month: 'short', year: '2-digit' })} ช่วงเดียวกับที่ ${esc(sd[0])} ขึ้น XD</span> อาจมีการจ่ายเงินที่ไม่อยู่ในข้อมูล ก.ล.ต.`].filter(Boolean).join(' · '))}
     </div>
     ${divStrip(f)}
@@ -3093,7 +3118,7 @@ function renderDetail(f) {
         <section class="card panel"><h2>ค่าธรรมเนียม (% ต่อปี)</h2><div id="feeBox" data-code="${esc(f.code)}">${feesTable(f)}</div></section>
         ${siblingsPanel(f)}
       </div>
-      <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${f.master ? masterHtml(f) : ''}${divPanel(f)}${riskPanel(f)}<div id="hdBox" data-code="${esc(f.code)}"></div>${tradePanel(f)}${aboutPanel(f)}</div>
+      <div class="col-b" style="flex:1 1 340px;display:flex;flex-direction:column;gap:20px">${allocPanel(f)}${f.master ? masterHtml(f) : ''}${divPanel(f)}<div id="riskBox" style="display:contents">${riskPanel(f)}</div><div id="hdBox" data-code="${esc(f.code)}"></div>${tradePanel(f)}${aboutPanel(f)}</div>
     </div>` : navPanel(f) + `<div id="hdBox" data-code="${esc(f.code)}"></div>` + divPanel(f) + aboutPanel(f) + siblingsPanel(f)}
     <p class="note">ที่มาข้อมูล: ก.ล.ต. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน ควรอ่าน Factsheet ฉบับเต็มก่อนตัดสินใจ <a href="#about">เกี่ยวกับข้อมูลและวิธีคำนวณ</a></p>`;
 }
@@ -3141,7 +3166,7 @@ function exportBlocks(f) {
   const vol = perfVal(f, 'vol', '1Y');
   const stats = [['Maximum Drawdown', pv(stat.maximum_drawdown)], ['Recovering Period', stat.recovering_period], ['ความผันผวน 1 ปี', vol == null ? null : vol.toFixed(2) + '%'],
     ['Sharpe Ratio', stat.sharpe_ratio], ['FX Hedging', pv(stat.fx_hedging)], ['อัตราส่วนหมุนเวียนการลงทุน', pv(stat.portfolio_turnover_ratio, ' เท่า')],
-    ['อายุเฉลี่ยของตราสารหนี้', stat.portfolio_duration_period], ['Yield to Maturity', pv(stat.yield_to_maturity, '% ต่อปี')]]
+    ['อายุเฉลี่ยของตราสารหนี้', stat.portfolio_duration_period], ['Yield to Maturity', f.ytm == null ? null : pv(f.ytm, '% ต่อปี')]]
     .filter(([, v]) => v != null && String(v).trim() !== '');
   const facts = [
     ['ประเภทกองทุน', TYPE_LABEL[f.type]], ['นโยบายการลงทุน', d.policy], ['รูปแบบการบริหาร', d.style_th],
@@ -3506,6 +3531,9 @@ function cmpRows(fs) {
       ['ใช้เวลาฟื้นตัว', (f) => stt(f).recovering_period || null],
       ['Sharpe Ratio (สูงดีกว่า)', (f) => num(stt(f).sharpe_ratio), 'max', (v) => v.toFixed(2)],
       ['ป้องกันความเสี่ยงค่าเงิน', (f) => num(stt(f).fx_hedging), null, (v) => v.toFixed(2) + '%']]],
+    ['ตราสารหนี้ที่กองถืออยู่', 'ตาม Factsheet', [
+      ['Yield to Maturity (ต่อปี ยังไม่หักค่าใช้จ่าย)', (f) => (BONDS.has(f.type) ? f.ytm ?? null : null), null, (v) => v.toFixed(2) + '%', false, (f) => (f.ytm == null ? '' : `<small class="r1n">ณ ${ytmDay(f)}</small>`)],
+      ['อายุเฉลี่ยตราสารหนี้', (f) => stt(f).portfolio_duration_period || null]]],
     ['ค่าใช้จ่าย', '% ต่อปี', [
       ['ค่าธรรมเนียมการจัดการ', (f) => feeBy(f, /การจัดการ|management/i), 'min', (v) => +v.toFixed(4) + '%'],
       ['ค่าธรรมเนียมการขาย (Front-end)', (f) => feeBy(f, /การขายหน่วย|front/i), 'min', (v) => +v.toFixed(4) + '%'],
@@ -4588,7 +4616,7 @@ function setData(d) {
     term: !!r[ci.term], nofs: !!r[ci.nofs], master: r[ci.master] || '', mkey: r[ci.mkey] || '', hedge: r[ci.hedge] || '', style: r[ci.style] || '', nav: !!r[ci.nav], isin: (ci.isin != null && r[ci.isin]) || '', misin: (ci.misin != null && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(r[ci.misin] || '') && r[ci.misin]) || '' }));
   funds.forEach((f) => { if (f.r3 === 0) f.r3 = null; if (f.ret === 0) f.ret = null; if (f.ytd === 0 && f.ret == null) f.ytd = null; });  // 0 = ก.ล.ต. ไม่มีข้อมูล
   if (window.FUND_RET1) funds.forEach((f) => { const r = window.FUND_RET1.r[f.code]; if (r) f.now = { v: r[0], end: r[1], k: R1K[r[2]] }; });
-  tagAccess(funds); funds.forEach(tagThemes);
+  setYtm(); tagAccess(funds); funds.forEach(tagThemes);
   MASTER = new Map(); funds.forEach((f) => { if (f.mkey) { if (!MASTER.has(f.mkey)) MASTER.set(f.mkey, []); MASTER.get(f.mkey).push(f); } });
   byCode = new Map(funds.map((f) => [f.code, f]));
   setTimeout(() => loadMaster().then(() => { if (LISTV && st.q) renderList(); }), 400);
