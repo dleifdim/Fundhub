@@ -615,7 +615,7 @@ def fetch_nav(api, cache, targets, years):
         n_cls[_p] += 1
         names_of[_p].update({norm_cls(_c), norm_cls(_cl)} - {""})
     lock, fails, nfail = threading.Lock(), [], [0]
-    wrong, odd = [], []
+    wrong, odd, doubt = [], [], defaultdict(dict)
     nfill, nnew = [0], [0]
     nav_keys = []
     aum_file = os.path.join(root, "_aum.json")
@@ -797,28 +797,11 @@ def fetch_nav(api, cache, targets, years):
                 nfill[0] += sum(1 for d in rows if old[0][0] < d < old[-1][0] and d not in merged)
                 nnew[0] += any(d > old[-1][0] for d in rows)
         merged.update(rows)
-        # จุดล่าสุดที่รอบนี้ ก.ล.ต. ไม่ได้ส่งซ้ำในชื่อชนิดหน่วยนี้: ถ้าเป็นค่าของชนิดหน่วยอื่นที่เคยหยิบผิด ให้เอาออก
-        unsure = sorted(d for d, _v in old if d >= since and d not in rows) if old and n_cls[pid] > 1 else []
+        # จุดล่าสุดที่รอบนี้ ก.ล.ต. ไม่ได้ส่งซ้ำในชื่อชนิดหน่วยนี้: จดไว้ตรวจว่าเป็นค่าของชนิดหน่วยอื่นที่เคยหยิบผิดหรือไม่
+        unsure = [d for d, _v in old if d >= since and d not in rows] if old and n_cls[pid] > 1 else []
         if unsure:
-            sib = defaultdict(dict)
-            try:
-                for r in api.pages("/v2/fund/daily-info/nav", {"proj_id": pid, "end_nav_date": today.isoformat(),
-                                                               "start_nav_date": (date.fromisoformat(unsure[0]) - timedelta(days=14)).isoformat()}):
-                    v, d = num(r.get("last_val")), str(r.get("nav_date") or "")[:10]
-                    if v and d:
-                        sib[norm_cls(r.get("fund_class_name") or r.get("class_abbr_name") or "")].setdefault(d, v)
-            except Exception:
-                sib.clear()   # ตรวจไม่ได้: คงของเดิมไว้ ตรวจใหม่รอบหน้า
-            sib = {k: s for k, s in sib.items() if k not in (ncode, ncls)}
-            gone = [d for d in unsure if merged.get(d) and not_mine(d, merged, sib.values())]
-            if gone:
-                with lock:
-                    wrong.append(f"{code} {', '.join(gone)}")
-                    if (aums.get(fid) or [""])[0] >= gone[0]:   # AUM ก็มาจากชนิดหน่วยอื่นด้วย
-                        if my_aum[0]:
-                            aums[fid] = list(my_aum[0])
-                        else:
-                            aums.pop(fid)
+            with lock:
+                doubt[pid][fid] = (code, unsure, my_aum[0])
         data = sorted(([d, v] for d, v in merged.items() if d >= start_all), key=lambda x: x[0])
         tmp = f + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
@@ -835,6 +818,45 @@ def fetch_nav(api, cache, targets, years):
             if done % 200 == 0 or done == len(jobs):
                 eta = (time.time() - t0) / done * (len(jobs) - done)
                 log(f"    NAV: {done:,}/{len(jobs):,} · เหลืออีกราว {eta / 60:.0f} นาที")
+
+    def drop_mixed(pid):
+        """เทียบจุดที่ยังไม่ยืนยันกับชนิดหน่วยอื่นในโครงการเดียวกัน ทั้งที่เก็บไว้และที่ ก.ล.ต. ส่งมาตอนนี้"""
+        fids = {safe(pid) + "__" + safe(cl or "main") + ".json": {norm_cls(c), norm_cls(cl)} for c, p, cl in jobs if p == pid}
+        kept = {}
+        for x in fids:
+            if os.path.exists(os.path.join(root, x)):
+                with open(os.path.join(root, x), encoding="utf-8") as fh:
+                    kept[x] = dict(json.load(fh))
+        first = min(min(u) for _c, u, _a in doubt[pid].values())
+        live = defaultdict(dict)
+        try:
+            for r in api.pages("/v2/fund/daily-info/nav", {"proj_id": pid, "end_nav_date": today.isoformat(),
+                                                           "start_nav_date": (date.fromisoformat(first) - timedelta(days=14)).isoformat()}):
+                v, d = num(r.get("last_val")), str(r.get("nav_date") or "")[:10]
+                if v and d:
+                    live[norm_cls(r.get("fund_class_name") or r.get("class_abbr_name") or "")].setdefault(d, v)
+        except Exception:
+            live.clear()   # ขอไม่ได้: เทียบกับที่เก็บไว้อย่างเดียว
+        for x, (code, unsure, aum) in doubt[pid].items():
+            mine = dict(kept[x])
+            sibs = [s for y, s in kept.items() if y != x] + [s for k, s in live.items() if k not in fids[x]]
+            gone = [d for d in sorted(unsure) if d in mine and not_mine(d, mine, sibs)]
+            if not gone:
+                continue
+            tmp = os.path.join(root, x) + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(sorted([d, v] for d, v in mine.items()), fh)
+            os.replace(tmp, os.path.join(root, x))
+            with lock:
+                wrong.append(f"{code} {', '.join(gone)}")
+                if (aums.get(x) or [""])[0] >= gone[0]:   # AUM ก็มาจากชนิดหน่วยอื่นด้วย
+                    if aum:
+                        aums[x] = list(aum)
+                    else:
+                        aums.pop(x)
+
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        list(ex.map(drop_mixed, list(doubt)))
     with open(aum_file, "w", encoding="utf-8") as fh:
         json.dump(aums, fh)
     with open(full_file, "w", encoding="utf-8") as fh:
