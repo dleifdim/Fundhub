@@ -1,5 +1,8 @@
 # Log
 
+## 2026-12-30 · บันทึกการตัดสินใจเรื่องปุ่มลิงก์ Morningstar
+- เจ้าของให้คงไว้ แก้ [decisions](decisions.md)
+
 ## 2026-12-30 · เปลี่ยนหัวข้อ 3 จุดให้เป็นกลาง (`ab7a00d`)
 - `renderNews`, `renderNewsFull`, กล่องเทียบกองในหน้ากอง และ `renderAbout`
 - แก้ [decisions](decisions.md)
