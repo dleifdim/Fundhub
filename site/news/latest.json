@@ -1,152 +1,152 @@
 {
- "date": "2026-12-29",
- "made": "07:36",
+ "date": "2026-12-30",
+ "made": "07:31",
  "updated": "",
- "asof": "หุ้นสหรัฐฯ และน้ำมันปิดคืน 28 ธ.ค. · หุ้นไทยและเงินบาทปิด 28 ธ.ค. · หุ้นเกาหลีและญี่ปุ่นเปิดเช้า 29 ธ.ค. 2569",
- "headline": "สหรัฐฯ โจมตีคิวบา แต่ตลาดขยับไม่มาก ส่วน THISA ยังไม่เข้า ครม. วันนี้ กองลดหย่อนภาษีซื้อได้ถึงพรุ่งนี้",
- "lead": "S&P 500 ลง 0.16% น้ำมันเบรนท์ลงเหลือ 90.15 ดอลลาร์ และทองลงทั้งที่มีข่าวโจมตี เพราะดอลลาร์แข็งและตลาดคาดว่า Fed จะขึ้นดอกเบี้ย หุ้นเกาหลีเปิดบวก 0.82% เช้านี้ ฝั่งไทย คลังเลื่อนเสนอบัญชีออม THISA ไปหลังปีใหม่",
+ "asof": "หุ้นสหรัฐฯ น้ำมัน และทองคืน 29 ธ.ค. · หุ้นไทยและเงินบาทปิด 29 ธ.ค. · หุ้นเกาหลีและญี่ปุ่นช่วงเปิดเช้า 30 ธ.ค. 2569",
+ "headline": "วันนี้วันสุดท้ายซื้อกองลดหย่อนภาษี SET ขึ้น 1.15% แต่ดอกเบี้ยพันธบัตรสหรัฐฯ ขึ้นเป็น 5.06% กดหุ้นชิปและทอง",
+ "lead": "เมื่อวาน SET ปิด 1,485.83 จุด ต่างชาติซื้อสุทธิ 5,633.42 ล้านบาท แต่คืนที่ผ่านมาสหรัฐฯ ขายพันธบัตร 7 ปีได้ไม่ดี ดอกเบี้ยระยะยาวจึงขึ้น หุ้นชิปและทองลง เช้านี้หุ้นเกาหลีลง 1.77% คืนนี้รอบันทึกประชุม Fed",
  "corrections": [],
  "changes": [],
  "stance": {
   "level": 1,
   "label": "ระมัดระวัง",
-  "text": "คิวบาตัดความสัมพันธ์กับสหรัฐฯ และบอกว่าพร้อมตอบโต้ ส่วนกฎหมายคุมชิปครบกำหนด 1 ม.ค. ตลาดจึงมีข่าวที่เปลี่ยนเร็วสองเรื่องช่วงคนซื้อขายน้อย"
+  "text": "พันธบัตรสหรัฐฯ 10 ปีให้ผลตอบแทน 5.06% และตลาดให้โอกาสราว 82% ที่ Fed จะขึ้นดอกเบี้ยใน ม.ค. กดดันทั้งตราสารหนี้ระยะยาว ทอง และหุ้นเทคโนโลยี"
  },
  "figs": [
   [
-   "S&P 500 (ปิด 28 ธ.ค.)",
-   "7,418.97",
-   "−0.16%",
+   "S&P 500 (ปิด 29 ธ.ค.)",
+   "7,393.40",
+   "−0.34%",
    -1
   ],
   [
-   "Nasdaq (ปิด 28 ธ.ค.)",
-   "25,090.63",
-   "−0.38%",
+   "Nasdaq (ปิด 29 ธ.ค.)",
+   "24,936.33",
+   "−0.61%",
    -1
   ],
   [
-   "พันธบัตรสหรัฐฯ 10 ปี (ปิด 28 ธ.ค.)",
-   "5.03%",
-   "ทรงตัว",
+   "พันธบัตรสหรัฐฯ 10 ปี (ปิด 29 ธ.ค.)",
+   "5.06%",
+   "+3.86 bps",
+   1
+  ],
+  [
+   "KOSPI เกาหลีใต้ (07:17 น. 30 ธ.ค.)",
+   "5,145.49",
+   "−1.77%",
+   -1
+  ],
+  [
+   "Nikkei 225 ญี่ปุ่น (เปิด 30 ธ.ค.)",
+   "60,603.51",
+   "−0.25%",
+   -1
+  ],
+  [
+   "ฮั่งเส็ง ฮ่องกง (ปิด 29 ธ.ค.)",
+   "22,496.09",
+   "+0.50%",
+   1
+  ],
+  [
+   "SET (ปิด 29 ธ.ค.)",
+   "1,485.83",
+   "+1.15%",
+   1
+  ],
+  [
+   "USD/THB (ปิด 29 ธ.ค.)",
+   "33.95",
+   "แข็งขึ้นจาก 34.04 ตอนเปิด",
    0
   ],
   [
-   "KOSPI เกาหลีใต้ (เปิด 29 ธ.ค.)",
-   "5,181.18",
-   "+0.82%",
-   1
-  ],
-  [
-   "Nikkei 225 ญี่ปุ่น (เปิด 29 ธ.ค.)",
-   "60,295.21",
-   "+347.94 จุด",
-   1
-  ],
-  [
-   "ฮั่งเส็ง ฮ่องกง (ปิด 28 ธ.ค.)",
-   "22,383.55",
-   "−1.38%",
+   "ทองคำโลก (คืน 29 ธ.ค.)",
+   "$3,540.74",
+   "−1.5%",
    -1
   ],
   [
-   "SET (ปิด 28 ธ.ค.)",
-   "1,468.94",
-   "+0.09%",
-   1
-  ],
-  [
-   "USD/THB (ปิด 28 ธ.ค.)",
-   "34.06",
-   "อ่อนลงเล็กน้อยระหว่างวัน",
-   0
-  ],
-  [
-   "ทองคำโลก (คืน 28 ธ.ค.)",
-   "$3,589.19",
-   "−1.38%",
+   "ทองแท่งไทย (ขายออก) (ปิด 29 ธ.ค.)",
+   "58,050",
+   "−100 บาท",
    -1
   ],
   [
-   "ทองแท่งไทย (ขายออก) (ปิด 28 ธ.ค.)",
-   "58,150",
-   "−350 บาท",
-   -1
-  ],
-  [
-   "น้ำมันเบรนท์ (ปิด 28 ธ.ค.)",
-   "$90.15",
-   "−0.7%",
+   "น้ำมันเบรนท์ (ปิด 29 ธ.ค.)",
+   "$89.37",
+   "−0.9%",
    -1
   ]
  ],
  "fignote": "ในวงเล็บคือวันหรือเวลาของราคา · 1 bps = 0.01%",
  "quick": [
   [
-   "สหรัฐฯ โจมตีคิวบา ตลาดยังนิ่ง",
-   "S&P 500 ลง 0.16% เบรนท์ลง 0.7% คืนนี้ 22:00 น. คณะมนตรีความมั่นคงสหประชาชาติประชุมฉุกเฉิน"
+   "วันนี้วันสุดท้ายซื้อ Thai ESG และ RMF",
+   "ใช้สิทธิปีภาษี 2569 ได้ถึงวันนี้ เวลาปิดรับไม่เท่ากัน ตัวอย่าง KKP ลูกค้าใหม่ก่อน 13:30 น."
   ],
   [
-   "THISA ยังไม่เข้า ครม. วันนี้",
-   "คลังขอปรับเงื่อนไขก่อน เสนอเร็วสุดหลังปีใหม่ และกำลังพิจารณาเพิ่มวงเงินรวมเป็น 1,000,000 บาท"
+   "หุ้นไทยขึ้น 1.15% ต่างชาติซื้อ 5,633.42 ล้านบาท",
+   "แรงซื้อมาจากกองลดหย่อนภาษีและการปรับพอร์ตสิ้นปี วันนี้เป็นวันทำการสุดท้ายของปี"
   ],
   [
-   "กองลดหย่อนภาษีเหลือวันนี้กับพรุ่งนี้",
-   "Thai ESG และ RMF ซื้อได้ถึงวันพุธที่ 30 ธ.ค. บางช่องทางปิดก่อนตั้งแต่เที่ยงวันนี้"
+   "พันธบัตรสหรัฐฯ 10 ปีขึ้นเป็น 5.06%",
+   "ประมูลพันธบัตร 7 ปีมีคนจองน้อย บันทึกประชุม Fed ออกคืนนี้ 02:00 น. (เช้ามืด 31 ธ.ค.)"
   ],
   [
-   "หุ้นชิปเอเชียลงแรงเมื่อวาน เช้านี้ฟื้น",
-   "SK hynix ลง 3.74% เมื่อวาน แต่ KOSPI เปิดบวก 0.82% เช้านี้ กฎหมายคุมชิปครบกำหนด 1 ม.ค."
+   "หุ้นชิปลงอีก เกาหลีลง 1.77% เช้านี้",
+   "Micron ลงราว 4.5% กฎหมายคุมส่งออกชิปครบกำหนด 1 ม.ค. ซึ่งตลาดไทยหยุด"
   ],
   [
-   "ต่างชาติขายพันธบัตรไทย 2,016 ล้านบาท",
-   "หุ้นไทยต่างชาติขายเพียง 10.39 ล้านบาท SET ปิด 1,468.94 จุด (+0.09%)"
+   "ไทยขาดดุลบัญชีเดินสะพัดสูงสุดเป็นประวัติการณ์",
+   "เดือน พ.ย. ขาดดุล 7.5 พันล้านดอลลาร์ ธปท. บอกว่าไม่น่ากังวล เพราะนำเข้าเพื่อลงทุน AI และศูนย์ข้อมูล"
   ]
  ],
  "stories": [
   [
    4,
-   "สหรัฐฯ โจมตีฐานทหารและอู่ต่อเรือในฮาวานา คิวบาตัดความสัมพันธ์",
-   "ตลาดหุ้นขยับไม่มาก น้ำมันพุ่งสั้น ๆ แล้วลงกลับ เงินไหลเข้าดอลลาร์แทนทอง สิ่งที่ต้องดูคือคิวบาจะตอบโต้หรือไม่",
-   "กองหุ้นสหรัฐฯ และกองน้ำมันได้รับผลน้อยในวันแรก แต่ข่าวยังเปลี่ยนได้เร็ว",
-   "สถานการณ์ยังเปลี่ยนได้",
-   "developing",
+   "ประมูลพันธบัตรสหรัฐฯ 7 ปีคนจองน้อย ดอกเบี้ย 10 ปีขึ้นเป็น 5.06% ก่อนบันทึก Fed คืนนี้",
+   "ผู้จองต่อจำนวนที่ขายต่ำสุดตั้งแต่ปี 2564 ดอกเบี้ยขึ้น ดอลลาร์แข็งสุดในราว 21 เดือน กดดันหุ้น ทอง และตราสารหนี้ระยะยาวพร้อมกัน",
+   "กองตราสารหนี้ระยะสั้นของไทยกระทบน้อย ส่วนกองระยะยาว REIT และหุ้นเทคโนโลยีถูกกดดันจากดอกเบี้ยสหรัฐฯ",
+   "ตัวเลขประกาศแล้ว",
+   "data",
    ""
   ],
   [
    4,
-   "คลังเลื่อนเสนอบัญชีออม THISA ไม่ทัน ครม. วันนี้ เล็งเพิ่มวงเงินเป็น 1 ล้านบาท",
-   "กฎของ RMF และ Thai ESG วันนี้ยังเหมือนเดิม คลังขอเวลาทำเงื่อนไขให้ผู้ถือ RMF ย้ายไป THISA ได้โดยไม่เสียสิทธิ",
-   "สิทธิของ RMF และ Thai ESG ปีนี้ไม่เปลี่ยน ส่วนกองหุ้นไทยยังไม่ได้เงินใหม่จากเรื่องนี้",
-   "ยังเป็นข้อเสนอ · เสนอ ครม. เร็วสุดหลังปีใหม่",
-   "proposed",
+   "SET พุ่ง 16.89 จุด ต่างชาติซื้อ 5,633.42 ล้านบาท ก่อนวันทำการสุดท้ายของปี",
+   "แรงซื้อหุ้นใหญ่มาจากกองลดหย่อนภาษี การปรับพอร์ตสิ้นปี และต่างชาติ แต่รายย่อยขายออก นักวิเคราะห์คาดว่าวันนี้แกว่งในกรอบ",
+   "กองหุ้นไทยได้แรงหนุนเมื่อวาน แต่ต้องดูว่าต่างชาติซื้อต่อหลังปีใหม่ไหม",
+   "ตัวเลขประกาศแล้ว",
+   "data",
    ""
   ],
   [
    3,
-   "พรุ่งนี้วันสุดท้ายซื้อ Thai ESG และ RMF บางช่องทางปิดตั้งแต่วันนี้",
-   "เวลาตัดรอบไม่เท่ากัน ตัวอย่าง KKP ถ้าจ่ายด้วยเช็คต่างธนาคารหรือบัตรเครดิตที่สาขา ต้องทำก่อน 12:30 น. วันนี้",
-   "เงินจากกองลดหย่อนภาษีช่วยพยุงกองหุ้นไทยได้บ้าง แต่โบรกเกอร์มองว่าไม่ใช่แรงหนุนใหญ่",
-   "กำลังจะถึง · ซื้อได้ถึง พ. 30 ธ.ค. 2569",
+   "วันนี้วันสุดท้ายซื้อ Thai ESG และ RMF ปีภาษี 2569 เช็กเวลาปิดรับก่อนบ่าย",
+   "ตัวอย่าง KKP ลูกค้าใหม่ต้องทำก่อน 13:30 น. ลูกค้าเดิมก่อน 14:30 หรือ 15:00 น. ส่วน THISA ยังไม่ผ่าน ครม. กฎเดิมจึงยังใช้อยู่",
+   "สิทธิของ RMF และ Thai ESG ปีนี้ไม่เปลี่ยน เงินวันสุดท้ายช่วยกองหุ้นไทยได้ในช่วงสั้น",
+   "กำลังจะถึง · ซื้อได้ถึงวันนี้ พ. 30 ธ.ค. 2569",
    "upcoming",
    ""
   ],
   [
    4,
-   "หุ้นชิปเอเชียลงแรงจากกฎหมายสหรัฐฯ ก่อนดัชนีชิปนิวยอร์กพลิกบวก",
-   "SK hynix ลง 3.74% และ Hang Seng TECH ลง 3.48% เมื่อวาน แต่ดัชนีหุ้นชิปสหรัฐฯ ปิดบวก 0.84% และเช้านี้หุ้นเกาหลีฟื้น",
-   "กองหุ้นเกาหลีและจีนถูกกระทบแรงกว่ากองหุ้นสหรัฐฯ เมื่อวาน การฟื้นเช้านี้ยังไม่ลบความเสี่ยงจากการตอบโต้",
+   "Micron ลงเป็นวันที่เจ็ด ฉุดหุ้นเกาหลีเช้านี้ ก่อนกฎหมายคุมชิปเริ่ม 1 ม.ค.",
+   "ดัชนีหุ้นชิปสหรัฐฯ ลง 1.9% และ KOSPI ลง 1.77% เช้านี้ มีทั้งเรื่องกฎหมาย คู่แข่งจีน และราคาชิปหน่วยความจำที่คาดว่าจะขึ้นช้าลง",
+   "กองชิปและกองหุ้นเกาหลีแกว่งแรง เพราะถูกกดดันทั้งจากกฎหมายและราคาชิป",
    "ยังไม่มีผล · คาดเป็นกฎหมาย 1 ม.ค. 2570",
    "pending",
    ""
   ],
   [
    3,
-   "พันธบัตรสหรัฐฯ 2 ปีประมูลได้ดอกเบี้ย 4.864% ก่อนบันทึก Fed คืนพรุ่งนี้",
-   "ดอกเบี้ยสูงสุดของการประมูล 2 ปีตั้งแต่ พ.ค. 2567 และคนจองน้อยลงกว่าเดือนก่อน ส่วนไทย SCB EIC มองว่าดอกเบี้ย 1% อาจคงไว้ทั้งปีหน้า",
-   "กองตราสารหนี้ระยะสั้นไทยถูกกระทบน้อย ส่วนกองระยะยาวและ REIT ยังถูกกดดัน",
-   "กำลังจะถึง · บันทึกประชุมออก พฤ. 31 ธ.ค. 02:00 น.",
-   "upcoming",
+   "ไทยขาดดุลบัญชีเดินสะพัด พ.ย. 7.5 พันล้านดอลลาร์ สูงสุดที่เคยมี",
+   "ธปท. บอกว่าไม่น่ากังวล เพราะนำเข้าอุปกรณ์ AI และศูนย์ข้อมูลมาลงทุน และคาดว่าจะกลับมาเกินดุลได้ในปี 2571",
+   "ผลต่อกองหุ้นไทยมีสองด้าน ส่งออกดีขึ้น แต่รายรับท่องเที่ยวและการลงทุนเอกชนลดลง",
+   "ตัวเลขประกาศแล้ว",
+   "data",
    ""
   ]
  ],
@@ -156,142 +156,127 @@
    "ตลาดเงิน",
    "g",
    "บวก",
-   "ราคาผันผวนน้อย และ SCB EIC มองว่าดอกเบี้ยไทยอาจคงที่ 1% ทั้งปีหน้า",
+   "ราคาผันผวนน้อย ดอกเบี้ยสหรัฐฯ ที่ขึ้นแทบไม่กระทบตราสารไทยอายุสั้น",
    "K-CASH-A, KKP MP, B-TREASURY"
   ],
   [
    "ตราสารหนี้ระยะสั้น",
    "g",
    "บวก",
-   "อายุตราสารสั้น ราคาจึงกระทบน้อยจากดอกเบี้ยโลก",
+   "ผลตอบแทนพันธบัตรไทยระยะสั้นแทบไม่ขยับ ราคาจึงกระทบน้อย",
    "K-SF-A, SCBSFF, B-ST"
   ],
   [
    "ตราสารหนี้ระยะกลาง",
    "y",
    "กลาง",
-   "ดอกเบี้ยไทยนิ่ง แต่ต่างชาติขายพันธบัตร 2,016 ล้านบาทเมื่อวาน",
+   "พันธบัตรไทย 5 ปีขึ้นเป็น 1.60% และต่างชาติขายเพียง 126 ล้านบาท",
    "KFSMART-A, B-TNTV, K-FIXED-A"
   ],
   [
    "ตราสารหนี้ต่างประเทศ",
    "y",
    "กลาง",
-   "ได้ดอกเบี้ยสูง แต่ราคาอาจลดลงถ้า Fed ขึ้นดอกเบี้ย ม.ค.",
+   "ได้ดอกเบี้ยสูง แต่ราคาลดลงเมื่อผลตอบแทนพันธบัตรขึ้น",
    "K-GDBOND-A(A), UGIS-N, KF-CSINCOME"
   ],
   [
    "หุ้นไทย",
    "y",
    "กลาง",
-   "มีเงินกองลดหย่อนภาษีและภาคการผลิตหนุน แต่ THISA เลื่อนและคนซื้อขายน้อย",
+   "SET ขึ้น 1.15% และต่างชาติซื้อ แต่แรงซื้อบางส่วนเป็นเรื่องปลายปี และ THISA ยังเป็นข้อเสนอ",
    "AIA-ES50, SCBSET, ES-SET50-A"
   ],
   [
    "หุ้นสหรัฐฯ",
    "y",
    "กลาง",
-   "ลงเพียง 0.16% แต่ยังรอทั้งข่าวคิวบาและบันทึก Fed",
+   "S&P 500 ลง 0.34% จากดอกเบี้ยและหุ้นชิป แต่หุ้นกลุ่มอื่นลงไม่มาก",
    "SCBS&P500, K-US500X-A(A), AIA-US500"
   ],
   [
    "หุ้นญี่ปุ่น",
    "y",
    "กลาง",
-   "Nikkei เปิดบวก 347.94 จุดเช้านี้ เยนอ่อนช่วยผู้ส่งออก แต่ลดมูลค่ากองที่ไม่ป้องกันค่าเงิน",
+   "เมื่อวานขึ้น 1.35% เช้านี้เปิดลบ 0.25% ยังไม่มีทิศทางชัด",
    "SCBNK225, KT-JAPANALL-A, K-JP-A(D)"
   ],
   [
    "น้ำมัน",
    "y",
    "กลาง",
-   "มีทั้งข่าวสหรัฐฯ เสนอคุยกับอิหร่านและเรือถูกโจมตี",
+   "มีเรือถูกโจมตีเพิ่ม แต่น้ำมันยังส่งออกได้ เบรนท์ลง 0.9%",
    "K-OIL, SCBOIL, KT-OIL"
   ],
   [
    "หุ้นพลังงาน",
    "y",
    "กลาง",
-   "หุ้นน้ำมันไทยขึ้นท้ายตลาดเมื่อวาน แต่ราคาน้ำมันปิดลง",
+   "หุ้นพลังงานสหรัฐฯ ขึ้นมากสุดในตลาดเมื่อคืน แต่ราคาน้ำมันลง",
    "PRINCIPAL EPIF, KT-ENERGY-A, SCBENERGY"
   ],
   [
    "กองทุนผสม",
    "y",
    "กลาง",
-   "กระจายหลายสินทรัพย์ จึงกระทบน้อยกว่ากองที่ถือหุ้นกลุ่มเดียว",
+   "หุ้นสหรัฐฯ และตราสารหนี้ลงพร้อมกันเมื่อคืน การกระจายจึงช่วยได้น้อยกว่าปกติ",
    "K-WPBALANCED, SCBGMCORE(A), ES-ULTIMATE GA2"
   ],
   [
    "ตราสารหนี้ระยะยาว",
    "r",
    "ระวัง",
-   "พันธบัตรสหรัฐฯ 10 ปีให้ผลตอบแทนราว 5.03% และ Fed อาจขึ้นดอกเบี้ยอีก",
+   "พันธบัตรสหรัฐฯ 10 ปีขึ้นเป็น 5.06% ดึงผลตอบแทนระยะยาวขึ้นตาม",
    "ABFTH"
   ],
   [
    "หุ้นเทคโนโลยี (Nasdaq 100)",
    "r",
    "ระวัง",
-   "Nasdaq 100 ลง 0.28% และมีหุ้นชิปน้ำหนักมาก",
+   "Nasdaq ลง 0.61% จากหุ้นชิป และดอกเบี้ยระยะยาวขึ้น",
    "K-USXNDQ-A(D), SCBNDQ(A), KKP NDQ100-UH"
   ],
   [
    "เซมิคอนดักเตอร์",
    "r",
    "ระวัง",
-   "ดัชนีชิปสหรัฐฯ ฟื้น 0.84% แต่กฎหมายครบกำหนด 1 ม.ค.",
+   "ดัชนีหุ้นชิปลง 1.9% ราคาชิปหน่วยความจำคาดว่าจะขึ้นช้าลง",
    "SCBSEMI(A), KKP SEMICON-H, DAOL-EVOSEMI"
   ],
   [
    "หุ้นเกาหลี / ไต้หวัน",
    "r",
    "ระวัง",
-   "KOSPI ลง 2.05% เมื่อวาน เช้านี้ฟื้น 0.82%",
+   "KOSPI ลง 1.77% เช้านี้ จาก Samsung และ SK hynix",
    "SCBKEQTG, DAOL-KOREAEQ, PRINCIPAL KEQ"
   ],
   [
    "หุ้นจีน",
    "r",
    "ระวัง",
-   "Hang Seng TECH ลง 3.48% และเสี่ยงข้อพิพาทการค้ารอบใหม่",
+   "ฮั่งเส็งฟื้น 0.50% แต่เสี่ยงข้อพิพาทการค้ารอบใหม่หลัง 1 ม.ค.",
    "K-CHINA-A(D), KT-Ashares-A, SCBCHA"
   ],
   [
    "ทองคำ",
    "r",
    "ระวัง",
-   "ลง 1.38% จากดอลลาร์ที่แข็งและดอกเบี้ยที่อาจขึ้น",
+   "ลง 1.5% จากผลตอบแทนพันธบัตรและดอลลาร์ที่ขึ้น",
    "K-GOLD-A(A), SCBGOLDH, BGOLD"
   ],
   [
    "อสังหาฯ / REIT",
    "r",
    "ระวัง",
-   "ผลตอบแทนพันธบัตรที่สูงทำให้เงินปันผลน่าสนใจน้อยลง",
+   "กลุ่มอสังหาฯ สหรัฐฯ ลง 0.8% เมื่อผลตอบแทนพันธบัตรขึ้น",
    "ES-PIPF, K-PROPI-A(D), PRINCIPAL iPROP-D"
   ]
  ],
  "steps": [
   [
-   0,
-   "อังคาร 29 ธ.ค.",
-   "ประชุม ครม. นัดสุดท้ายของปี คลังเสนอกรอบเงินเฟ้อ 1–3% (ไม่มี THISA)"
-  ],
-  [
-   1,
-   "อังคาร 29 ธ.ค. 22:00",
-   "คณะมนตรีความมั่นคงประชุมฉุกเฉินเรื่องคิวบา"
-  ],
-  [
-   0,
-   "พุธ 30 ธ.ค. 01:00",
-   "ประมูลพันธบัตร 7 ปี"
-  ],
-  [
    1,
    "พุธ 30 ธ.ค.",
-   "วันสุดท้ายซื้อ Thai ESG และ RMF ปีภาษี 2569 (เวลาตัดรอบต่างกัน)"
+   "วันสุดท้ายซื้อ Thai ESG และ RMF ปีภาษี 2569 · วันทำการสุดท้ายของตลาดหุ้นไทย"
   ],
   [
    0,
@@ -306,275 +291,207 @@
   [
    0,
    "พฤหัสบดี 31 ธ.ค.",
-   "ตลาดหุ้นไทยหยุดถึง 1 ม.ค."
+   "ตลาดหุ้นไทยหยุดถึงวันอาทิตย์ที่ 3 ม.ค."
+  ],
+  [
+   0,
+   "พฤหัสบดี 31 ธ.ค. 08:30",
+   "PMI ภาคการผลิต (ธ.ค.) · คาด 49.3 (ก่อนหน้า 49.4)"
+  ],
+  [
+   0,
+   "พฤหัสบดี 31 ธ.ค. 20:30",
+   "ผู้ขอสวัสดิการว่างงานรายสัปดาห์ · คาด 189K (ก่อนหน้า 181K)"
+  ],
+  [
+   1,
+   "ศุกร์ 1 ม.ค.",
+   "กฎหมายคุมส่งออกชิปครบกำหนด · ตลาดสหรัฐฯ หยุด"
   ]
  ],
  "sources": [
   [
-   "The Company Chronicle / Reuters: Stocks close lower on Cuba and China curbs, but the chip index rose 0.8% (28 ธ.ค.)",
-   "https://thecompanychronicle.com/story/stocks-close-chip-index-rises-cuba-china-curbs-december-28-2026"
+   "AP ผ่าน Yahoo Finance: How major US stock indexes fared Tuesday 12/29/2026 (29 ธ.ค.)",
+   "https://finance.yahoo.com/markets/world-indices/articles/major-us-stock-indexes-fared-213323473.html"
   ],
   [
-   "Eurasia Business News: Cuba strike and chip bill send Dow and Nasdaq lower (29 ธ.ค.)",
-   "https://eurasiabusinessnews.com/2026/12/29/stock-market-today-december-28-2026-cuba-strike-and-chip-bill-send-dow-and-nasdaq-lower/"
+   "Yahoo Finance: Stock market today: Micron leads chip stocks lower, Treasury yields rise (29 ธ.ค.)",
+   "https://finance.yahoo.com/markets/live/stock-market-today-tuesday-december-29-dow-sp-500-nasdaq-123917494.html"
   ],
   [
-   "TheStreet Pro: Stock Market Today: December 28, 2026 (28 ธ.ค.)",
-   "https://pro.thestreet.com/stock-market-today/2026-12-28"
+   "TheStreet Pro: Stock Market Today: December 29, 2026 (29 ธ.ค.)",
+   "https://pro.thestreet.com/stock-market-today/2026-12-29"
   ],
   [
-   "investingLive: Economic and event calendar in Asia, December 29, 2026 (29 ธ.ค.)",
-   "https://investinglive.com/commodities/economic-and-event-calendar-in-asia-tuesday-december-29-2026-all-eyes-on-the-warmonger/"
+   "TokenPost: Treasury Seven-Year Note Sale Draws Lowest Bid Coverage Since 2021 (29 ธ.ค.)",
+   "https://www.tokenpost.com/news/investing/83718"
   ],
   [
-   "The Korea Times / Reuters: US attack on Cuba pressures world stocks, lifts dollar (29 ธ.ค.)",
-   "https://www.koreatimes.co.kr/world/20261229/us-attack-on-cuba-pressures-world-stocks-lifts-dollar"
+   "Straight News: KOSPI เปิดลบ 1.49% จากดอกเบี้ยสหรัฐฯ และหุ้นชิป (30 ธ.ค.)",
+   "https://www.straightnews.co.kr/news/articleView.html?idxno=318877"
   ],
   [
-   "The Korea Times / Reuters: What we know so far about US strikes on Cuba (29 ธ.ค.)",
-   "https://www.koreatimes.co.kr/world/20261229/what-we-know-so-far-about-us-strikes-on-cuba"
+   "Aju News: KOSPI ลงกว่า 1% ในวันทำการสุดท้ายของปี (30 ธ.ค.)",
+   "https://www.ajunews.com/view/20261230091639959"
   ],
   [
-   "Al Jazeera: US launches strike on Cuba: What we know (28 ธ.ค.)",
-   "https://www.aljazeera.com/news/2026/12/28/us-launches-strike-on-cuba-what-we-know"
+   "Seoul Economic Daily: Chip Stocks Slide on Final Trading Day (30 ธ.ค.)",
+   "https://en.sedaily.com/market/2026/12/30/chip-stocks-slide-on-final-trading-day-samsung-sk-hynix"
   ],
   [
-   "ABC News Australia: Cuba attack live updates (29 ธ.ค.)",
-   "https://www.abc.net.au/news/2026-12-29/follow-live-us-strikes-on-cuba/107541794"
+   "KuCoin News: Japan and South Korea Stock Markets Rise on December 29 (29 ธ.ค.)",
+   "https://www.kucoin.com/news/flash/japan-and-south-korea-stock-markets-rise-on-december-29"
   ],
   [
-   "Aju Press: UN Security Council calls meeting over Cuba (29 ธ.ค.)",
-   "https://www.ajupress.com/view/20261229084631485"
+   "ChainCatcher: Nikkei 225 index opened down 152.3 points (30 ธ.ค.)",
+   "https://www.chaincatcher.com/en/article/2316203"
   ],
   [
-   "InfoQuest: THISA ยังไม่เข้า ครม.พรุ่งนี้ อยู่ระหว่างปรับเพิ่มวงเงิน (28 ธ.ค.)",
-   "https://www.infoquest.co.th/2026/699571"
+   "Longbridge: Hong Kong Stocks Close (Dec 29) (29 ธ.ค.)",
+   "https://longbridge.com/en/news/309954937"
   ],
   [
-   "กรุงเทพธุรกิจ: คลังถกเพิ่มวงเงิน THISA รวม 1 ล้านบาท จ่อชง ครม. หลังปีใหม่ (28 ธ.ค.)",
-   "https://www.bangkokbiznews.com/economics/1266609"
+   "Longbridge: European Stocks Close Mixed but Stable (29 ธ.ค.)",
+   "https://longbridge.com/en/news/309999200"
   ],
   [
-   "โพสต์ทูเดย์: คลังเลื่อนชง ครม. เคาะมาตรการ THISA (28 ธ.ค.)",
-   "https://www.posttoday.com/business/753968"
+   "InfoQuest: ภาวะตลาดหุ้นไทย: ปิดพุ่ง 16.89 จุด (29 ธ.ค.)",
+   "https://www.infoquest.co.th/2026/700203"
+  ],
+  [
+   "Hoonsmart: หุ้นปิดพุ่ง 16.89 จุด ต่างชาติลุยซื้อ 5,633 ล้าน (29 ธ.ค.)",
+   "https://hoonsmart.com/archives/455462"
+  ],
+  [
+   "กรุงเทพธุรกิจ: หุ้นไทยปิดพุ่ง 16.89 จุด ลุ้นเกณฑ์ THISA หนุน (29 ธ.ค.)",
+   "https://www.bangkokbiznews.com/finance/stock/1266801"
+  ],
+  [
+   "InfoQuest / ThaiBMA: ภาวะตลาดตราสารหนี้ 29 ธ.ค. 2569 (29 ธ.ค.)",
+   "https://www.infoquest.co.th/2026/700247"
+  ],
+  [
+   "InfoQuest: ภาวะตลาดเงินบาท: ปิด 33.95 แข็งค่าจากช่วงเช้า (29 ธ.ค.)",
+   "https://www.infoquest.co.th/2026/700238"
+  ],
+  [
+   "PPTV Wealth: ราคาทองปิดตลาด 29 ธ.ค. 2569 ลดลง 100 บาท (29 ธ.ค.)",
+   "https://www.pptvhd36.com/wealth/stock-investment/289578"
+  ],
+  [
+   "The Company Chronicle: Gold's morning bounce fails: futures settle at $3,564 (29 ธ.ค.)",
+   "https://thecompanychronicle.com/story/gold-morning-bounce-fails-3564-settle-december-29-2026"
+  ],
+  [
+   "The Bangkok Insight: ราคาทองโลกร่วงกว่า 1% จับตารายงานประชุมเฟด (30 ธ.ค.)",
+   "https://thebangkokinsight.com/news/stock-finance/finance/1737002"
+  ],
+  [
+   "Rigzone / Bloomberg: Oil Falls as Middle East Crude Flows Hold (29 ธ.ค.)",
+   "https://www.rigzone.com/news/wire/oil_falls_as_middle_east_crude_flows_hold-29-dec-2026-185427-article/"
+  ],
+  [
+   "BBN Times: Brent Slips Back to $90 as Hormuz Attack Kills Sailor and Iran Sets Terms (29 ธ.ค.)",
+   "https://www.bbntimes.com/financial/oil-price-today-brent-hormuz-attack-iran-terms"
+  ],
+  [
+   "The Crypto Basic: What Happened in Crypto on December 29, 2026 (29 ธ.ค.)",
+   "https://thecryptobasic.com/2026/12/29/tcb-daily-edition-what-happened-in-crypto-on-december-29-2026"
   ],
   [
    "Press.in.th: ลดหย่อนภาษีปีนี้ โค้งสุดท้าย ซื้อทันถึงวันไหน (27 ธ.ค.)",
    "https://www.press.in.th/last-minute-tax-deduction/"
   ],
   [
-   "กรุงเทพธุรกิจ: โบรกลุ้น Thai ESG หมื่นล้าน แค่ประคองดัชนีหุ้นไทย (29 ธ.ค.)",
-   "https://www.bangkokbiznews.com/finance/stock/1266635"
+   "บลจ.ไทยพาณิชย์: ลดหย่อนภาษี 2569 (ระยะเวลาถึง 30 ธ.ค. 2569) (29 ธ.ค.)",
+   "https://www.scbam.com/th/promotion/tax-saving-yearend-2026"
   ],
   [
-   "Admiral Markets: Chip Export Bill to Become Law: Chip Stocks Fall (28 ธ.ค.)",
-   "https://admiralmarkets.com/analytics/traders-blog/chip-export-bill-law-without-signature-chip-stocks"
+   "InfoQuest: มองมุมต่าง: THISA เลื่อนแล้วเลื่อนอีก (29 ธ.ค.)",
+   "https://www.infoquest.co.th/2026/699902"
   ],
   [
-   "Storm Media: China Sits on US Trade Probe Results as Trump's Chip Bill Clock Runs (28 ธ.ค.)",
-   "https://world.storm.mg/articles/1194872"
+   "Express Gazette / ABC News: New US chip export curbs take effect Jan. 1, drawing warnings from Beijing (28 ธ.ค.)",
+   "https://www.express-gazette.com/technology-ai/new-us-chip-export-curbs-take-effect-jan-1-drawing-warnings-from-beijing-333588"
   ],
   [
-   "Seoul Economic TV: KOSPI เปิดที่ 5,181.18 จุด บวก 0.82% (29 ธ.ค.)",
-   "https://www.sentv.co.kr/article/view/sentv202612290024"
+   "South China Morning Post: The US chip bill's real danger for China? A maintenance ban (28 ธ.ค.)",
+   "https://www.scmp.com/tech/policy/article/3379577/us-chip-bills-real-danger-china-little-known-maintenance-ban"
   ],
   [
-   "Aju Press: KOSPI rebounds at open after 2% slide (29 ธ.ค.)",
-   "https://www.ajupress.com/view/20261229090637569"
+   "Euronews: Trump refuses to sign chip export controls but lets them become law (28 ธ.ค.)",
+   "https://www.euronews.com/2026/12/28/trump-says-he-wont-sign-chips-export-control-bill"
   ],
   [
-   "Seoul Economic Daily: Bargain hunting lifts Samsung, SK hynix, rare-earth stocks (29 ธ.ค.)",
-   "https://en.sedaily.com/market/2026/12/29/bargain-hunting-lifts-samsung-sk-hynix-rare-earth-stocks"
+   "InfoQuest: ธปท. ไม่กังวล แม้ พ.ย. ขาดดุลบัญชีเดินสะพัดสูงเป็นประวัติการณ์ (29 ธ.ค.)",
+   "https://www.infoquest.co.th/2026/700200"
   ],
   [
-   "Diamond ZAi: Nikkei 225 เปิดที่ 60,295.21 จุด (29 ธ.ค.)",
-   "https://zai.diamond.jp/articles/-/501518"
+   "เดลินิวส์: ดุลบัญชีเดินสะพัดขาดดุลทำสถิติใหม่ ธปท.ชี้ไม่กังวล (29 ธ.ค.)",
+   "https://www.dailynews.co.th/news/6474236/"
   ],
   [
-   "Longbridge: HK Stocks Close (Dec 28) (28 ธ.ค.)",
-   "https://longbridge.com/en/news/309858920"
+   "THE STANDARD: ธปท. ชี้ส่งออก AI-ท่องเที่ยว พยุงเศรษฐกิจปลายปี 69 (29 ธ.ค.)",
+   "https://thestandard.co/bot-economic-outlook-exports-tourism-risks/"
   ],
   [
-   "The Daily Letter: Treasury sells $139 billion of notes at 4.864 and 4.888 percent (28 ธ.ค.)",
-   "https://dailyletter.us/story/treasury-sells-139-billion-dollars-notes-4-864-4-888-percent-demand-thins"
+   "Reuters ผ่าน KFGO: UN chief calls for restraint at Security Council meeting on Cuba strikes (29 ธ.ค.)",
+   "https://kfgo.com/2026/12/29/un-chief-calls-for-restraint-at-security-council-meeting-on-cuba-strikes/"
   ],
   [
-   "The Company Chronicle: Gold broke below $3,590 even after the Cuba strike (28 ธ.ค.)",
-   "https://thecompanychronicle.com/story/gold-below-3590-cuba-strike-dollar-silver-december-28-2026"
+   "Daily Pioneer: US-Cuba LIVE: Panama offers to host talks (29 ธ.ค.)",
+   "https://dailypioneer.com/world/us-cuba-live-trump-says-cuba-is-ready-to-talk-after-us-strike-on-havana"
   ],
   [
-   "PPTV Wealth: SCB EIC มองดอกเบี้ยไทย 1% ยังอยู่ได้ทั้งปี 70 (28 ธ.ค.)",
-   "https://www.pptvhd36.com/wealth/monetary/289475"
+   "Seoul Economic Daily: Trump Calls Cuba Strikes 'Phase One'; Cuba Vows to Defend Itself (29 ธ.ค.)",
+   "https://en.sedaily.com/world/2026/12/29/trump-calls-cuba-strikes-phase-one-cuba-vows-to-defend"
   ],
   [
-   "HeyGoTrade: FOMC Minutes Dec 30, US Stocks in the Final Week of 2026 (28 ธ.ค.)",
-   "https://heygotrade.com/en/news/weekly-economic-outlook-2026-12-28"
+   "Reuters / LSEG Lipper ผ่าน WHBL: Global equity funds draw largest weekly inflow in five weeks (28 ธ.ค.)",
+   "https://whbl.com/2026/12/28/global-equity-funds-draw-largest-weekly-inflow-in-five-weeks-2/"
   ],
   [
-   "InfoQuest: ภาวะตลาดหุ้นไทย: ปิดบวก 1.25 จุด หุ้นน้ำมัน-ค้าปลีกดันขึ้นช่วงท้าย (28 ธ.ค.)",
-   "https://www.infoquest.co.th/2026/699633"
+   "InfoQuest: ก.ล.ต. ยกระดับคุม Short Sell-SBL มีผล 1 ม.ค. 70 (1 ธ.ค.)",
+   "https://www.infoquest.co.th/2026/688169"
   ],
   [
-   "Hoonsmart: หุ้นปิดขยับบวก 1.25 จุด ต่างชาติขาย 10 ล้าน (28 ธ.ค.)",
-   "https://hoonsmart.com/archives/455262"
+   "RoboForex: Market Week Ahead: December 28 - January 1 (28 ธ.ค.)",
+   "https://roboforex.com/blog/analysis/fomc-minutes-release-date-market-week-ahead-december-28-january-1/"
   ],
   [
-   "InfoQuest / ThaiBMA: ภาวะตลาดตราสารหนี้ 28 ธ.ค. 2569 (28 ธ.ค.)",
-   "https://www.infoquest.co.th/2026/699664"
+   "Waypoint Quant: Economic Calendar This Week, Dec 28 to Jan 1 (28 ธ.ค.)",
+   "https://waypointquant.com/calendar/this-week"
   ],
   [
-   "กรุงเทพธุรกิจ: MPI พ.ย. 69 พุ่ง 7.66% อานิสงส์ AI-Data Center (28 ธ.ค.)",
-   "https://www.bangkokbiznews.com/economics/1266557"
-  ],
-  [
-   "InfoQuest ผ่าน RYT9: ภาวะตลาดเงินบาท: ปิด 34.06/07 (28 ธ.ค.)",
-   "https://www.ryt9.com/s/iq/12865498"
-  ],
-  [
-   "InfoQuest: เงินบาทปี 69 อ่อนค่าอันดับ 3 ในเอเชีย (28 ธ.ค.)",
-   "https://www.infoquest.co.th/2026/699602"
-  ],
-  [
-   "กรุงเทพธุรกิจ: Money and Stock Market Review 21-25 ธ.ค. 2569 (27 ธ.ค.)",
-   "https://www.bangkokbiznews.com/world/economics/1266335"
-  ],
-  [
-   "ไทยรัฐ: อัปเดตราคาทองวันนี้ 28 ธ.ค. 69 ปิดตลาดปรับร่วง 350 (28 ธ.ค.)",
-   "https://www.thairath.co.th/news/society/2980847"
-  ],
-  [
-   "Rigzone / Bloomberg: Crude Falls as Stronger Dollar Limits Gains (28 ธ.ค.)",
-   "https://rigzone.com/news/wire/crude_falls_as_stronger_dollar_limits_gains-28-dec-2026-185416-article"
-  ],
-  [
-   "The Circuitry: Brent settles at $90.15 and WTI at $79.89 as a Cuba strike fails to lift oil (28 ธ.ค.)",
-   "https://thecircuitry.to/article/brent-settles-at-9015-and-wti-at-7989-as-a-cuba-strike-fails-to-lift-oil-my7soxod"
-  ],
-  [
-   "The Eastern Herald: Oil prices today: US-Iran talks, Hormuz attacks (28 ธ.ค.)",
-   "https://easternherald.com/market/oil-prices-today-brent-90-us-iran-talks-hormuz-attacks/"
-  ],
-  [
-   "Bitcoinaddict / Investing.com: ราคาบิทคอยน์วันนี้ 29 ธ.ค. 2569 (29 ธ.ค.)",
-   "https://th.investing.com/news/cryptocurrency-news/article-865018"
-  ],
-  [
-   "Reuters / LSEG Lipper ผ่าน WKZO: Global equity funds draw largest weekly inflow in five weeks (28 ธ.ค.)",
-   "https://wkzo.com/2026/12/28/global-equity-funds-draw-largest-weekly-inflow-in-five-weeks-2/"
-  ],
-  [
-   "Investing Muse: Weekly Preview 28 Dec 2026 (27 ธ.ค.)",
-   "https://bkobog.substack.com/p/investing-muse-weekly-preview-28dec26"
-  ],
-  [
-   "eOption: Weekly Event Calendar 12/27/2026 (27 ธ.ค.)",
-   "https://www.eoption.com/weekly-event-calendar-12-27-2026-12-31-2026/"
-  ],
-  [
-   "ZeroHedge: Key Events This Holiday-Shortened Week (28 ธ.ค.)",
-   "https://www.zerohedge.com/markets/key-events-holiday-shortened-week-fed-minutes-china-pmis-and-183-billion-treasury-supply"
-  ],
-  [
-   "Wealthy Thai / ก.ล.ต.: ก.ล.ต. ประกาศวันหยุดทำการของผู้ประกอบธุรกิจหลักทรัพย์ ปี 2569 (28 ธ.ค.)",
-   "https://www.wealthythai.com/th/updates/news-highlight/40404"
+   "ThaiPR / ก.ล.ต.: วันหยุดทำการของผู้ประกอบธุรกิจหลักทรัพย์ ปี 2570 (29 ธ.ค.)",
+   "https://www.thaipr.net/finance/3757818"
   ]
  ],
  "full": "https://dleifdim.github.io/Fundhub/news/",
  "archive": "https://dleifdim.github.io/Fundhub/news/#past",
- "share": "https://dleifdim.github.io/Fundhub/news/2026-12-29/",
+ "share": "https://dleifdim.github.io/Fundhub/news/2026-12-30/",
  "impacts": [
   [
+   [
+    "ตราสารหนี้ระยะยาว",
+    "r",
+    "ระวัง",
+    "พันธบัตรสหรัฐฯ 10 ปีขึ้นเป็น 5.06% หลังประมูลมีคนจองน้อย",
+    "ABFTH"
+   ],
    [
     "เซมิคอนดักเตอร์",
     "r",
     "ระวัง",
-    "กฎหมายคุมชิปครบกำหนด 1 ม.ค. จีนยังไม่บอกว่าจะตอบโต้อย่างไร",
+    "หุ้นชิปลง 1.9% และกฎหมายครบกำหนด 1 ม.ค.",
     "SCBSEMI(A), KKP SEMICON-H, DAOL-EVOSEMI"
-   ],
-   [
-    "ทองคำ",
-    "r",
-    "ระวัง",
-    "ทองหลุด 3,600 ดอลลาร์ แม้มีข่าวโจมตีคิวบา",
-    "K-GOLD-A(A), SCBGOLDH, BGOLD"
    ],
    [
     "ตลาดเงิน",
     "g",
     "บวก",
-    "ราคาผันผวนน้อย และดอกเบี้ยไทยมีโอกาสคงที่ 1%",
+    "ราคาผันผวนน้อย ช่วงรอบันทึก Fed และหยุดยาว",
     "K-CASH-A, KKP MP, B-TREASURY"
-   ]
-  ],
-  [
-   [
-    "หุ้นสหรัฐฯ",
-    "y",
-    "กลาง",
-    "S&P 500 ลงเพียง 0.16% แต่ข่าวยังไม่จบ",
-    "SCBS&P500, K-US500X-A(A), AIA-US500"
-   ],
-   [
-    "น้ำมัน",
-    "y",
-    "กลาง",
-    "เบรนท์ลง 0.7% แม้มีข่าวโจมตี",
-    "K-OIL, SCBOIL, KT-OIL"
-   ],
-   [
-    "ทองคำ",
-    "r",
-    "ระวัง",
-    "เงินไหลเข้าดอลลาร์ ทองลง 1.38%",
-    "K-GOLD-A(A), SCBGOLDH, BGOLD"
-   ]
-  ],
-  [
-   [
-    "หุ้นไทย",
-    "y",
-    "กลาง",
-    "แรงหนุนจาก THISA เลื่อนออกไป และยังเป็นข้อเสนอ",
-    "AIA-ES50, SCBSET, ES-SET50-A"
-   ]
-  ],
-  [
-   [
-    "หุ้นไทย",
-    "y",
-    "กลาง",
-    "มีเงินปลายปีเข้า แต่คาดว่าหนุนดัชนีได้ไม่มาก",
-    "AIA-ES50, SCBSET, ES-SET50-A"
-   ]
-  ],
-  [
-   [
-    "เซมิคอนดักเตอร์",
-    "r",
-    "ระวัง",
-    "กฎหมายครบกำหนด 1 ม.ค. และจีนยังไม่บอกว่าจะตอบโต้อย่างไร",
-    "SCBSEMI(A), KKP SEMICON-H, DAOL-EVOSEMI"
-   ],
-   [
-    "หุ้นเกาหลี / ไต้หวัน",
-    "r",
-    "ระวัง",
-    "KOSPI ลง 2.05% เมื่อวาน เช้านี้ฟื้นได้บางส่วน",
-    "SCBKEQTG, DAOL-KOREAEQ, PRINCIPAL KEQ"
-   ],
-   [
-    "หุ้นจีน",
-    "r",
-    "ระวัง",
-    "Hang Seng TECH ลง 3.48% เมื่อวาน",
-    "K-CHINA-A(D), KT-Ashares-A, SCBCHA"
-   ],
-   [
-    "หุ้นเทคโนโลยี (Nasdaq 100)",
-    "r",
-    "ระวัง",
-    "Nasdaq 100 ลง 0.28% และมีหุ้นชิปน้ำหนักมาก",
-    "K-USXNDQ-A(D), SCBNDQ(A), KKP NDQ100-UH"
    ]
   ],
   [
@@ -582,15 +499,22 @@
     "ตราสารหนี้ระยะยาว",
     "r",
     "ระวัง",
-    "พันธบัตร 10 ปีราว 5.03% และ Fed อาจขึ้นอีก",
+    "พันธบัตรสหรัฐฯ 10 ปีขึ้นเป็น 5.06%",
     "ABFTH"
    ],
    [
     "อสังหาฯ / REIT",
     "r",
     "ระวัง",
-    "ผลตอบแทนพันธบัตรสูง ทำให้เงินปันผลน่าสนใจน้อยลง",
+    "ผลตอบแทนพันธบัตรขึ้น เงินปันผลจึงน่าสนใจน้อยลง",
     "ES-PIPF, K-PROPI-A(D), PRINCIPAL iPROP-D"
+   ],
+   [
+    "ตราสารหนี้ต่างประเทศ",
+    "y",
+    "กลาง",
+    "ได้ดอกเบี้ยสูง แต่ราคาลดลงเมื่อดอกเบี้ยขึ้น",
+    "K-GDBOND-A(A), UGIS-N, KF-CSINCOME"
    ],
    [
     "ตลาดเงิน",
@@ -598,6 +522,70 @@
     "บวก",
     "ราคาผันผวนน้อยช่วงรอบันทึก Fed",
     "K-CASH-A, KKP MP, B-TREASURY"
+   ]
+  ],
+  [
+   [
+    "หุ้นไทย",
+    "y",
+    "กลาง",
+    "ขึ้น 1.15% แต่แรงซื้อบางส่วนเป็นเรื่องปลายปี",
+    "AIA-ES50, SCBSET, ES-SET50-A"
+   ],
+   [
+    "ตราสารหนี้ระยะกลาง",
+    "y",
+    "กลาง",
+    "ต่างชาติขายพันธบัตรไทยเพียง 126 ล้านบาท",
+    "KFSMART-A, B-TNTV, K-FIXED-A"
+   ]
+  ],
+  [
+   [
+    "หุ้นไทย",
+    "y",
+    "กลาง",
+    "มีเงินวันสุดท้ายเข้า แต่ THISA ยังเป็นข้อเสนอ",
+    "AIA-ES50, SCBSET, ES-SET50-A"
+   ]
+  ],
+  [
+   [
+    "เซมิคอนดักเตอร์",
+    "r",
+    "ระวัง",
+    "ดัชนีหุ้นชิปลง 1.9% และกฎหมายครบกำหนด 1 ม.ค.",
+    "SCBSEMI(A), KKP SEMICON-H, DAOL-EVOSEMI"
+   ],
+   [
+    "หุ้นเกาหลี / ไต้หวัน",
+    "r",
+    "ระวัง",
+    "KOSPI ลง 1.77% เช้านี้ จาก Samsung และ SK hynix",
+    "SCBKEQTG, DAOL-KOREAEQ, PRINCIPAL KEQ"
+   ],
+   [
+    "หุ้นเทคโนโลยี (Nasdaq 100)",
+    "r",
+    "ระวัง",
+    "หุ้นชิปมีน้ำหนักมาก และดอกเบี้ยขึ้น",
+    "K-USXNDQ-A(D), SCBNDQ(A), KKP NDQ100-UH"
+   ],
+   [
+    "หุ้นจีน",
+    "r",
+    "ระวัง",
+    "จีนเตือนว่าจะตอบโต้ แต่ยังไม่บอกวิธี",
+    "K-CHINA-A(D), KT-Ashares-A, SCBCHA"
+   ]
+  ],
+  [
+   [
+    "หุ้นไทย",
+    "y",
+    "กลาง",
+    "ส่งออกดีขึ้น แต่รายรับท่องเที่ยวลด 6.1%",
+    "AIA-ES50, SCBSET, ES-SET50-A"
    ]
   ]
  ]
