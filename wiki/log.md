@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-30 · เปลี่ยนหัวข้อ 3 จุดให้เป็นกลาง (`ab7a00d`)
+- `renderNews`, `renderNewsFull`, กล่องเทียบกองในหน้ากอง และ `renderAbout`
+- แก้ [decisions](decisions.md)
+
 ## 2026-12-30 · หมายเหตุ AI และที่มาข้อมูลครบทุกหน้า (`a5d6a46`)
 - `renderNews`, `renderNewsFull` บอกว่าเรียบเรียงโดย AI หน้าจำลอง ภาษี และกองที่ติดดาวมีที่มา และ `renderAbout` บอกแหล่งที่ไม่ใช่ ก.ล.ต.
 - แก้ [website](website.md)
