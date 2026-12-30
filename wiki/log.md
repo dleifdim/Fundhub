@@ -4,6 +4,9 @@
 - เพิ่ม `tools/build_ytm.py`, `ytm.yml`, `site/ytm.json` และแสดงในหน้าค้นหา หน้ากอง หน้าเปรียบเทียบ
 - เลิกใช้ `yield_to_maturity` จาก API เพราะ KTAM, First Plus และ DAOL ส่งค่าผิด
 
+## 2026-12-30 · บันทึกการตัดสินใจเรื่องปุ่มลิงก์ Morningstar
+- เจ้าของให้คงไว้ แก้ [decisions](decisions.md)
+
 ## 2026-12-30 · เปลี่ยนหัวข้อ 3 จุดให้เป็นกลาง (`ab7a00d`)
 - `renderNews`, `renderNewsFull`, กล่องเทียบกองในหน้ากอง และ `renderAbout`
 - แก้ [decisions](decisions.md)
