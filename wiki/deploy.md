@@ -7,6 +7,7 @@
 | `build_master.py`, `master_factsheet.py` | `master.yml` |
 | `build_holidays.py`, `tools/build_fslinks.py` | `holidays.yml` |
 | `tools/build_dividends.py` | `dividends.yml` |
+| `tools/build_ytm.py` | `ytm.yml` |
 | `README.md`, `reports/`, `wiki/` | ไม่ขึ้นเว็บ |
 
 ## กลไกสำคัญ

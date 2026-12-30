@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-30 · เพิ่ม YTM ของกองตราสารหนี้
+- เพิ่ม `tools/build_ytm.py`, `ytm.yml`, `site/ytm.json` และแสดงในหน้าค้นหา หน้ากอง หน้าเปรียบเทียบ
+- เลิกใช้ `yield_to_maturity` จาก API เพราะ KTAM, First Plus และ DAOL ส่งค่าผิด
+
 ## 2026-12-30 · หมายเหตุ AI และที่มาข้อมูลครบทุกหน้า (`a5d6a46`)
 - `renderNews`, `renderNewsFull` บอกว่าเรียบเรียงโดย AI หน้าจำลอง ภาษี และกองที่ติดดาวมีที่มา และ `renderAbout` บอกแหล่งที่ไม่ใช่ ก.ล.ต.
 - แก้ [website](website.md)
