@@ -1,5 +1,8 @@
 # Log
 
+## 2026-12-30 · เพิ่มรอบดึงข้อมูล 09:32 และ 17:32 น. จันทร์–ศุกร์
+- งานตั้งเวลาของ Claude สั่ง `update-cloud.yml` แก้ข้อความรอบอัปเดตใน `renderAbout`, `README.md` และ `health_check.py`
+
 ## 2026-12-30 · NAV วันล่าสุดเป็นของชนิดหน่วยอื่น (`0c635a2`)
 - `fetch_nav`: เมื่อ ก.ล.ต. ส่งมาชื่อเดียวและเป็นชื่อของชนิดหน่วยอื่น จะไม่หยิบมาใช้ และเพิ่ม `drop_mixed` กับ `not_mine` ลบค่าที่ปนไปแล้ว
 - แก้ [pitfalls](pitfalls.md), [nav-quality](nav-quality.md), [data-pipeline](data-pipeline.md)

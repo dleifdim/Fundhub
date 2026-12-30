@@ -33,7 +33,7 @@ def gh(*args, inp=None):
 
 problems, notes = [], []
 
-# 1) ข้อมูลกองทุน (รันวันละ 2 รอบ 08:17 / 18:47 · เกิน 26 ชม. แปลว่าพลาดอย่างน้อย 2 รอบ)
+# 1) ข้อมูลกองทุน (จันทร์–ศุกร์ 05:47 / 09:32 / 17:32 และทุกวัน 08:17 / 18:47 · เกิน 26 ชม. แปลว่าพลาดอย่างน้อย 2 รอบ)
 try:
     idx = fetch(SITE + "data/fund_index.js", js=True)
     gen = datetime.fromisoformat(idx["meta"]["generated_at"].replace("Z", "+00:00"))
