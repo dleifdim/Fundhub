@@ -2191,7 +2191,7 @@ function drawDcaResults(only) {
       ${simLegend(D)}
       ${simTable(D)}
       <p class="note">${D.short ? `${esc(D.short)} มีข้อมูลตั้งแต่ ${thM(D.start)} จึงจำลองได้สั้นกว่าที่เลือก · ` : ''}ซื้อวันที่ ${new Date(D.start * 864e5).getUTCDate()} ของทุกเดือนที่ราคา NAV วันนั้น (หรือวันทำการถัดไป)${D.ok.length > 1 && !D.port ? ' · ทุกกองเริ่มวันเดียวกันเพื่อให้เทียบกันได้' : ''} · คำนวณจาก NAV จึงหักค่าธรรมเนียมการจัดการแล้ว แต่ไม่รวมค่าธรรมเนียมซื้อขายและภาษี${divs.length ? ` · รวมปันผลตามรายการของ ${divSrc(divs.map((x) => x.f))} (${divs.map((x) => `${esc(x.f.code)} ${x.d.n} ครั้ง`).join(', ')}) โดยถือว่านำไปซื้อกองเดิมเพิ่มในวันที่ NAV ลดเพราะจ่ายปันผล และยังไม่หักภาษีเงินปันผล` : ''}${D.ok.some(({ f }) => isUsd(f)) ? ` · ${D.ok.filter(({ f }) => isUsd(f)).map(({ f }) => esc(f.code)).join(', ')} ซื้อขายเป็นดอลลาร์สหรัฐ ผลที่เห็นไม่รวมผลจากค่าเงินบาท` : ''}${D.miss?.length ? ` · ไม่มีข้อมูลพอ: ${D.miss.map((f) => esc(f.code)).join(', ')}` : ''}</p>
-      <p class="note" style="margin:0;color:var(--ink2)">ผลการดำเนินงานในอดีตไม่ได้เป็นสิ่งยืนยันผลในอนาคต การจำลองนี้เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
+      <p class="note" style="margin:0;color:var(--ink2)">ที่มาข้อมูล: ก.ล.ต.${D.ok.some((x) => amcDiv(x.f)) ? ' และ SCBAM (ปันผล)' : ''} ผลการดำเนินงานในอดีตไม่ได้เป็นสิ่งยืนยันผลในอนาคต การจำลองนี้เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน</p>
     </section>`;
   requestAnimationFrame(() => drawSimChart(D));
   window.__SIMD = D;
@@ -2474,7 +2474,7 @@ async function renderNews() {
     <section class="card panel"><h2>ปฏิทินที่ต้องจับตา</h2><div class="nw-steps">${n.steps.map((x) => `<div class="${x[0] ? 'hi' : ''}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join('')}</div><p class="note">เวลาประเทศไทย</p></section>
     <div class="nw-cta"><a class="btn pri dbtn" href="#news-full">อ่านรายงานฉบับเต็ม</a><a class="btn dbtn dbtn-exp" href="${esc(safeUrl(n.share))}" target="_blank" rel="noopener">เปิดหน้าสำหรับส่งลูกค้า</a><a class="btn dbtn dbtn-web" href="${esc(safeUrl(n.archive))}" target="_blank" rel="noopener">ฉบับย้อนหลัง</a></div>
     ${newsCorr(n)}
-    <p class="note">แหล่งข้อมูล: ${n.sources.map(([t, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}<br>ข่าวสรุปนี้จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`;
+    <p class="note">แหล่งข้อมูล: ${n.sources.map(([t, u]) => `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}<br>สรุปและเรียบเรียงโดย AI จากแหล่งข่าวข้างต้น จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`;
   startHeroCar(); if (TV_ON) fillTvQuotes();
 }
 
@@ -2519,7 +2519,7 @@ async function renderNewsFull() {
     ${sec('ideas', 'ไอเดียกองทุนจากข่าววันนี้', `<p class="lead" style="margin:0">${esc(n.ideasLead)}</p><div class="txw"><table class="dt nf-t nw-ft"><thead><tr><th>ประเภท</th><th>มุมมอง</th><th>ตัวอย่างกองทุน</th><th>เหตุผลจากข่าว</th><th>มุมมองจะเปลี่ยนเมื่อ</th></tr></thead><tbody>${n.funds.map((r) => `<tr><th scope="row" style="font-weight:600">${esc(r[0])}</th><td><span class="nw-tag ${tags[r[1]]}">${esc(r[2])}</span></td><td>${codes(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join('')}</tbody></table></div><p class="note">${esc(n.fundsNote)} · เป็นไอเดียสำหรับวิเคราะห์ต่อ ไม่ใช่คำแนะนำเฉพาะบุคคล</p>${easy(n.ideasEasy)}`)}
     ${sec('cal', 'ปฏิทินที่ต้องจับตา', `${calHtml(n._cal)}${easy(n.calEasy)}`)}
     ${sec('talk', 'ประเด็นคุยกับลูกค้า', `<div class="nf-cards">${n.talk.map(([h, t]) => `<div><b>${esc(h)}</b><p>${esc(t)}</p></div>`).join('')}</div><h3 class="nf-h3">บทสรุปของนักวิเคราะห์</h3><div class="nf-cards">${n.bottom.map(([h, t]) => `<div><b>${esc(h)}</b><p>${esc(t)}</p></div>`).join('')}</div><h3 class="nf-h3">ศัพท์น่ารู้</h3><div class="nf-cards">${n.gloss.map(([h, t]) => `<div><b>${esc(h)}</b><p>${esc(t)}</p></div>`).join('')}</div>`)}
-    ${sec('src', 'แหล่งข้อมูลและข้อจำกัด', `<ul class="nf-src">${n.sources.map(([t, u]) => `<li><a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul><p class="note"><b>ยืนยันไม่ได้วันนี้:</b> ${esc(n.unverified)}</p><p class="note">รายงานนี้จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`)}
+    ${sec('src', 'แหล่งข้อมูลและข้อจำกัด', `<ul class="nf-src">${n.sources.map(([t, u]) => `<li><a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul><p class="note"><b>ยืนยันไม่ได้วันนี้:</b> ${esc(n.unverified)}</p><p class="note">สรุปและเรียบเรียงโดย AI จากแหล่งข่าวข้างต้น จัดทำเพื่อเป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำให้ซื้อหรือขายกองทุนใด การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจลงทุน</p>`)}
     ${newsCorr(n)}<div class="nw-cta"><a class="btn dbtn dbtn-exp" href="#news">กลับไปข่าวฉบับย่อ</a></div>`;
 }
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-gostory]'); if (g) window.__goStory = +g.dataset.gostory; });
@@ -2634,7 +2634,7 @@ function renderWatch() {
       <table class="wt"><thead><tr><th scope="col" style="width:34%">กองทุน</th><th scope="col">NAV ล่าสุด</th><th scope="col">ผลตอบแทน 1 ปี</th><th scope="col">ปันผลล่าสุด</th><th scope="col" style="width:20%">วันหยุดซื้อขายถัดไป</th></tr></thead><tbody>${D.L.map((x) => watchRow(x, D)).join('')}</tbody></table></section>
     ${watchHol(D)}${watchNews(D, NEWSF)}${gone}
     <div class="nw-cta"><a class="btn dbtn dbtn-web" href="#" data-wlist>ดูในตารางค้นหา</a>${n > 1 && n <= 4 ? `<a class="btn dbtn dbtn-exp" href="#compare=${encodeURIComponent(D.L.map((x) => x.f.code).join(','))}">เปรียบเทียบ ${n} กองนี้</a>` : ''}</div>
-    <p class="note">% ในช่อง NAV ล่าสุดคือการเปลี่ยนแปลงจากวันทำการก่อนหน้าของกองนั้น กองต่างประเทศมักประกาศ NAV ช้ากว่ากองไทย วันที่จึงไม่ตรงกัน · ผลตอบแทน 1 ปีคำนวณจาก NAV ล่าสุด ถ้ามีรายการปันผลครบจะรวมปันผล ก่อนหักภาษี · รายการติดดาวเก็บในเบราว์เซอร์นี้เท่านั้น เครื่องอื่นจะไม่เห็น<br>ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน</p>`;
+    <p class="note">% ในช่อง NAV ล่าสุดคือการเปลี่ยนแปลงจากวันทำการก่อนหน้าของกองนั้น กองต่างประเทศมักประกาศ NAV ช้ากว่ากองไทย วันที่จึงไม่ตรงกัน · ผลตอบแทน 1 ปีคำนวณจาก NAV ล่าสุด ถ้ามีรายการปันผลครบจะรวมปันผล ก่อนหักภาษี · รายการติดดาวเก็บในเบราว์เซอร์นี้เท่านั้น เครื่องอื่นจะไม่เห็น<br>ที่มาข้อมูล: ก.ล.ต. และ บลจ. ข้อมูลนี้ไม่ใช่คำแนะนำการลงทุน</p>`;
 }
 async function openWatch(seq) {
   const fs = [...STARS].map((c) => byCode.get(c)).filter(Boolean);
@@ -2932,8 +2932,10 @@ function renderAbout() {
   $('aboutView').innerHTML = `${backLink}
     <div><h1>เกี่ยวกับข้อมูล</h1><p class="lead">ที่มาของข้อมูล วิธีคำนวณ และข้อจำกัดที่ควรทราบก่อนใช้งาน</p></div>
     ${sec('ที่มาข้อมูล', [
-      ['สำนักงาน ก.ล.ต.', 'ข้อมูลทั้งหมดดึงจากระบบ SEC Open API ของสำนักงานคณะกรรมการกำกับหลักทรัพย์และตลาดหลักทรัพย์ (ก.ล.ต.) ซึ่งรวบรวมจากรายงานที่บริษัทหลักทรัพย์จัดการกองทุน (บลจ.) ส่งให้ ก.ล.ต.'],
+      ['สำนักงาน ก.ล.ต.', 'ข้อมูลกองทุนไทยดึงจากระบบ SEC Open API ของสำนักงานคณะกรรมการกำกับหลักทรัพย์และตลาดหลักทรัพย์ (ก.ล.ต.) ซึ่งรวบรวมจากรายงานที่บริษัทหลักทรัพย์จัดการกองทุน (บลจ.) ส่งให้ ก.ล.ต.'],
       ['ข้อมูลที่ใช้', 'ข้อมูลทั่วไปของกองทุน ข้อมูลใน Factsheet (ผลตอบแทน ค่าธรรมเนียม สัดส่วนการลงทุน ค่าสถิติ) มูลค่าหน่วยลงทุน (NAV) และมูลค่าทรัพย์สินสุทธิรายวัน ประวัติการจ่ายปันผล และรายละเอียดพอร์ตการลงทุนรายเดือน'],
+      ['ข้อมูลจากแหล่งอื่น', 'ประวัติปันผลของกอง SCBAM และวันหยุดซื้อขายมาจาก บลจ. หลักทรัพย์ของกองทุนหลักมาจาก Factsheet ของกองไทยและผู้ออก ETF ตัวเลขตลาดล่าสุดในหน้าข่าวมาจาก TradingView ส่วนข่าวสรุปโดย AI จากสำนักข่าวที่ระบุท้ายข่าว'],
+      ['สำเนา Factsheet', 'บางกองเปิด Factsheet จากสำเนาไฟล์ของ ก.ล.ต. ที่ Fund Hub เก็บไว้บน Cloudflare R2 เพื่อให้เปิดดูในเบราว์เซอร์ได้'],
     ])}
     ${sec('รอบการอัปเดต', [
       ['NAV และขนาดกองทุน', 'ดึงจาก ก.ล.ต. วันจันทร์–ศุกร์ เวลาประมาณ 06:00, 09:45 และ 17:45 น. และมีรอบสำรองทุกวัน' + (when ? ` ดึงข้อมูลล่าสุดเมื่อ ${esc(when)} น.` : '')],
@@ -4276,6 +4278,7 @@ function taxNotes() {
     ...(TXY === 2570 ? ['บริจาคเพื่อการศึกษาและกีฬาผ่าน e-Donation หักได้ 2 เท่าถึง 31 ธ.ค. 2570'] : []),
     'ผู้มีเงินได้นอกจากเงินเดือนตั้งแต่ 120,000 บาท ต้องเทียบภาษีขั้นต่ำ 0.5% ของเงินได้ส่วนนั้นด้วย (ถ้าไม่เกิน 5,000 บาทได้รับยกเว้น)',
     `ที่มา: ${a('https://www.rd.go.th/2502.html', 'กฎกระทรวง ฉบับที่ 126 (กรมสรรพากร)')} · ${a('https://www.rd.go.th/557.html', 'รายการลดหย่อน (กรมสรรพากร)')} · ${a('https://www.sec.or.th/TH/Documents/Thai%20ESGX/QA-LTF-to-Thai%20ESGX-010468.pdf', 'ถาม-ตอบ ThaiESGX (ก.ล.ต.)')}`,
+    'ข้อมูลกองทุนในตาราง: ก.ล.ต.',
     'ตัวเลขทั้งหมดเป็นการประมาณ ไม่ใช่คำแนะนำด้านภาษีหรือการลงทุน โปรดตรวจเงื่อนไขกับกรมสรรพากรและ บลจ. ก่อนซื้อ'];
   return `<div class="note"><b>เงื่อนไขหลักปี ${TXY}</b><ul class="tnote">${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
 }
