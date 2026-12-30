@@ -1,39 +1,21 @@
-name: ตรวจ NAV จาก ก.ล.ต. (เทียบกับเว็บ และวัดความช้าราย บลจ.)
-
-on:
-  # กดรันเองเมื่อสงสัยว่า NAV ล่าสุดมาช้า · อ่านอย่างเดียว ไม่แตะเว็บ
-  workflow_dispatch:
-    inputs:
-      watch: { description: "เฝ้าว่า NAV ของวันนี้เปิดให้ดึงกี่โมง (YYYY-MM-DD) เว้นว่าง = วัดย้อนหลัง", default: "" }
-
-permissions:
-  contents: read
-
+name: ทดลองแก้ NAV ปนชนิดหน่วย (ชั่วคราว ไม่ขึ้นเว็บ)
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
 jobs:
-  watch:
-    if: ${{ inputs.watch != '' }}
+  raw:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - name: เช็กทุก 15 นาทีจนกว่าจะเจอ
-        env:
-          SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
-          DAY: ${{ inputs.watch }}
-          PYTHONIOENCODING: utf-8
-        run: python3 tools/nav_lag.py --watch "$DAY"
-  compare:
-    if: ${{ inputs.watch == '' }}
+      - env: { SEC_API_KEY: "${{ secrets.SEC_API_KEY }}", PYTHONIOENCODING: utf-8 }
+        run: python3 tools/_raw.py M0643_2555 M0449_2558 M0423_2560 M0554_2567 M0126_2563 M0497_2546 M0614_2547 M0447_2551 M0433_2555 M0489_2558
+  dry:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: เทียบ NAV ล่าสุด 40 กอง
-        env:
-          SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
-        run: python3 tools/compare_nav.py
-      - name: วัดว่า NAV เข้าระบบ ก.ล.ต. ช้ากี่วัน แยกตาม บลจ.
-        env:
-          SEC_API_KEY: ${{ secrets.SEC_API_KEY }}
-          PYTHONIOENCODING: utf-8
-        run: python3 tools/nav_lag.py 20
+      - uses: actions/cache/restore@v4
+        with: { path: ~/fundhub-cache, key: "fundhub-cache-dry", restore-keys: "fundhub-cache-" }
+      - env: { SEC_API_KEY: "${{ secrets.SEC_API_KEY }}", PYTHONIOENCODING: utf-8, BACKFILL_MIN: "0" }
+        run: python3 -u fetch_all_funds.py --out site/data --cache ~/fundhub-cache
+      - uses: actions/upload-artifact@v4
+        with: { name: dry, path: site/data, retention-days: 1 }
