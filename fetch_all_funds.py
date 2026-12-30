@@ -588,6 +588,17 @@ def norm_cls(x):
     return re.sub(r"\s+", "", str(x or "")).upper()
 
 
+def not_mine(d, mine, sibs):
+    """NAV วันที่ d เป็นค่าของชนิดหน่วยอื่นหรือไม่: เท่ากับชนิดหน่วยอื่นพอดี ทั้งที่วันก่อนหน้าไม่เท่ากัน ถ้าใช่ ลบจาก mine"""
+    for s in sibs:
+        if s.get(d) == mine[d]:
+            prev = max((x for x in s if x < d and x in mine), default=None)
+            if prev and s[prev] != mine[prev]:
+                del mine[d]
+                return True
+    return False
+
+
 BACKFILL_SEC = int(float(os.environ.get("BACKFILL_MIN", "40")) * 60)   # เวลาสูงสุดต่อรอบสำหรับดึง NAV เก่าก่อนข้อมูลเดิม ที่เหลือทำต่อรอบถัดไป
 
 
@@ -599,9 +610,12 @@ def fetch_nav(api, cache, targets, years):
     start_all = (today - timedelta(days=int(365.25 * years) + 7)).isoformat()
     jobs = [(code, pid, cls) for code, pid, cls, vis in targets if vis]
     n_cls = defaultdict(int)
+    names_of = defaultdict(set)   # ชื่อชนิดหน่วยทั้งหมดของแต่ละโครงการ ใช้กันไม่ให้หยิบ NAV ของชนิดหน่วยอื่น
     for _c, _p, _cl, _v in targets:
         n_cls[_p] += 1
+        names_of[_p].update({norm_cls(_c), norm_cls(_cl)} - {""})
     lock, fails, nfail = threading.Lock(), [], [0]
+    wrong, odd, doubt = [], [], defaultdict(dict)
     nfill, nnew = [0], [0]
     nav_keys = []
     aum_file = os.path.join(root, "_aum.json")
@@ -674,6 +688,8 @@ def fetch_nav(api, cache, targets, years):
             and time.time() - t_start < BACKFILL_SEC
         rows = {}
         ncode, ncls = norm_cls(code), norm_cls(cls)
+        others = names_of[pid] - {ncode, ncls}
+        my_aum = [None]
 
         def pull(since, use_cls, until=None):
             """ดึงตั้งแต่ since แยกแถวตามชนิดหน่วยเสมอ แล้วเลือกเฉพาะชนิดหน่วยนี้ (ไม่รวมหลายชนิดหน่วยเป็นเส้นเดียว)"""
@@ -717,11 +733,14 @@ def fetch_nav(api, cache, targets, years):
             if pick is None:
                 named = [k for k in keys if k]
                 if len(keys) == 1:
-                    pick = keys[0]
-                elif not named and len(keys) == 1:
-                    pick = keys[0]
+                    # ก.ล.ต. เปิด NAV ของวันใหม่ทีละชนิดหน่วย เหลือชื่อเดียวจึงอาจเป็นชนิดหน่วยอื่น: ห้ามหยิบมาใช้
+                    if keys[0] not in others:
+                        pick = keys[0]
+                        if n_cls[pid] > 1:
+                            with lock:
+                                odd.append(f"{code} ← {pick or '(ไม่มีชื่อ)'}")
                 else:
-                    pre = [k for k in named if ncode and (k.startswith(ncode) or ncode.startswith(k))]
+                    pre = [k for k in named if k not in others and ncode and (k.startswith(ncode) or ncode.startswith(k))]
                     if len(pre) == 1:
                         pick = pre[0]
                     elif "" in per and not named:
@@ -730,6 +749,7 @@ def fetch_nav(api, cache, targets, years):
                 return False   # มีหลายชนิดหน่วยและเลือกไม่ได้: ไม่เดา
             rows.update(per[pick])
             if pick in aum:
+                my_aum[0] = max(my_aum[0] or ("", 0), aum[pick])
                 with lock:
                     if aum[pick][0] >= (aums.get(fid) or [""])[0]:   # ก.ล.ต. อาจตอบข้อมูลเก่ากว่ารอบก่อน อย่าถอยหลัง
                         aums[fid] = [aum[pick][0], aum[pick][1]]
@@ -777,6 +797,11 @@ def fetch_nav(api, cache, targets, years):
                 nfill[0] += sum(1 for d in rows if old[0][0] < d < old[-1][0] and d not in merged)
                 nnew[0] += any(d > old[-1][0] for d in rows)
         merged.update(rows)
+        # จุดล่าสุดที่รอบนี้ ก.ล.ต. ไม่ได้ส่งซ้ำในชื่อชนิดหน่วยนี้: จดไว้ตรวจว่าเป็นค่าของชนิดหน่วยอื่นที่เคยหยิบผิดหรือไม่
+        unsure = [d for d, _v in old if d >= since and d not in rows] if old and n_cls[pid] > 1 else []
+        if unsure:
+            with lock:
+                doubt[pid][fid] = (code, unsure, my_aum[0])
         data = sorted(([d, v] for d, v in merged.items() if d >= start_all), key=lambda x: x[0])
         tmp = f + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
@@ -793,6 +818,45 @@ def fetch_nav(api, cache, targets, years):
             if done % 200 == 0 or done == len(jobs):
                 eta = (time.time() - t0) / done * (len(jobs) - done)
                 log(f"    NAV: {done:,}/{len(jobs):,} · เหลืออีกราว {eta / 60:.0f} นาที")
+
+    def drop_mixed(pid):
+        """เทียบจุดที่ยังไม่ยืนยันกับชนิดหน่วยอื่นในโครงการเดียวกัน ทั้งที่เก็บไว้และที่ ก.ล.ต. ส่งมาตอนนี้"""
+        fids = {safe(pid) + "__" + safe(cl or "main") + ".json": {norm_cls(c), norm_cls(cl)} for c, p, cl in jobs if p == pid}
+        kept = {}
+        for x in fids:
+            if os.path.exists(os.path.join(root, x)):
+                with open(os.path.join(root, x), encoding="utf-8") as fh:
+                    kept[x] = dict(json.load(fh))
+        first = min(min(u) for _c, u, _a in doubt[pid].values())
+        live = defaultdict(dict)
+        try:
+            for r in api.pages("/v2/fund/daily-info/nav", {"proj_id": pid, "end_nav_date": today.isoformat(),
+                                                           "start_nav_date": (date.fromisoformat(first) - timedelta(days=14)).isoformat()}):
+                v, d = num(r.get("last_val")), str(r.get("nav_date") or "")[:10]
+                if v and d:
+                    live[norm_cls(r.get("fund_class_name") or r.get("class_abbr_name") or "")].setdefault(d, v)
+        except Exception:
+            live.clear()   # ขอไม่ได้: เทียบกับที่เก็บไว้อย่างเดียว
+        for x, (code, unsure, aum) in doubt[pid].items():
+            mine = dict(kept[x])
+            sibs = [s for y, s in kept.items() if y != x] + [s for k, s in live.items() if k not in fids[x]]
+            gone = [d for d in sorted(unsure) if d in mine and not_mine(d, mine, sibs)]
+            if not gone:
+                continue
+            tmp = os.path.join(root, x) + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(sorted([d, v] for d, v in mine.items()), fh)
+            os.replace(tmp, os.path.join(root, x))
+            with lock:
+                wrong.append(f"{code} {', '.join(gone)}")
+                if (aums.get(x) or [""])[0] >= gone[0]:   # AUM ก็มาจากชนิดหน่วยอื่นด้วย
+                    if aum:
+                        aums[x] = list(aum)
+                    else:
+                        aums.pop(x)
+
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        list(ex.map(drop_mixed, list(doubt)))
     with open(aum_file, "w", encoding="utf-8") as fh:
         json.dump(aums, fh)
     with open(full_file, "w", encoding="utf-8") as fh:
@@ -800,6 +864,9 @@ def fetch_nav(api, cache, targets, years):
     left = sum(1 for _c, _p, _cl in jobs if (safe(_p) + "__" + safe(_cl or "main") + ".json") not in full_set)
     log(f"  NAV ย้อนหลังเพิ่ม (ก่อนข้อมูลเดิม): รอบนี้ {nback[0]:,} ชนิดหน่วย · ดึงครบแล้ว {len(full_set):,} · ยังเหลือราว {left:,} (ทำต่อรอบหน้า)")
     log(f"  NAV วันใหม่กว่าเดิม: {nnew[0]:,} ชนิดหน่วย · เติมวันที่เคยขาด: {nfill[0]:,} จุด")
+    log(f"  เอา NAV ของชนิดหน่วยอื่นที่ปนมาออก: {len(wrong):,} ชนิดหน่วย" + (" · " + " | ".join(sorted(wrong)[:15]) if wrong else ""))
+    if odd:
+        log(f"  ใช้ NAV จากชื่อชนิดหน่วยที่ไม่ตรงกับทะเบียน: {len(set(odd)):,} ชนิดหน่วย · " + " | ".join(sorted(set(odd))[:15]))
     if nav_keys:
         log("  ช่องข้อมูลใน NAV รายวัน:", ", ".join(nav_keys[0]))
     log(f"  ✓ มูลค่าทรัพย์สินสุทธิ (AUM) {len(aums):,} ชนิดหน่วย")

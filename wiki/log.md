@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-30 · NAV วันล่าสุดเป็นของชนิดหน่วยอื่น
+- `fetch_nav`: เมื่อ ก.ล.ต. ส่งมาชื่อเดียวและเป็นชื่อของชนิดหน่วยอื่น จะไม่หยิบมาใช้ และเพิ่ม `drop_mixed` กับ `not_mine` ลบค่าที่ปนไปแล้ว
+- แก้ [pitfalls](pitfalls.md), [nav-quality](nav-quality.md), [data-pipeline](data-pipeline.md)
+
 ## 2026-12-30 · หาสาเหตุที่ NAV มาช้า และแก้วันที่ขาด
 - `fetch_nav` ขอ NAV ซ้อน 30 วัน (`NAV_OVERLAP`) เดิมขอเฉพาะหลังวันล่าสุด จึงข้ามวันที่ ก.ล.ต. ส่งมาทีหลัง
 - เพิ่ม `tools/nav_lag.py` และช่อง `watch` ใน `nav-compare.yml`
