@@ -350,6 +350,7 @@ body.has-tray{padding-bottom:96px}
 .nav-stale{margin:4px 0;padding:10px 14px;border-left:4px solid var(--down);border-radius:8px;background:color-mix(in srgb,var(--down) 9%,transparent);color:var(--ink);font-size:15px;line-height:1.55}
 .nw-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}.nw-meta{margin:0 0 8px;font-size:14px;color:var(--mute)}
 .nw-stance{background:var(--hdr);color:#fff;border-radius:14px;padding:20px;border-top:4px solid var(--gold)}.nw-stance>span{font-size:13px;opacity:.85}.nw-stance>b{display:block;font-size:30px;line-height:1.3;margin:4px 0 8px;color:#E5D39A}
+.nw-old{margin:0;padding:10px 16px;border-radius:10px;background:light-dark(#F3E7C4,#2E2814);color:var(--ink);font-size:16px;line-height:1.6}
 .nw-dial{display:flex;gap:4px}.nw-dial i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.25)}.nw-dial i.on{background:var(--gold)}.nw-dl{display:flex;justify-content:space-between;font-size:11.5px;opacity:.8;margin:4px 0 10px}.nw-stance p{margin:0;font-size:15px;line-height:1.6}.nw-stance small{display:block;margin-top:8px;font-size:12px;opacity:.75}
 .nw-figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
 .nf{position:relative;display:flex;flex-direction:column;gap:2px;padding:14px 14px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
@@ -2450,6 +2451,8 @@ function newsJson(name) {
   return (NEWS_P[name] = fetch('news/' + name + '?v=' + v, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error('ไม่มีข่าว'); return r.json(); }).catch((e) => { delete NEWS_P[name]; throw e; }));
 }
 const newsCorr = (n) => (n.corrections?.length ? `<section class="card panel"><h2>แก้ไขข่าวฉบับนี้</h2><ul class="nw-quick">${n.corrections.map(([h, t]) => `<li><b>${esc(h)}</b> ${esc(t)}</li>`).join('')}</ul></section>` : '');
+/* เปิดหลังวันที่ของฉบับ (วันหยุด หรือก่อนฉบับเช้าออก): บอกว่าคำว่า "วันนี้" ในข่าวหมายถึงวันไหน · หน้าส่งลูกค้ามีแบบเดียวกันใน tools/news_page.html */
+const newsOld = (n) => (new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }) > n.date ? `<p class="nw-old" role="note"><b>ฉบับวันที่ ${esc(new Date(n.date + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }))}</b> คำว่า “วันนี้” ในข่าวหมายถึงวันนั้น</p>` : '');
 const newsChg = (n) => (n.changes?.length ? `<section class="card panel"><h2>อัปเดตระหว่างวัน</h2><ul class="nw-quick">${n.changes.slice().reverse().map(([h, t]) => `<li><b>${esc(h)} น.</b> ${esc(t)}</li>`).join('')}</ul></section>` : '');
 const newsSt = (k, t) => (t ? `<span class="nw-st ${esc(k)}">${esc(t)}</span>` : '');
 function calHtml(c) {
@@ -2478,7 +2481,7 @@ async function renderNews() {
   const cls = (x) => x[2].startsWith('+') && x[3] !== 0 ? 'up' : x[2].startsWith('−') && x[3] === -1 ? 'down' : '';
   const codes = (t) => fundCodes(t);
   const lv = ['Risk-off', 'ระมัดระวัง', 'กลาง', 'Risk-on'];
-  v.innerHTML = `
+  v.innerHTML = `${newsOld(n)}
     <div class="nw-hero"><div class="hc" id="heroCar" aria-roledescription="carousel" aria-label="ข่าวสำคัญวันนี้"><p class="nw-meta">ข่าววันนี้ · ${esc(dt)} · จัดทำ ${esc(n.made)} น.${n.updated ? ` · อัปเดต ${esc(n.updated)} น.` : ''} · ${esc(n.asof)}</p>
       <div class="hc-vp">${[{ k: 'ภาพรวมวันนี้', t: n.headline, d: n.lead }, ...n.stories.map((x, i) => ({ k: `ข่าวสำคัญ ${i + 1}/${n.stories.length}`, t: x[1], d: x[2], f: x[3] }))].map((x, i) => `<div class="hc-s${i ? '' : ' on'}" role="group" aria-roledescription="slide" aria-label="${i + 1}"${i ? ' aria-hidden="true"' : ''}><h1>${esc(x.t)}</h1><p class="lead">${esc(x.d)}</p>${x.f && !n.impacts ? `<p class="hc-f"><b>ผลต่อกองทุน</b> ${esc(x.f)}</p>` : ''}</div>`).join('')}</div>
       <div class="hc-nav"><button type="button" class="hc-b" data-hc="-1" aria-label="ข่าวก่อนหน้า">‹</button><div class="hc-dots">${[0, ...n.stories.map((_, i) => i + 1)].map((i) => `<button type="button" data-hcd="${i}" aria-label="ข่าวที่ ${i + 1}"${i ? '' : ' class="on"'}></button>`).join('')}</div><button type="button" class="hc-b" data-hc="1" aria-label="ข่าวถัดไป">›</button></div></div>
@@ -2526,7 +2529,7 @@ async function renderNewsFull() {
   const easy = (t) => `<div class="nw-easy"><b>สรุปง่าย ๆ</b> ${esc(t)}</div>`;
   const sec = (id, title, body) => `<section class="card panel nf-sec" id="nf-${id}"><h2>${title}</h2>${body}</section>`;
   const tags = { g: 'g', r: 'r', y: 'y' };
-  v.innerHTML = `<a href="#news" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปข่าวฉบับย่อ</a>
+  v.innerHTML = `<a href="#news" style="display:inline-flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;min-height:44px;align-self:flex-start">‹ กลับไปข่าวฉบับย่อ</a>${newsOld(n)}
     <div class="nw-hero"><div><p class="nw-meta">รายงานฉบับเต็ม · ${esc(dt)} · จัดทำ ${esc(n.made)} น.${n.updated ? ` · อัปเดต ${esc(n.updated)} น.` : ''} · ${esc(n.asof)}</p><h1>${esc(n.headline)}</h1><p class="lead">${esc(n.lead)}</p></div>
       <aside class="nw-stance"><span>มุมมองตลาดวันนี้</span><b>${esc(n.stance.label)}</b><div class="nw-dial">${lv.map((_, i) => `<i class="${i === n.stance.level ? 'on' : ''}"></i>`).join('')}</div><div class="nw-dl">${lv.map((x) => `<span>${x}</span>`).join('')}</div><ul class="nf-rs">${n.stance.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul><small>เป็นการประเมินเชิงวิจัย ไม่ใช่คำแนะนำซื้อขาย</small></aside></div>
     ${newsChg(n)}

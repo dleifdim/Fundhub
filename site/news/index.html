@@ -94,11 +94,14 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
     try { if (navigator.share) { await navigator.share(d); return; } await navigator.clipboard.writeText(B.share); b.textContent = 'คัดลอกลิงก์แล้ว'; setTimeout(() => { b.textContent = t; }, 2500); }
     catch (err) { if (err.name !== 'AbortError') prompt('คัดลอกลิงก์นี้', B.share); }
   }));
-  // รายชื่อฉบับล่าสุดและป้ายบอกว่ามีฉบับใหม่กว่า (ฉบับเก่าไม่ได้สร้างใหม่ทุกวัน จึงอ่านจากไฟล์รวม)
+  const th = (s) => { const [y, m, d] = s.split('-').map(Number); return d + ' ' + D3[m - 1] + ' ' + (y + 543); };
+  // เปิดหลังวันที่ของฉบับ (วันหยุด หรือลิงก์เก่า): บอกว่า "วันนี้" ในข่าวหมายถึงวันไหน · เว็บหลักมีแบบเดียวกันที่ newsOld
+  const o = document.getElementById('old');
+  if (new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }) > B.date) { const b = document.createElement('b'); b.textContent = 'ฉบับวันที่ ' + th(B.date); o.append(b, ' คำว่า “วันนี้” ในข่าวหมายถึงวันนั้น'); o.hidden = false; }
+  // รายชื่อฉบับล่าสุดและลิงก์ไปฉบับใหม่กว่า (ฉบับเก่าไม่ได้สร้างใหม่ทุกวัน จึงอ่านจากไฟล์รวม)
   fetch(B.up + 'news/editions.json', { cache: 'no-store' }).then((r) => r.json()).then((L) => {
-    const th = (s) => { const [y, m, d] = s.split('-').map(Number); return d + ' ' + D3[m - 1] + ' ' + (y + 543); };
     document.getElementById('pastList').replaceChildren(...L.map((x) => { const li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('span'); a.href = B.up + 'news/' + x.date + '/'; a.textContent = th(x.date); s.textContent = x.headline; li.append(a, s); return li; }));
-    if (B.dated && L[0].date > B.date) { const o = document.getElementById('old'), a = document.createElement('a'); a.href = B.up + 'news/'; a.textContent = 'อ่านฉบับล่าสุด ' + th(L[0].date); o.append('นี่คือข่าวของวันที่ ' + th(B.date) + ' ', a); o.hidden = false; }
+    if (B.dated && L[0].date > B.date) { const a = document.createElement('a'); a.href = B.up + 'news/'; a.textContent = 'อ่านฉบับล่าสุด ' + th(L[0].date); o.append(' · ', a); o.hidden = false; }
   }).catch(() => {});
 })();
 </script>
