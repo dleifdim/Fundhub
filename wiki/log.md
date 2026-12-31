@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-31 · แถบบอกว่า "วันนี้" ในข่าวหมายถึงวันไหน (`2ce8bdb`)
+- เปิดข่าวหลังวันที่ของฉบับจะขึ้นแถบด้านบน: `newsOld` ใน `site/index.html` และสคริปต์ท้าย `tools/news_page.html` สร้างหน้าส่งลูกค้าทั้ง 3 ฉบับใหม่ เจ้าของอนุมัติ
+- แก้ [website](website.md), [decisions](decisions.md)
+
 ## 2026-12-30 · เพิ่ม YTM ของกองตราสารหนี้
 - เพิ่ม `tools/build_ytm.py`, `ytm.yml`, `site/ytm.json` และแสดงในหน้าค้นหา หน้ากอง หน้าเปรียบเทียบ
 - เลิกใช้ `yield_to_maturity` จาก API เพราะ KTAM, First Plus และ DAOL ส่งค่าผิด
