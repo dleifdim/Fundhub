@@ -1074,7 +1074,9 @@ def fetch_dividends(api, cache, projs):
 
 
 def thin(series, daily_days=400):
-    """เก็บรายวันช่วง ~13 เดือนล่าสุด ก่อนหน้านั้นเก็บสัปดาห์ละจุด เพื่อให้ไฟล์เล็ก"""
+    """เก็บรายวันช่วง ~13 เดือนล่าสุด ก่อนหน้านั้นเก็บสัปดาห์ละจุด เพื่อให้ไฟล์เล็ก
+    และเก็บวันสุดท้ายของทุกปีเสมอ เพราะสัปดาห์ที่คร่อมปีใหม่ (เช่น 30 ธ.ค. 2024 กับ 3 ม.ค. 2025)
+    จะทำให้ NAV สิ้นปีหาย และผลตอบแทนรายปีในหน้าจำลองลงทุนผิด"""
     if not series:
         return series
     cut = (date.fromisoformat(series[-1][0]) - timedelta(days=daily_days)).isoformat()
@@ -1083,7 +1085,7 @@ def thin(series, daily_days=400):
     for i, (d, v) in enumerate(old):
         wk = date.fromisoformat(d).isocalendar()[:2]
         nxt = date.fromisoformat(old[i + 1][0]).isocalendar()[:2] if i + 1 < len(old) else None
-        if wk != nxt:
+        if wk != nxt or d[:4] != old[i + 1][0][:4]:
             out.append([d, v])
     return out + [x for x in series if x[0] >= cut]
 

@@ -1202,6 +1202,15 @@ function perfTable(f) {
     <tbody>${ps.map((p) => `<tr><th scope="row" style="font-weight:500">${label[p]}</th>${cell('fund', p, 1)}${cell('bench', p)}${cell('peer', p)}</tr>`).join('')}</tbody></table></div>
     ${bm.length ? `<p class="note">ตัวชี้วัด: ${esc(bm.join(' / '))}</p>` : ''}`;
 }
+/* ปีแรกของกองที่เปิดกลางปี: Factsheet ให้ผลตอบแทนตั้งแต่วันเปิดถึงสิ้นปี ไม่ใช่ทั้งปี จึงใส่ * กำกับ
+   ดูจากวันจดทะเบียน หรือวันแรกที่มี NAV (ชนิดหน่วยที่เปิดทีหลัง) และเฉพาะปีแรกที่มีตัวเลข */
+function yearPart(f, y) {
+  const first = Math.min(...fact(f, 'performance').map((p) => periodKey(p.reference_period)).filter((p) => /^\d{4}$/.test(p) && perfVal(f, 'fund', p) != null));
+  if (+y !== first) return false;
+  const h = window.__HIST?.[bucketOf(f)]?.[f.code]?.n?.[0], mid = (d, md) => typeof d === 'string' && d.slice(0, 4) === String(y) && d.slice(5) > md;
+  return mid(detOf(f)?.init, '01-07') || mid(h, '01-10');
+}
+const YPART_NOTE = '* ปีแรกไม่เต็มปี นับตั้งแต่วันเปิดกองหรือชนิดหน่วยถึงสิ้นปี';
 function yearBars(f) {
   const ys = [...new Set(fact(f, 'performance').map((p) => periodKey(p.reference_period)).filter((p) => /^\d{4}$/.test(p)))].sort();
   const vals = ys.map((y) => [y, perfVal(f, 'fund', y)]).filter(([, v]) => v != null);
@@ -1210,8 +1219,8 @@ function yearBars(f) {
   return `<section class="card panel"><h2>ผลตอบแทนรายปีของกองทุน</h2><div style="display:flex;flex-direction:column;gap:10px">${vals.map(([y, v]) => {
     const w = (Math.abs(v) / mx) * 50;
     const bar = v >= 0 ? `<i style="left:50%;width:${w}%;background:var(--acc);border-radius:0 4px 4px 0"></i>` : `<i style="right:50%;width:${w}%;background:var(--down);border-radius:4px 0 0 4px"></i>`;
-    return `<div class="yr"><span style="color:var(--ink2)">${y}</span><div>${bar}<em></em></div><span class="r ${v >= 0 ? 'up' : 'down'}">${signed(v)}</span></div>`;
-  }).join('')}</div></section>`;
+    return `<div class="yr"><span style="color:var(--ink2)">${y}${yearPart(f, y) ? '*' : ''}</span><div>${bar}<em></em></div><span class="r ${v >= 0 ? 'up' : 'down'}">${signed(v)}</span></div>`;
+  }).join('')}</div>${vals.some(([y]) => yearPart(f, y)) ? `<p class="note">${YPART_NOTE}</p>` : ''}</section>`;
 }
 /* ค่าธรรมเนียมโอนและสับเปลี่ยน: ก.ล.ต. ส่งมาแต่ตัวเลข ไม่มีหน่วย หลายกองเป็นบาทต่อรายการหรือต่อ 1,000 หน่วย
    คืน 'baht' เมื่อหมายเหตุของกองนั้นระบุตัวเลขเดียวกันเป็นบาท, 'note' เมื่อหมายเหตุระบุค่าที่ไม่ตรงกับตาราง,
@@ -3217,7 +3226,7 @@ function exportExtra(f, d, H, th) {
     out.bench = `${H('ผลตอบแทนเทียบตัวชี้วัด (%) ตาม Factsheet')}<div class="xs-tb"><div class="xs-tbh"><span></span><span>กองทุน</span><span>ตัวชี้วัด</span><span>ค่าเฉลี่ยกลุ่ม</span></div>${ps.map(([k, l]) => `<div><span>${l}</span><b>${fm(perfVal(f, 'fund', k))}</b><span>${fm(perfVal(f, 'bench', k))}</span><span>${fm(perfVal(f, 'peer', k))}</span></div>`).join('')}</div>`;
   const ys = [...new Set(fact(f, 'performance').map((p) => periodKey(p.reference_period)).filter((p) => /^\d{4}$/.test(p)))].sort().slice(-5).map((y) => [y, perfVal(f, 'fund', y)]).filter(([, v]) => v != null);
   if (ys.length) { const mx = Math.max(...ys.map(([, v]) => Math.abs(v)), 1);
-    out.years = `${H('ผลตอบแทนรายปี')}<div class="xs-yr">${ys.map(([y, v]) => `<div><span>${y}</span><i><em style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(v) / mx * 50}%;background:${v >= 0 ? '#1F4A2D' : '#C62828'}"></em></i><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}</div>`; }
+    out.years = `${H('ผลตอบแทนรายปี')}<div class="xs-yr">${ys.map(([y, v]) => `<div><span>${y}${yearPart(f, y) ? '*' : ''}</span><i><em style="${v >= 0 ? 'left:50%' : 'right:50%'};width:${Math.abs(v) / mx * 50}%;background:${v >= 0 ? '#1F4A2D' : '#C62828'}"></em></i><b style="color:${v >= 0 ? '#1B7A3E' : '#C62828'}">${signed(v)}</b></div>`).join('')}</div>${ys.some(([y]) => yearPart(f, y)) ? `<div class="xs-fn">${YPART_NOTE}</div>` : ''}`; }
   const fee = (re) => { const r = fact(f, 'fees').find((x) => re.test(x.fee_type_desc || '')); const n = r ? num(r.actual_value ?? r.rate) : null; return n == null ? null : +n.toFixed(4) + '%'; };
   const fees = [['ค่าธรรมเนียมการจัดการ', fee(/การจัดการ|management/i)], ['ค่าธรรมเนียมการขาย', fee(/การขายหน่วย|front/i)], ['ค่าธรรมเนียมรับซื้อคืน', fee(/รับซื้อคืน|back/i)], ['ค่าใช้จ่ายรวมทั้งหมด', fee(/รวมทั้งหมด|total/i)]].filter(([, v]) => v);
   if (fees.length) out.fees = `${H('ค่าธรรมเนียม (% ที่เก็บจริง)')}<div class="xs-kv">${fees.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
@@ -3628,8 +3637,8 @@ function renderCompare() {
       <div class="card" style="padding:20px;display:flex;flex-direction:column;gap:16px">${yv.map(([y, v]) => `<div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center"><span style="font-size:15px;font-weight:600;color:var(--ink2)">${y}</span><div style="display:flex;flex-direction:column;gap:4px">${v.map((x, i) => {
         const bw = x == null ? 0 : (Math.abs(x) / mx) * 50;
         const bar = x == null ? '' : x >= 0 ? `<i style="position:absolute;left:50%;width:${bw}%;height:100%;background:${COLORS[i]};border-radius:0 3px 3px 0"></i>` : `<i style="position:absolute;right:50%;width:${bw}%;height:100%;background:${COLORS[i]};opacity:.85;border-radius:3px 0 0 3px"></i>`;
-        return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:10px;align-items:center"><div style="position:relative;height:12px;background:var(--soft);border-radius:3px">${bar}<em style="position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--faint)"></em></div><span style="font-size:13px;text-align:right;${x != null && x < 0 ? 'color:var(--down)' : 'color:var(--ink2)'}">${x == null ? '–' : signed(x)}</span></div>`;
-      }).join('')}</div></div>`).join('')}</div></section>` : '';
+        return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:10px;align-items:center"><div style="position:relative;height:12px;background:var(--soft);border-radius:3px">${bar}<em style="position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--faint)"></em></div><span style="font-size:13px;text-align:right;${x != null && x < 0 ? 'color:var(--down)' : 'color:var(--ink2)'}">${x == null ? '–' : signed(x)}${x != null && yearPart(fs[i], y) ? '*' : ''}</span></div>`;
+      }).join('')}</div></div>`).join('')}</div>${yv.some(([y, v]) => v.some((x, i) => x != null && yearPart(fs[i], y))) ? `<p class="note" style="margin:0">${YPART_NOTE} จึงเทียบกับกองที่มีข้อมูลทั้งปีไม่ได้</p>` : ''}</section>` : '';
   const asofs = [...new Set(fs.map((f) => fact(f, 'urls')[0]?.as_of_date).filter(Boolean))].sort();
   const thd = (d) => new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
   const cards = fs.map((f, i) => `<div class="fcard" style="border-top:4px solid ${COLORS[i]}">
@@ -4514,7 +4523,8 @@ function syncHdr() { const mob = innerWidth <= 600, y = scrollY, on = document.b
 function navFade() { const n = document.querySelector('header .nav'); if (!n) return; const sc = n.scrollWidth - n.clientWidth > 2; n.classList.toggle('more-r', sc && n.scrollLeft < n.scrollWidth - n.clientWidth - 4); n.classList.toggle('more-l', sc && n.scrollLeft > 4); }
 document.querySelector('header .nav')?.addEventListener('scroll', navFade, { passive: true }); setTimeout(navFade, 300);
 // มือถือ: เลื่อนเมนูให้เห็นปุ่มของหน้าปัจจุบัน (เช่น จำลองลงทุน ที่อยู่ท้ายแถบ)
-addEventListener('hashchange', () => setTimeout(() => { const n = document.querySelector('header .nav'), a = n?.querySelector('[aria-current=page]'); if (!a || n.scrollWidth <= n.clientWidth) return; const l = a.offsetLeft - n.offsetLeft; if (l < n.scrollLeft || l + a.offsetWidth > n.scrollLeft + n.clientWidth) n.scrollTo({ left: Math.max(0, l - 24), behavior: 'smooth' }); }, 60));
+function navShow() { const n = document.querySelector('header .nav'), a = n?.querySelector('[aria-current=page]'); if (!a || n.scrollWidth <= n.clientWidth) return; const l = a.offsetLeft - n.offsetLeft; if (l < n.scrollLeft || l + a.offsetWidth > n.scrollLeft + n.clientWidth) n.scrollTo({ left: Math.max(0, l - 24), behavior: 'smooth' }); }
+addEventListener('hashchange', () => setTimeout(navShow, 60));
 const SKC = (h) => `<section class="card panel" aria-hidden="true"><i class="sk" style="width:40%;height:22px"></i>${Array.from({ length: h }, (_, i) => `<i class="sk" style="width:${[92, 80, 86, 70, 88][i % 5]}%"></i>`).join('')}</section>`;
 const loading = (el) => { el.innerHTML = `${backLink}<div class="skw" role="status" aria-label="กำลังโหลดรายละเอียดกองทุน">
   <div style="display:flex;gap:8px"><i class="sk" style="width:90px;height:28px;border-radius:14px"></i><i class="sk" style="width:70px;height:28px;border-radius:14px"></i></div>
@@ -4653,6 +4663,7 @@ function setData(d) {
   const nn = funds.filter((f) => f.nofs).length;
   $('nofsWrap').hidden = !nn; $('nofsN').textContent = nn ? `(${nn.toLocaleString('th-TH')})` : '';
   route();
+  setTimeout(navShow, 400);   // เปิดลิงก์ตรงเข้าหน้าที่อยู่ท้ายเมนู ไม่มี hashchange
 }
 function tableRows() {
   return [['รหัสกองทุน', 'ISIN', 'ชื่อกองทุน', 'บลจ.', 'ประเภทกองทุน', 'ลดหย่อนภาษี', 'ความเสี่ยง', 'ผลตอบแทน YTD ตาม Factsheet (%)', 'ผลตอบแทน 1 ปี (%)', 'ผลตอบแทน 1 ปี ถึงวันที่', 'ผลตอบแทน 1 ปี ปันผล', 'ผลตอบแทน 3 ปี (%)', 'ค่าใช้จ่ายรวม (%)', 'นโยบายปันผล', 'Factsheet PDF'],
