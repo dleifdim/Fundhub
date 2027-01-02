@@ -57,7 +57,7 @@ header .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justif
 #jump svg{position:absolute;left:12px;top:12px;color:var(--faint);pointer-events:none}
 #qList{z-index:40}
 .cmpgo{display:inline-flex;align-items:center;gap:8px;background:var(--lux);border-color:#2C5A3D;color:#fff;font-weight:700;text-decoration:none}.cmpgo:hover{filter:brightness(1.08)}
-.cmppick{padding:20px;display:flex;flex-direction:column;gap:12px}.cmppick .chips{display:flex;flex-wrap:wrap;gap:8px}.cmppick .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}.cmppick .chip i{font-style:normal;color:var(--faint)}
+.cmppick{padding:20px;display:flex;flex-direction:column;gap:12px}.cmppick .chips{display:flex;flex-wrap:wrap;gap:8px}.cmppick .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}.cmppick .chip i{font-style:normal;color:var(--ink2);background:none;width:auto;height:auto}
 #jumpList,#qList,#cmpList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);max-height:min(420px,70vh);overflow:auto;margin:0;padding:6px;list-style:none}
 #qList li,#jumpList li,#cmpList li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}
 #cmpList li:hover,#cmpList li[aria-selected=true],#qList li[aria-selected=true],#qList li:hover,#jumpList li[aria-selected=true],#jumpList li:hover{background:var(--accSoft)}
@@ -3067,13 +3067,15 @@ function idLine(f) {
   if (!sent && !tags.length) return '';
   return `<div class="idl">${sent ? `<p>${esc(sent)}</p>` : ''}${tags.length ? `<div class="idl-t">${tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`;
 }
+/* กองหรือชนิดหน่วยที่เปิดมายังไม่ถึง 1 ปีจริง: ชนิดที่ไม่มี NAV เลยหรือหยุดส่ง NAV แล้วไม่นับ ต้องขึ้นว่า "ไม่มีข้อมูล" */
+const navYoung = (f) => { if (f.ipo) return true; const s = navSeries(f); return !!s && !navStale(f) && s.t[s.t.length - 1] - s.t[0] < 375; };
 /* กล่องผลตอบแทน 1 ปี: ตัวเลขใหญ่จาก NAV ล่าสุด ส่วนตัวชี้วัดและค่าเฉลี่ยกลุ่มมีเฉพาะใน Factsheet จึงแยกไว้กับผลของกองงวดเดียวกัน */
 function ret1Kpi(f, { y, ny, odd, os, bmY, peerY, pAs }) {
   const w = ret1Now(f), wait = !w && f.nav && !window.__HIST[bucketOf(f)], th = (d) => dayStr(d, { day: 'numeric', month: 'short', year: 'numeric' });
   const pd = pAs || detOf(f)?.perf_date || fact(f, 'urls')[0]?.as_of_date, fsD = pd ? ' ณ ' + th(Date.parse(pd + 'T00:00:00Z') / 864e5) : '', c = (v) => `<span class="${v >= 0 ? 'up' : 'down'}">${signed(v)}</span>`;
   const warn = [odd && `<span style="color:var(--down);font-weight:600">Factsheet ต่างจาก NAV ช่วงเดียวกัน (${signed(ny)})</span> อาจเพราะมีปันผลที่ไม่อยู่ในข้อมูล ก.ล.ต. หรือ Factsheet ใช้ตัวเลขงวดอื่น`, os && `<span style="color:var(--down);font-weight:600">Factsheet ต่างจาก ${esc(os.code)} ในกองเดียวกัน (${signed(os.ret)})</span> ทั้งที่ผลตอบแทนตั้งแต่ต้นปีใกล้กัน อาจเพราะ NAV ช่วงปีก่อนในข้อมูล ก.ล.ต. ผิดปกติ`].filter(Boolean).map((x) => `<small>${x}</small>`).join('');
   const bench = [y != null && w && 'กองนี้ ' + signed(y), bmY != null && 'ตัวชี้วัด ' + signed(bmY), peerY != null && 'ค่าเฉลี่ยกลุ่ม ' + signed(peerY)].filter(Boolean).join(' · ');
-  if (!w) return `<div class="card kpi"><span>ผลตอบแทน 1 ปี${y == null ? '' : ` <span class="k-s">ตาม Factsheet${fsD}</span>`}</span><b>${wait ? '<i class="sk" style="display:block;height:34px;width:120px"></i>' : y == null ? `<span style="font-size:20px">${ny != null ? 'ไม่มีข้อมูล' : 'ยังไม่ครบปี'}</span>` : c(y)}</b>${bench ? `<small>${bench}</small>` : ''}${warn}</div>`;
+  if (!w) return `<div class="card kpi"><span>ผลตอบแทน 1 ปี${y == null ? '' : ` <span class="k-s">ตาม Factsheet${fsD}</span>`}</span><b>${wait ? '<i class="sk" style="display:block;height:34px;width:120px"></i>' : y == null ? `<span style="font-size:20px">${ny == null && navYoung(f) ? 'ยังไม่ครบปี' : 'ไม่มีข้อมูล'}</span>` : c(y)}</b>${bench ? `<small>${bench}</small>` : ''}${warn}</div>`;
   const tag = w.k === 'full' ? '<i class="tag dv-full">รวมปันผลแล้ว</i>' : w.k === 'none' || w.k === 'part' ? '<i class="tag dv-none">ยังไม่รวมปันผล</i>' : '';
   const dv = w.k === 'full' ? `<div class="k-nav">เฉพาะ NAV ${c(w.nav)}</div><small>รวมปันผล ${w.n} ครั้ง โดยถือว่านำไปซื้อกองเดิมเพิ่ม ก่อนหักภาษี</small>${w.root && w.root.until > w.start && !histOf(f)?.dv?.length ? `<small>กองนี้ไม่จ่ายปันผล แต่ NAV ในข้อมูล ก.ล.ต. ถึง ${th(w.root.until)} เป็นชุดเดียวกับ ${esc(w.root.x.code)} จึงรวมปันผลของชนิดนั้น</small>` : ''}`
     : w.k === 'part' ? `<small>ข้อมูลปันผลอาจขาดช่วง ${[...new Set(w.gaps.map(thM))].join(', ')} จึงแสดงเฉพาะ NAV ผลจริงน่าจะสูงกว่านี้</small>`
